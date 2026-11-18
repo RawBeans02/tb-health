@@ -257,10 +257,11 @@ describe('phone feel (step 15.3, mobile-native "Never ship")', () => {
     expect(read('src/layouts/BaseLayout.astro')).toMatch(/name="viewport" content="[^"]*viewport-fit=cover/);
   });
 
-  it('one theme-color per colour scheme', () => {
+  it('one theme-color per colour scheme: the top of the page, --chrome (design v3, step 17)', () => {
     const layout = read('src/layouts/BaseLayout.astro');
-    expect(layout).toMatch(/name="theme-color" content=\{CANVAS\} media="\(prefers-color-scheme: light\)"/);
-    expect(layout).toMatch(/name="theme-color" content=\{CANVAS_DARK\} media="\(prefers-color-scheme: dark\)"/);
+    expect(layout).toMatch(/name="theme-color" content=\{CHROME\} media="\(prefers-color-scheme: light\)"/);
+    expect(layout).toMatch(/name="theme-color" content=\{CHROME_DARK\} media="\(prefers-color-scheme: dark\)"/);
+    expect(layout.match(/name="theme-color"/g)).toHaveLength(2);
   });
 
   it('no user-agent sniffing for touch: the one platform reading orders Install’s steps', () => {

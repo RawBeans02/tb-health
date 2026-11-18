@@ -22,7 +22,7 @@ const css = ([r, g, b]: Rgb) => `rgb(${r}, ${g}, ${b})`;
 test.describe('head tags', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'requests only: one project is enough');
 
-  test('every page has both schemes and a theme colour for each; the manifest stays light', async ({ request }) => {
+  test('every page has both schemes and a theme colour for each, the top of the page (design v3: --chrome); the manifest stays light', async ({ request }) => {
     const xml = await (await request.get('/sitemap.xml')).text();
     const sitemap = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
     // The sitemap's pages, the 404 page and the service worker's stand-ins.
@@ -33,8 +33,8 @@ test.describe('head tags', () => {
       const head = html.slice(0, html.indexOf('</head>'));
       expect(head.match(/<meta name="color-scheme"[^>]*>/g), path).toEqual(['<meta name="color-scheme" content="light dark">']);
       expect(head.match(/<meta name="theme-color"[^>]*>/g), path).toEqual([
-        '<meta name="theme-color" content="#F1F3F4" media="(prefers-color-scheme: light)">',
-        '<meta name="theme-color" content="#0E1417" media="(prefers-color-scheme: dark)">',
+        '<meta name="theme-color" content="#DCE6E5" media="(prefers-color-scheme: light)">',
+        '<meta name="theme-color" content="#13272C" media="(prefers-color-scheme: dark)">',
       ]);
     }
     const manifest = await (await request.get('/manifest.webmanifest')).json();
