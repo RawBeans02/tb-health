@@ -38,9 +38,14 @@ interface Props {
   canonicalPath?: string;
   /** The share preview's text when it isn't the description (Home, as the prototype has it). */
   shareText?: Str;
+  /** Home: the first screen's headline is Atkinson 500 (design v3's display), so that weight is
+      preloaded there too. Every other page preloads 400 and 700 only (the lead's answer, 18 Nov 2026). */
+  display?: boolean;
 }
 
-const { lang, title, description, current = '', notFound = false, standIn = false, inPlace = false, canonicalPath, shareText } = Astro.props;
+const { lang, title, description, current = '', notFound = false, standIn = false, inPlace = false, canonicalPath, shareText, display = false } = Astro.props;
+// 400 and 700 on every page; Home adds the display weight, 500.
+const preload = [{ weight: 400, style: 'normal' } as const, ...(display ? [{ weight: 500, style: 'normal' } as const] : []), { weight: 700, style: 'normal' } as const];
 const indexed = !notFound && !standIn;
 const features: Features = { check: TBPH_CHECK };
 const site = Astro.site!; // SITE_URL, or the placeholder until Q7 (launch-check flags it)
@@ -96,7 +101,7 @@ const shareDescription = shareText?.[lang] || descriptionText;
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png" />
-    <Font cssVariable="--font-atkinson" preload={[{ weight: 400, style: 'normal' }, { weight: 700, style: 'normal' }]} />
+    <Font cssVariable="--font-atkinson" preload={preload} />
     <Font cssVariable="--font-newsreader" />
     {/* A page's own head content: Learn's L4 bar widths (an inline style, hashed into the CSP). */}
     <slot name="head" />

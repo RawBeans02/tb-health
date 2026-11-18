@@ -177,7 +177,7 @@ test.describe('header and tab bar', () => {
 });
 
 test.describe('fonts (step 17)', () => {
-  test("Atkinson Hyperlegible Next comes at 400, 400 italic, 500 (design v3) and 700 from this site, the 500 the Fontsource file; every page preloads only 400 and 700", async ({ page, request }) => {
+  test("Atkinson Hyperlegible Next comes at 400, 400 italic, 500 (design v3) and 700 from this site, the 500 the Fontsource file; Home preloads 400, 500 and 700, every other page only 400 and 700", async ({ page, request }) => {
     await page.goto('/');
     const faces = await page.evaluate(() =>
       [...document.styleSheets]
@@ -193,9 +193,20 @@ test.describe('fonts (step 17)', () => {
     expect(url).toMatch(/^\/_astro\/fonts\/[0-9a-f]+\.woff2$/);
     const file = await (await request.get(url)).body();
     expect(file.equals(readFileSync('node_modules/@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-500-normal.woff2'))).toBe(true);
-    const preloads = await page.locator('link[rel="preload"][as="font"]').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
-    expect(preloads).toHaveLength(2);
-    expect(preloads).not.toContain(url);
+    // The 400 and 700 files, by the same @font-face rules.
+    const fileOf = (weight: string) => /url\("?([^")]+)"?\)/.exec(atkinson.find((face) => face.weight === weight && face.style === 'normal')!.src)![1];
+    const preloads = () => page.locator('link[rel="preload"][as="font"]').evaluateAll((links) => links.map((link) => link.getAttribute('href')).sort());
+    // Home's first screen is its headline, in the 500 (the lead's answer, 18 Nov 2026).
+    // Each page settles before the next: WebKit reports a fetch a navigation cuts short (Home's and
+    // Places' facility list) as an uncaught error.
+    for (const path of ['/', '/fil']) {
+      await page.goto(path, { waitUntil: 'networkidle' });
+      expect(await preloads(), path).toEqual([fileOf('400'), fileOf('500'), fileOf('700')].sort());
+    }
+    for (const path of ['/places', '/learn', '/data', '/check', '/about', '/install', '/fil/learn', '/fil/data']) {
+      await page.goto(path, { waitUntil: 'networkidle' });
+      expect(await preloads(), path).toEqual([fileOf('400'), fileOf('700')].sort());
+    }
   });
 });
 
@@ -435,7 +446,7 @@ test.describe('phone feel (step 15.3)', () => {
     }
     for (const control of ['.locate', '.tab-bar a', '[data-choice]']) expect(await userSelect(page, control), control).toBe('none');
     // Content people copy, links among it: the lede, the wordmark, the emergency number.
-    for (const content of ['.planner-lede', '.site-header-brand', '.site-footer-emergency a']) expect(await userSelect(page, content), content).not.toBe('none');
+    for (const content of ['.hero-lede', '.site-header-brand', '.site-footer-emergency a']) expect(await userSelect(page, content), content).not.toBe('none');
   });
 
   // Step 16 (V30): Design v2's press adds a 0.97 scale on buttons (not on the choice rows, which

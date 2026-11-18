@@ -229,6 +229,64 @@ describe("design v3's new colour pairs (HANDOFF.md, the brief's numbers)", () =>
   });
 });
 
+// Step 17, the hero (docs/step-17-design-v3.md, call 6; HANDOFF.md, "Design v3", Home): the headline
+// and the lede sit on Home's backdrop, --map-bg: three linear stops under a bloom (white in light,
+// teal in dark). axe can't measure text on a gradient, so this carries it, in both schemes, against
+// the backdrop's least favourable colour, the bloom over each stop included. Every text below
+// display size reaches 4.5:1, the lede included; the headline, at display size (40px and up, 500),
+// 3:1. The badges' text sits on glass over the backdrop.
+/** The colours Home's backdrop takes: each linear stop, alone and under the bloom's centre. */
+function backdrop(T: Tokens): [Tokens, string[]] {
+  const value = T['map-bg'];
+  const stops = [...new Set(value.match(/#[0-9A-Fa-f]{6}\b/g) ?? [])];
+  const bloom = /radial-gradient\([^,]+,\s*(rgba\([^)]+\))/.exec(value)?.[1];
+  if (!bloom || stops.length < 3) throw new Error(`--map-bg: ${value}`);
+  const withBloom = stops.map((stop, i): [string, string] => [`bloom-${i}`, stop]);
+  const T2 = { ...T, ...Object.fromEntries(withBloom.map(([name]) => [name, bloom])) };
+  return [T2, [...stops, ...withBloom.map(([name, stop]) => `${name} ${stop}`)]];
+}
+const onBackdrop = (T: Tokens, fg: string, where: string) => contrast(T, fg, ...where.split(' '));
+
+describe.each(SCHEMES)("text on Home's backdrop (the hero), %s", (_, T) => {
+  const [T2, colours] = backdrop(T);
+
+  it('the backdrop names three stops and a bloom', () => {
+    expect(colours).toHaveLength(6);
+  });
+
+  it('the lede, Ink below display size, reaches 4.5:1 on every colour of the backdrop', () => {
+    for (const where of colours) expect(onBackdrop(T2, 'ink', where), `ink on ${where}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('the headline, TB red at display size, reaches 3:1 on every colour of the backdrop', () => {
+    for (const where of colours) expect(onBackdrop(T2, 'tb-red', where), `tb-red on ${where}`).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the badges' labels (Secondary) and numbers (Ink) reach 4.5:1 on their glass over every colour of the backdrop", () => {
+    for (const where of colours) {
+      for (const fg of ['secondary', 'ink']) expect(onBackdrop(T2, fg, `glass-fill ${where}`), `${fg} on glass-fill over ${where}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+describe("the hero's numbers (the brief's call 6)", () => {
+  it("TB red on the light backdrop's darkest stop, #D6E2E1, is 4.40:1: display size only", () => {
+    expect(contrast(LIGHT, 'tb-red', '#D6E2E1').toFixed(2)).toBe('4.40');
+    expect(contrast(LIGHT, 'tb-red', '#D6E2E1')).toBeLessThan(4.5);
+  });
+
+  it("the least favourable colours: #D6E2E1 in light, the bloom over #17343A in dark", () => {
+    const worst = (T: Tokens, fg: string) => {
+      const [T2, colours] = backdrop(T);
+      return colours.reduce((a, b) => (onBackdrop(T2, fg, a) <= onBackdrop(T2, fg, b) ? a : b));
+    };
+    expect(worst(LIGHT, 'tb-red')).toBe('#D6E2E1');
+    expect(worst(LIGHT, 'ink')).toBe('#D6E2E1');
+    expect(worst(DARK, 'tb-red')).toBe('bloom-0 #17343A');
+    expect(worst(DARK, 'ink')).toBe('bloom-0 #17343A');
+  });
+});
+
 /** `T` with the 16% TB red that fills d2's gap (panels.ts gap, primitives.ts ts(): fo 0.16) as --gap. */
 function withGap(T: Tokens): Tokens {
   const [r, g, b] = color(T, 'tb-red');

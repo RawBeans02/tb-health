@@ -59,12 +59,12 @@ const EXCEPTIONS: { selector: string; states: string[]; reason: string }[] = [
   {
     selector: '.planner-map .map-route',
     states: ['/', '/?plan'],
-    reason: "Home's backdrop: the route line, in a layer hidden from assistive technology, purely decorative.",
+    reason: "Home's backdrop: the route line through the lungs, in a layer hidden from assistive technology, purely decorative.",
   },
   {
     selector: '.planner-map .map-dot',
     states: ['/', '/?plan'],
-    reason: "Home's backdrop: the stop discs and the red dot, decorative, in the same hidden layer.",
+    reason: "Home's backdrop: the three stop discs below the lungs, decorative, in the same hidden layer (the red dot left it, V26).",
   },
 ];
 

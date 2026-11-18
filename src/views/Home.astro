@@ -6,9 +6,10 @@ import { TBPH_CHECK } from 'astro:env/server';
 import Planner from '../islands/Planner.tsx';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { care } from '../content/care.ts';
-import { home, homeSources } from '../content/home.ts';
+import { hero, home, homeSources } from '../content/home.ts';
 import { meta } from '../content/meta.ts';
 import { pick } from '../content/types.ts';
+import { heroFacts } from '../lib/hero.ts';
 import type { Lang } from '../lib/i18n.ts';
 import { forBuild } from '../lib/nav.ts';
 import '../styles/home.css';
@@ -19,11 +20,13 @@ interface Props {
 
 const { lang } = Astro.props;
 // Without Check (Q9) the strings that name it stay out of the island's props, not just its markup.
-const text = (l: Lang) => forBuild({ ...pick(home, l), ...pick(care, l) }, { check: TBPH_CHECK });
+const text = (l: Lang) => forBuild({ ...pick(home, l), ...pick(care, l), ...pick(hero, l) }, { check: TBPH_CHECK });
 const strings = { en: text('en'), fil: text('fil') };
+// The hero's badges (design v3), from the data at build time: no width fetches it.
+const facts = heroFacts();
 ---
-<BaseLayout lang={lang} title={meta.homeTitle} description={meta.homeDescription} shareText={home.lede} current="home" inPlace>
+<BaseLayout lang={lang} title={meta.homeTitle} description={meta.homeDescription} shareText={home.lede} current="home" inPlace display>
   <main id="main" tabindex="-1">
-    <Planner client:load lang={lang} strings={strings} sources={homeSources} withCheck={TBPH_CHECK} />
+    <Planner client:load lang={lang} strings={strings} sources={homeSources} withCheck={TBPH_CHECK} facts={facts} />
   </main>
 </BaseLayout>

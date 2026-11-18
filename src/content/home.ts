@@ -38,6 +38,16 @@ export const home = {
   retry: ui('Try again', 'Subukang muli', file),
 } satisfies Dict;
 
+/**
+ * Design v3's two glass badges on Home's hero, from 1200px: a dictionary of their own, so only
+ * Home's island carries them (Places takes `home` too). The number and the year come from
+ * data/tb-ph-data.json at build time (src/lib/hero.ts); HANDOFF gives the labels with the years.
+ */
+export const hero = {
+  factSites: { ...ui('TB testing sites ({year})', 'TB testing site ({year})', 'HANDOFF.md'), note: 'HANDOFF.md:214 ("Home badges", Design v3), the year from diagnostics_network; as Home.dc.html:247 (factSites).' },
+  factSuccess: { ...ui('cured or finished treatment ({year})', 'gumaling o nakatapos ng gamutan ({year})', 'HANDOFF.md'), note: 'HANDOFF.md:214 ("Home badges", Design v3), the year from treatment_outcomes.new_and_relapse_2023; as Home.dc.html:247 (factSuccess).' },
+} satisfies Dict;
+
 /** Sources for the stop explanations (Home.dc.html SRC), shown under the route. */
 export const homeSources: readonly { name: string; url: string }[] = [
   { name: 'GMA News: PhilHealth YAKAP', url: 'https://www.gmanetwork.com/news/topstories/nation/978959/philhealth-yakap-s-services-75-free-medicines-who-can-avail-and-how/story' },

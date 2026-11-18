@@ -179,7 +179,7 @@ pipeline/ (owner runs it, or approves a run)  →  data/*.json  →  scripts/pre
 - LCP ≤ 2.5 s, CLS ≤ 0.1, INP ≤ 200 ms.
 - JS per page ≤ 60 KB gzip, including the second-language copy on the in-place pages (§4.2). Data ≤ 120 KB. The Leaflet chunk is excluded and loads only on request.
 - Slim facility JSON ≤ 200 KB compressed.
-- Precache ≤ 62 entries and ≤ 3 MB stored on a first visit (the uncompressed facility list is about 1.1 MB of that); place pages are never precached. *Changed in step 17:* 62 entries, from 60, for design v3's two new files, the Atkinson 500 font and Home's lungs (the lead's call, `docs/step-17-design-v3.md` › call 6); the 3 MB stays.
+- Precache ≤ 61 entries and ≤ 3 MB stored on a first visit (the uncompressed facility list is about 1.1 MB of that); place pages are never precached. *Changed in step 17:* 61 entries, from 60, for design v3's Atkinson 500 font (the lead's call, `docs/step-17-design-v3.md` › call 6); Home's lungs, which phones don't show (V32), aren't precached; the 3 MB stays.
 
 ## 5. Build steps
 

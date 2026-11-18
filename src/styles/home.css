@@ -9,11 +9,15 @@
   padding-top: 65px;
 }
 
+/* Design v3's backdrop (Home.dc.html:42–53, theme.css .tb-hero-*): the map under the hero, with the
+   route centred on --hero-x, the lungs on the route and the three stops below them. Decorative and
+   hidden from assistive technology (the island marks it aria-hidden). */
 .planner-map {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--map-ground);
+  background: var(--map-bg);
+  --hero-x: 92%;
 }
 
 .planner-map svg {
@@ -30,9 +34,13 @@
 }
 
 .planner-map .map-streets {
-  stroke: var(--surface);
+  stroke: var(--street);
   stroke-width: 7;
-  opacity: 0.85;
+}
+
+/* The route is drawn at x = 80 in the map's 0–100 units; on phones it moves with the lungs to 92. */
+.hero-route {
+  transform: translate(12px, 0);
 }
 
 .planner-map .map-casing {
@@ -57,23 +65,52 @@
   box-shadow: 0 0 0 8px var(--surface);
 }
 
-.map-dot--you {
-  left: 80%;
-  top: 9%;
-  width: 30px;
-  height: 30px;
-  background: var(--tb-red);
-  box-shadow: 0 0 0 7px var(--surface);
+.map-dot--1 { left: var(--hero-x); top: 58%; }
+.map-dot--2 { left: calc(var(--hero-x) - 50%); top: 75%; }
+.map-dot--3 { left: calc(var(--hero-x) - 6%); top: 93%; }
+
+/* The lungs: one sprite of three alpha masks (shape, light, highlights), each layer coloured by a
+   --lung-* token (theme.css .tb-lungs). If the image doesn't load, a mask that fails is transparent,
+   so nothing shows in its place. Not an <img>, never preloaded. From 768px up only (V32): below
+   that no mask image applies, so phones never request the file, and the headline and lede take
+   the width the lungs kept free. */
+.lungs {
+  position: absolute;
+  aspect-ratio: 1 / 1;
+  pointer-events: none;
 }
 
-.map-dot--1 { left: 80%; top: 20%; }
-.map-dot--2 { left: 30%; top: 54%; }
-.map-dot--3 { left: 74%; top: 86%; }
+.hero-lungs {
+  display: none;
+}
+
+/* The backdrop fades into the canvas at its foot. */
+.map-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 140px;
+  background: linear-gradient(180deg, transparent, var(--canvas));
+}
 
 .planner-inner {
   max-width: var(--container);
   margin: 0 auto;
   padding: max(84px, calc(132px - 5vw)) max(clamp(12px, 4vw, 64px), env(safe-area-inset-right)) clamp(28px, 5vw, 80px) max(clamp(12px, 4vw, 64px), env(safe-area-inset-left));
+}
+
+/* The headline and lede sit on the backdrop, clear of the lungs at every width (the hero test
+   measures it). Only display-size text and the lede, at 4.5:1 on every backdrop colour, sit here. */
+.hero-text {
+  display: grid;
+  gap: clamp(10px, 1.6vw, 18px);
+  padding: 0 4px clamp(22px, 3.6vw, 40px);
+}
+
+.hero-lede {
+  font-size: clamp(1.1875rem, 1.1rem + 0.4vw, 1.375rem);
+  line-height: 1.4;
 }
 
 /* A glass panel (design v3: .glass in chrome.css, which also turns it solid). */
@@ -85,14 +122,138 @@
   border-radius: var(--radius-sheet);
 }
 
-.planner-block {
-  display: grid;
-  gap: 10px;
+/* Two facts on glass, from 1200px: the box the lungs take, with a badge at two of its corners. */
+.hero-badges {
+  display: none;
+  position: absolute;
+  left: calc(80% - min(260px, 20vw));
+  top: 118px;
+  width: min(520px, 40vw);
+  aspect-ratio: 1 / 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
 }
 
-.planner-lede {
-  font-size: var(--text-19);
-  line-height: 1.4;
+.hero-badge {
+  position: absolute;
+  display: grid;
+  gap: 1px;
+  max-width: 15em;
+  padding: 12px 18px 13px;
+  border-radius: 22px;
+  color: var(--ink);
+}
+
+/* In dark, solid: on the drop's glass fill, and on the header's more opaque one, WebKit drew the
+   testing-sites label at 4.34 and 4.35:1 over the lungs' highlights (an accessibility fix the drop
+   doesn't have; the lead's call). */
+@media screen and (prefers-color-scheme: dark) {
+  .hero-badge.glass {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.hero-badge--sites {
+  right: 3%;
+  top: 9%;
+}
+
+.hero-badge--success {
+  left: 4%;
+  bottom: 4%;
+  max-width: 11em;
+}
+
+.hero-badge b {
+  font-size: 1.75rem; /* 28px */
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-badge span {
+  font-size: var(--text-15);
+  line-height: 1.3;
+  color: var(--secondary);
+}
+
+@media (min-width: 38.75em) {
+  .planner-map {
+    --hero-x: 80%;
+  }
+
+  .hero-route {
+    transform: none;
+  }
+}
+
+@media (min-width: 48em) {
+  .hero-lungs {
+    display: block;
+    left: calc(var(--hero-x) - 150px);
+    top: 68px;
+    width: 300px;
+  }
+
+  .lungs > i {
+    position: absolute;
+    inset: 0;
+    -webkit-mask: url(/icons/lungs-v3.webp) 0 0 / 300% 100% no-repeat;
+    mask: url(/icons/lungs-v3.webp) 0 0 / 300% 100% no-repeat;
+  }
+
+  .lungs > i:nth-child(1) {
+    background: var(--lung-shadow);
+    filter: blur(16px);
+    transform: translateY(5%);
+  }
+
+  .lungs > i:nth-child(2) {
+    background: var(--lung-lo);
+  }
+
+  .lungs > i:nth-child(3) {
+    background: var(--lung-hi);
+    -webkit-mask-position: 50% 0;
+    mask-position: 50% 0;
+  }
+
+  .lungs > i:nth-child(4) {
+    background: var(--lung-spec);
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+  }
+
+  .hero-text {
+    max-width: calc(100% - 295px);
+  }
+}
+
+@media (min-width: 62.5em) {
+  .hero-lungs {
+    left: calc(var(--hero-x) - min(260px, 20vw));
+    top: 118px;
+    width: min(520px, 40vw);
+  }
+
+  .hero-text {
+    max-width: calc(100% - 370px);
+  }
+
+  .hero-text > h1 {
+    max-width: 9.6em;
+  }
+}
+
+@media (min-width: 75em) {
+  .hero-badges {
+    display: block;
+  }
 }
 
 .planner legend {

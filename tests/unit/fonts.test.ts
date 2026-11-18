@@ -1,7 +1,8 @@
 // Step 17 (docs/step-17-design-v3.md, call 6): the fonts are self-hosted from the installed
 // Fontsource packages through astro.config.mjs's fontProviders.local() entries (README:89, OFL
 // 1.1): Atkinson Hyperlegible Next at 400, 400 italic and 700, and design v3's display weight,
-// 500, for Home's headline; Newsreader 600 for the wordmark. Nothing is downloaded: each file is
+// 500, for Home's headline (preloaded on Home only), Learn's title and the dot story's opening
+// line; Newsreader 600 for the wordmark. Nothing is downloaded: each file is
 // the package's. tests/e2e/shell.spec.ts checks the faces a page gets.
 import { readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -29,9 +30,15 @@ describe('self-hosted fonts', () => {
     expect(statSync('node_modules/@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-500-normal.woff2').size).toBe(12_620);
   });
 
-  it('every page preloads 400 and 700 only: the 500 waits for the first screen that uses it (the hero)', () => {
+  it("every page preloads 400 and 700; Home adds the 500, its headline's weight, and no other page does (the lead's answer, 18 Nov 2026)", () => {
     const layout = readFileSync('src/layouts/BaseLayout.astro', 'utf8');
-    expect(layout).toContain(`<Font cssVariable="--font-atkinson" preload={[{ weight: 400, style: 'normal' }, { weight: 700, style: 'normal' }]} />`);
+    expect(layout).toContain(`const preload = [{ weight: 400, style: 'normal' } as const, ...(display ? [{ weight: 500, style: 'normal' } as const] : []), { weight: 700, style: 'normal' } as const];`);
+    expect(layout).toContain('<Font cssVariable="--font-atkinson" preload={preload} />');
+    expect(layout).toContain('display = false } = Astro.props;');
     expect(layout.match(/<Font /g)).toHaveLength(2);
+    // Only Home's view turns it on (the English and Filipino Home pages both render it).
+    const views = ['About', 'Check', 'Data', 'Home', 'Install', 'Learn', 'NotFound', 'Offline', 'Place', 'PlaceMissing', 'PlaceShell', 'Places'];
+    const on = views.filter((view) => /<BaseLayout\b[^>]*\sdisplay[\s>]/.test(readFileSync(`src/views/${view}.astro`, 'utf8')));
+    expect(on).toEqual(['Home']);
   });
 });

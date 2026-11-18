@@ -94,15 +94,17 @@ describe('glass (design v3: theme.css .tb-glass, .tb-bar, .tb-float as .glass, .
     }
   });
 
-  it("sits on the floating layer only: the header, the tab bar and Home's planner panel, which carry no glass of their own", () => {
+  it("sits on the floating layer only: the header, the tab bar, Home's planner panel and its two badges (theme.css: \"the planner panel, sheets and badges\"), which carry no glass of their own", () => {
     const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.(astro|tsx)$/.test(e.name) ? [join(dir, e.name)] : []));
     const users = files('src').flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/class="([^"]*\bglass(?:-bar|-float)?(?:\s[^"]*)?)"/g)].map((m) => `${file}: ${m[1]}`));
     expect(users.sort()).toEqual([
       join('src', 'components', 'SiteHeader.astro') + ': site-header-glass glass-bar',
       join('src', 'components', 'SiteHeader.astro') + ': tab-bar glass-float',
+      join('src', 'islands', 'Planner.tsx') + ': hero-badge hero-badge--sites glass',
+      join('src', 'islands', 'Planner.tsx') + ': hero-badge hero-badge--success glass',
       join('src', 'islands', 'Planner.tsx') + ': planner-sheet glass',
     ]);
-    for (const selector of ['.site-header-glass', '.tab-bar', '.planner-sheet']) {
+    for (const selector of ['.site-header-glass', '.tab-bar', '.planner-sheet', '.hero-badge']) {
       expect(RULES.filter((r) => r.selectors.includes(selector)).flatMap((r) => r.decls.filter(([p]) => /backdrop-filter|^background$|^box-shadow$|^border(-bottom)?$/.test(p)).map(([p]) => `${selector} ${p}`))).toEqual([]);
     }
   });

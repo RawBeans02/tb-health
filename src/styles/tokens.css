@@ -159,6 +159,8 @@
   --lung-hi: #FFFFFF;
   --lung-spec: #FFFFFF;
   --lung-shadow: rgba(20, 33, 43, 0.2);
+  /* The streets on Home's backdrop (step 17's hero: theme.css --tb-street, v1). */
+  --street: rgba(255, 255, 255, 0.7);
 }
 
 /* Dark mode (V7): design/v8/theme.css's dark values, each on the token with the same light
@@ -220,5 +222,6 @@
     --lung-hi: rgba(231, 240, 240, 0.42);
     --lung-spec: rgba(255, 255, 255, 0.8);
     --lung-shadow: rgba(0, 0, 0, 0.35);
+    --street: rgba(255, 255, 255, 0.08);
   }
 }

@@ -125,8 +125,9 @@ const MOTION: Record<string, string> = {
 // Design v3 (step 17, V24, V25, docs/step-17-design-v3.md call 1): the tokens the drop's
 // theme.css (design/v8/theme.css) adds to its default theme, v1, the live palette, under the
 // site's names: the atmosphere, the browser bar's colour, the hairline, the card and float
-// shadows, the glass fills, the lungs' colours and the two other motion curves. By the name each
-// has in theme.css, after --tb-.
+// shadows, the glass fills, the lungs' colours and the two other motion curves; with the hero
+// (step 17, item 3), the streets on Home's backdrop, which call 1's list leaves out. By the name
+// each has in theme.css, after --tb-.
 const V3: Record<string, string> = {
   'canvas-bg': 'canvas-bg',
   'map-bg': 'map-bg',
@@ -143,6 +144,7 @@ const V3: Record<string, string> = {
   'lung-hi': 'lung-hi',
   'lung-spec': 'lung-spec',
   'lung-shadow': 'lung-shadow',
+  street: 'street',
   'tb-ease-sheet': 'ease-sheet',
   'tb-ease-move': 'ease-move',
 };

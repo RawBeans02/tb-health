@@ -6,12 +6,13 @@
 import { Fragment, type RefObject } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { care } from '../content/care.ts';
-import type { home } from '../content/home.ts';
+import type { hero, home } from '../content/home.ts';
 import { fill } from '../content/types.ts';
 import { hasRestoredAnchor, reapplyAnchor } from '../lib/anchor.ts';
 import { loadFacilities, type Dataset } from '../lib/core/data.ts';
 import { SERVICES, type Service } from '../lib/core/facility.ts';
 import { distanceLabel, type Point } from '../lib/core/geo.ts';
+import type { HeroFacts } from '../lib/hero.ts';
 import { homeQuery, readHomeParams, type Need } from '../lib/core/links.ts';
 import { locate } from '../lib/core/locate.ts';
 import { isPoint, resolveOrigin, route, type Origin, type Route } from '../lib/core/route.ts';
@@ -21,7 +22,7 @@ import { FacilityRow, LocationField } from '../ui/controls.tsx';
 import { InfoLine, LinkRow, statusLabel } from '../ui/parts.tsx';
 
 /** A build without Check (Q9) passes none of the strings that name it (optNotSure, bring3). */
-export type PlannerStrings = ForBuild<Record<keyof typeof home | keyof typeof care, string>>;
+export type PlannerStrings = ForBuild<Record<keyof typeof home | keyof typeof care | keyof typeof hero, string>>;
 
 interface Props {
   lang: Lang;
@@ -29,6 +30,8 @@ interface Props {
   sources: readonly { name: string; url: string }[];
   /** False when the site launches without Check (Q9): the "Not sure?" link goes. */
   withCheck: boolean;
+  /** The hero's two badges (design v3), read from the data at build time (src/lib/hero.ts). */
+  facts: HeroFacts;
 }
 
 interface Result {
@@ -250,24 +253,34 @@ export default function Planner(props: Props) {
   return (
     <>
       <section id="planner" class="planner" data-anchor>
+        {/* Design v3's hero (Home.dc.html:42–53): the route enters the lungs' airway and leaves
+            between the lobes; the three stops sit below them. Decorative, so hidden from assistive
+            technology; the red "you are here" dot left the backdrop (V26). */}
         <div class="planner-map" aria-hidden="true">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none">
             <path class="map-streets" d="M-5 30 L105 21 M-5 63 L105 76 M14 -5 L20 105 M57 -5 L51 105 M92 -5 L88 105" />
-            <path class="map-casing" d="M80 -10 L80 20 L30 40 L30 68 L74 86 L74 110" />
-            <path class="map-route" d="M80 -10 L80 20 L30 40 L30 68 L74 86 L74 110" />
+            <g class="hero-route">
+              <path class="map-casing" d="M80 -10 L80 58 L30 70 L30 80 L74 91 L74 110" />
+              <path class="map-route" d="M80 -10 L80 58 L30 70 L30 80 L74 91 L74 110" />
+            </g>
           </svg>
-          <span class="map-dot map-dot--you" />
           <span class="map-dot map-dot--1" />
           <span class="map-dot map-dot--2" />
           <span class="map-dot map-dot--3" />
+          <div class="lungs hero-lungs">
+            <i />
+            <i />
+            <i />
+            <i />
+          </div>
+          <span class="map-fade" />
         </div>
         <div class="planner-inner">
+          <div class="hero-text">
+            <h1 class="display">{t.h1}</h1>
+            <p class="hero-lede">{t.lede}</p>
+          </div>
           <form class="planner-sheet glass" onSubmit={onSubmit} noValidate>
-            <div class="planner-block">
-              <h1 class="h1">{t.h1}</h1>
-              <p class="planner-lede">{t.lede}</p>
-            </div>
-
             <LocationField
               id="from"
               enter="go"
@@ -338,6 +351,17 @@ export default function Planner(props: Props) {
             </div>
           </form>
         </div>
+        {/* Two facts on glass from 1200px (Home.dc.html:122–125), from the data at build time. */}
+        <ul class="hero-badges" role="list">
+          <li class="hero-badge hero-badge--sites glass">
+            <b>{props.facts.sites}</b>
+            <span>{fill(t.factSites, { year: props.facts.sitesYear })}</span>
+          </li>
+          <li class="hero-badge hero-badge--success glass">
+            <b>{props.facts.success}</b>
+            <span>{fill(t.factSuccess, { year: props.facts.successYear })}</span>
+          </li>
+        </ul>
       </section>
 
       {showResults && (

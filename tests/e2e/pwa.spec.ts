@@ -33,6 +33,16 @@ function cached(page: Page) {
   });
 }
 
+
+// Home's lungs aren't precached (V32): offline, a screen wide enough to show them can't fetch the
+// image, and nothing shows in its place. Only that request may fail, with the browser's note.
+const LUNGS_OFFLINE = /^Failed to load resource: net::ERR_FAILED$/;
+function onlyLungsFail(page: import('@playwright/test').Page) {
+  const failed: string[] = [];
+  page.on('requestfailed', (request) => failed.push(new URL(request.url()).pathname));
+  return () => expect(failed.filter((path) => path !== '/icons/lungs-v3.webp')).toEqual([]);
+}
+
 test.describe('phone app', () => {
   test('links the manifest: production routes, Check shortcut, no ?source', async ({ page, request }) => {
     await page.goto('/learn');
@@ -45,27 +55,32 @@ test.describe('phone app', () => {
     expect(JSON.stringify(manifest)).not.toContain('source=');
   });
 
-  test('opens the core pages offline after one visit, whatever the query', async ({ page }) => {
-    await firstVisit(page);
-    await offline(page);
+  test.describe(() => {
+    test.use({ expectedErrors: [LUNGS_OFFLINE] });
+    test('opens the core pages offline after one visit, whatever the query', async ({ page }) => {
+      const lungsOnly = onlyLungsFail(page);
+      await firstVisit(page);
+      await offline(page);
 
-    await page.goto('/?need=all');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('main h1')).toHaveText('Find your way to TB care.');
+      await page.goto('/?need=all');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+      await expect(page.locator('main h1')).toHaveText('Find your way to TB care.');
 
-    await page.goto('/fil/?need=all');
-    await expect(page.locator('main h1')).toHaveText('Hanapin ang daan papunta sa gamutan sa TB.');
+      await page.goto('/fil/?need=all');
+      await expect(page.locator('main h1')).toHaveText('Hanapin ang daan papunta sa gamutan sa TB.');
 
-    await page.goto('/places?svc=test');
-    await expect(page.locator('.places-toolbar h2')).not.toHaveText('0 centers');
-    await expect(page.locator('.places-results .facility').first()).toBeVisible();
-    // The line's "saved list" is true: the list came from the saved file.
-    await expect(page.locator('.offline-line')).toHaveText(/You're offline\. Showing the saved list of centers\./);
+      await page.goto('/places?svc=test');
+      await expect(page.locator('.places-toolbar h2')).not.toHaveText('0 centers');
+      await expect(page.locator('.places-results .facility').first()).toBeVisible();
+      // The line's "saved list" is true: the list came from the saved file.
+      await expect(page.locator('.offline-line')).toHaveText(/You're offline\. Showing the saved list of centers\./);
 
-    for (const path of ['/learn', '/data', '/about', '/install', '/check', '/fil/learn']) {
-      await page.goto(path);
-      await expect(page.locator('main h1'), path).not.toHaveText(/offline|koneksiyon/i);
-    }
+      for (const path of ['/learn', '/data', '/about', '/install', '/check', '/fil/learn']) {
+        await page.goto(path);
+        await expect(page.locator('main h1'), path).not.toHaveText(/offline|koneksiyon/i);
+      }
+      lungsOnly();
+    });
   });
 
   test('a visited place page opens offline with its route stop', async ({ page }) => {
@@ -135,8 +150,8 @@ test.describe('phone app', () => {
       expect(new URL(url).search, url).toMatch(/^(\?__WB_REVISION__=[0-9a-f]+)?$/);
     }
     const precache = entries.filter((e) => e.cache.startsWith('workbox-precache'));
-    // 62 entries since step 17 (docs/step-17-design-v3.md, call 6: the 500 font and the lungs).
-    expect(precache.length).toBeLessThanOrEqual(62);
+    // 61 entries since step 17 (docs/step-17-design-v3.md, call 6: the 500 font; the lungs aren't precached, V32).
+    expect(precache.length).toBeLessThanOrEqual(61);
     expect(precache.reduce((sum, e) => sum + e.bytes, 0)).toBeLessThanOrEqual(3 * 1024 * 1024);
     expect(entries.some((e) => e.url.endsWith(`/place/${VISITED}`))).toBe(true);
   });
@@ -156,14 +171,19 @@ test.describe('phone app', () => {
 });
 
 test.describe("what Install and About promise offline (audit L10)", () => {
-  test('after one visit, offline: the planner routes from the saved list', async ({ page }) => {
-    await firstVisit(page);
-    await offline(page);
-    await page.goto('/');
-    await expect(page.locator('#tbph-places option').first()).toBeAttached();
-    await page.locator('#from').fill('Quezon City');
-    await page.getByRole('button', { name: 'Show me where to go' }).click();
-    await expect(page.locator('.results h2')).toHaveText('Your TB care route: 3 stops. The nearest is about 1 km away.');
+  test.describe(() => {
+    test.use({ expectedErrors: [LUNGS_OFFLINE] });
+    test('after one visit, offline: the planner routes from the saved list', async ({ page }) => {
+      const lungsOnly = onlyLungsFail(page);
+      await firstVisit(page);
+      await offline(page);
+      await page.goto('/');
+      await expect(page.locator('#tbph-places option').first()).toBeAttached();
+      await page.locator('#from').fill('Quezon City');
+      await page.getByRole('button', { name: 'Show me where to go' }).click();
+      await expect(page.locator('.results h2')).toHaveText('Your TB care route: 3 stops. The nearest is about 1 km away.');
+      lungsOnly();
+    });
   });
 
   test('after one visit, offline: the symptom check runs to a result', async ({ page }) => {

@@ -45,9 +45,9 @@ async function ready(page: Page, path = '/') {
 test.describe('planner', () => {
   test('the lede is Design v2’s shorter one (V30), in both languages', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.planner-lede')).toHaveText('X-ray, TB test and free medicines near you.');
+    await expect(page.locator('.hero-lede')).toHaveText('X-ray, TB test and free medicines near you.');
     await page.goto('/fil');
-    await expect(page.locator('.planner-lede')).toHaveText('X-ray, TB test at libreng gamot na malapit sa iyo.');
+    await expect(page.locator('.hero-lede')).toHaveText('X-ray, TB test at libreng gamot na malapit sa iyo.');
   });
 
   test('an empty submit asks for a place and returns focus to the field', async ({ page }) => {
@@ -255,7 +255,8 @@ test.describe('location', () => {
     // Same query as the switched page will have: the language links carry it.
     await ready(page, '/fil?need=all&loc=gps');
     const fresh = await chromeSnapshot(page);
-    const freshText = await page.locator('#planner form').innerText();
+    // The whole hero: the headline and lede (design v3 moved them out of the form) and, at 1280px, the badges.
+    const freshText = await page.locator('#planner').innerText();
 
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation(FAR);
@@ -271,7 +272,7 @@ test.describe('location', () => {
     await expect(field(page)).toHaveValue('Ang aking lokasyon');
     await expect(heading(page)).toHaveText(/^Ang iyong daan sa gamutan sa TB: 3 hintuan\. Ang pinakamalapit ay mga \d+ km ang layo\.$/);
     expect(await chromeSnapshot(page)).toEqual(fresh);
-    expect(await page.locator('#planner form').innerText()).toBe(freshText);
+    expect(await page.locator('#planner').innerText()).toBe(freshText);
     for (const link of await page.locator('main a[href^="/"]').all()) expect(await link.getAttribute('href')).toMatch(/^\/fil(\/|$|\?)/);
   });
 });

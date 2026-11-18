@@ -16,9 +16,10 @@ import { precachePages } from '../src/lib/offline.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(root, 'dist');
-// 62 entries since step 17 (the lead's call in docs/step-17-design-v3.md, call 6): design v3 adds
-// two, the Atkinson 500 font and Home's lungs. The 3 MB stays.
-const BUDGET = { entries: 62, bytes: 3 * 1024 * 1024 };
+// 61 entries since step 17: design v3's Atkinson 500 font (docs/step-17-design-v3.md, call 6). Home's
+// lungs aren't precached: phones don't show them (V32), and a wider screen fetches them when shown.
+// The 3 MB stays.
+const BUDGET = { entries: 61, bytes: 3 * 1024 * 1024 };
 
 // Same switch as the pages (Q9): a build without Check saves no /check.
 const features = { check: process.env.TBPH_CHECK !== 'false' };
@@ -39,7 +40,8 @@ const entries = [
   ...files('_astro')
     .filter((file) => !/^_astro\/(leaflet|layers|marker-icon)[.-]/.test(file))
     .map((file) => ({ url: `/${file}`, file, hashed: true })),
-  // The manifest, the PNG favicon and the app icons only matter online (installing, tabs).
+  // The manifest, the PNG favicon and the app icons only matter online (installing, tabs), and
+  // Home's lungs show from 768px only (V32): none is precached.
   ...['icons/favicon.svg', 'icons/chevron-down.svg', 'data/facilities.json', 'data/gazetteer.json'].map((file) => ({ url: `/${file}`, file })),
 ];
 
