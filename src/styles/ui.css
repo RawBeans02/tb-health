@@ -17,6 +17,17 @@
   padding-top: clamp(16px, 3vw, 32px);
 }
 
+/* Design v3's display title (theme.css .tb-display): one very large, calm headline, medium weight
+   (Atkinson 500), 40px to 88px. Home's hero and Learn's title. */
+.display {
+  font-size: clamp(2.5rem, 1.35rem + 5.4vw, 5.5rem);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  color: var(--tb-red);
+  text-wrap: balance;
+}
+
 /* Page title: Home's H1 on every page. */
 .h1 {
   font-size: var(--text-h1);

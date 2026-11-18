@@ -114,6 +114,21 @@ test.describe('Data', () => {
 });
 
 test.describe('Dot story', () => {
+  test("its opening line, Data's title, is design v3's medium display (DotStory.dc.html:31): Atkinson 500 in TB red, 40px at 320px and 68px at 1440px", async ({ page }) => {
+    for (const [width, size] of [[320, 40], [1440, 68]] as const) {
+      for (const path of ['/data', '/fil/data']) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        const h1 = page.locator('#beat-1 h1');
+        await expect(h1).toHaveCSS('font-size', `${size}px`);
+        await expect(h1).toHaveCSS('font-weight', '500');
+        await expect(h1).toHaveCSS('color', 'rgb(196, 32, 50)');
+        // Line height 1.02 (WebKit reports 40.799999px).
+        expect(await h1.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight))).toBeCloseTo(size * 1.02, 2);
+      }
+    }
+  });
+
   const canvas = (page: Page) => page.locator('#story canvas');
   const legend = (page: Page) => page.locator('.story-legend > span');
 

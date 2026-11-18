@@ -4,6 +4,21 @@ import { expect, test } from './fixtures.ts';
 import { scrollSettled } from './helpers.ts';
 
 test.describe('Learn', () => {
+  test("the title is design v3's display (Learn.dc.html:46): Atkinson 500 in TB red, 40px at 320px and 88px at 1440px", async ({ page }) => {
+    for (const [width, size] of [[320, '40px'], [1440, '88px']] as const) {
+      for (const [path, title] of [['/learn', 'Learn about TB'], ['/fil/learn', 'Alamin ang TB']] as const) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        const h1 = page.locator('main h1');
+        await expect(h1).toHaveText(title);
+        await expect(h1).toHaveClass('display');
+        await expect(h1).toHaveCSS('font-size', size);
+        await expect(h1).toHaveCSS('font-weight', '500');
+        await expect(h1).toHaveCSS('color', 'rgb(196, 32, 50)');
+      }
+    }
+  });
+
   test('one H1, ten sections, the pack copy with its italics, steps and bullets', async ({ page }) => {
     await page.goto('/learn');
     await expect(page.locator('h1')).toHaveCount(1);
