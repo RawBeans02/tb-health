@@ -1,6 +1,6 @@
 # JR resume — TB Health
 
-## Paused at 01:07, 19 Nov 2026: step 17 item 3, waiting on the owner's call on the lungs
+## Paused at 01:06, 19 Nov 2026: step 17 item 3, waiting on the owner's call on the lungs
 - `build/17-design-v3` holds verified work only (HEAD after this note). The hero and the display titles are on the side branch `wip/17-hero` (6d3da45), which fails the Lighthouse budget; nothing there is verified.
 - Measured (`_local/step17/verify-lh-causes/`, three rounds against df650d7): with the lungs off, Home and /fil are back to 100 (1.66 s), the 500 preload on; so the lungs are the cause, a design call the lead takes to the owner. Preloading the 500 on Learn and Data doesn't fix them (Learn 99 in 5 of 6 runs; Data LCP 1.81 s against 1.65 to 1.73).
 - Lead's answers kept: no image-set trick; `--street` stays (an addition to call 1's list); Filipino's headline break at large text sizes is an accepted risk (B2).
