@@ -163,11 +163,12 @@ export function assess({ strings, build, facilities, worst = false, today, check
     const left = [review && `${review} check string${review > 1 ? 's still carry' : ' still carries'} [REVIEW]`, reviewer.length && `the reviewer placeholder is still in (${reviewer.join(', ')})`].filter(Boolean);
     if (left.length) block('check-review', `Check is in the build, but its clinical review is pending: ${left.join('; ')}. Record the review, or build with TBPH_CHECK=false (Q9).`);
   }
-  // Filipino not from the pack (D10), and pack Filipino the owner flagged for the same review
-  // (V10: Learn L5, step 1; V11: "Aksesibilidad"), counted apart.
+  // Filipino not from the pack (D10), and pack Filipino flagged for the same review, counted
+  // apart: by the owner (V10: Learn L5, step 1; V11: "Aksesibilidad") or by the pack itself (its
+  // "Learn visuals (v9)" strings, step 16).
   const filReview = shipped.filter((s) => s.flags?.includes('FIL-REVIEW'));
   const ownerFlagged = filReview.filter((s) => s.origin === 'pack').length;
-  const flaggedPack = ownerFlagged ? ` and ${ownerFlagged} pack string${ownerFlagged > 1 ? 's' : ''} the owner flagged (V10, V11)` : '';
+  const flaggedPack = ownerFlagged ? ` and ${ownerFlagged} pack string${ownerFlagged > 1 ? 's' : ''} flagged for it (V10, V11; the pack's v9 figures)` : '';
   queues.push(`Filipino review: ${filReview.length - ownerFlagged} strings not from the pack (D10)${flaggedPack}.`);
   queues.push(`Filipino register pass: ${shipped.filter((s) => s.origin === 'pack').length} pack strings, for one consistent register across pack and review copy.`);
   // V8: no em dashes in copy (the v8 pack has none). One the pack or a decision doesn't cover

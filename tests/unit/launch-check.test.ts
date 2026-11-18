@@ -140,12 +140,12 @@ describe('assess: each key and its trigger', () => {
     expect(viewTitleDashes('src/views', 'src/islands')).toEqual([]);
   });
 
-  it('counts the pack strings the owner flagged for the Filipino review apart (V10, V11)', () => {
+  it('counts the pack strings flagged for the Filipino review apart (V10, V11; the v9 figures)', () => {
     const fromProto = (id: string) => str(id, ['FIL-REVIEW'], { origin: 'ui', src: ['proto', 'proto'] });
     const one = ready({ strings: [fromProto('home.lede'), fromProto('about.a11y'), str('learn.l5_ol1', ['FIL-REVIEW'])] });
-    expect(one.queues[0]).toBe('Filipino review: 2 strings not from the pack (D10) and 1 pack string the owner flagged (V10, V11).');
+    expect(one.queues[0]).toBe("Filipino review: 2 strings not from the pack (D10) and 1 pack string flagged for it (V10, V11; the pack's v9 figures).");
     const two = ready({ strings: [fromProto('home.lede'), fromProto('about.a11y'), str('learn.l5_ol1', ['FIL-REVIEW']), str('chrome.nav_a11y', ['FIL-REVIEW'])] });
-    expect(two.queues[0]).toBe('Filipino review: 2 strings not from the pack (D10) and 2 pack strings the owner flagged (V10, V11).');
+    expect(two.queues[0]).toBe("Filipino review: 2 strings not from the pack (D10) and 2 pack strings flagged for it (V10, V11; the pack's v9 figures).");
     expect(ready({ strings: [fromProto('home.lede'), fromProto('about.a11y')] }).queues[0]).toBe('Filipino review: 2 strings not from the pack (D10).');
   });
 

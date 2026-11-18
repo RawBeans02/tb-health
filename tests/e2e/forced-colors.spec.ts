@@ -66,3 +66,30 @@ test("a focused selected item's ring is drawn in CanvasText, not the author's in
   await current.focus();
   expect(await ring(current)).toEqual({ color: system.canvasText, style: 'solid' });
 });
+
+test("Learn's figures keep their drawings in system colours: the marked parts CanvasText, the rest GrayText (step 16)", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/learn', { waitUntil: 'networkidle' });
+  const system = await systemColours(page);
+  const grayText = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.cssText = 'forced-color-adjust: none; background: GrayText';
+    document.body.append(probe);
+    const bg = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return bg;
+  });
+  expect(grayText).not.toBe(system.canvasText);
+  const bg = (selector: string) => page.locator(selector).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  for (const [marked, rest] of [
+    ['#l1 .fig-dots .is-sick', '#l1 .fig-dots span:last-child'],
+    ['#l3 .fig-days .is-end', '#l3 .fig-days span:nth-child(2)'],
+    ['#l4 .fig-bar > span', '#l4 .fig-bar'],
+    ['#l7 .fig-run.is-now', '#l7 .fig-run.is-before'],
+    ['#l9 .fig-grid .is-on', '#l9 .fig-grid span:last-child'],
+  ]) {
+    expect(await bg(marked), marked).toBe(system.canvasText);
+    expect(await bg(rest), rest).toBe(grayText);
+  }
+});

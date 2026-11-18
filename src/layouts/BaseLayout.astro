@@ -98,6 +98,8 @@ const shareDescription = shareText?.[lang] || descriptionText;
     <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png" />
     <Font cssVariable="--font-atkinson" preload={[{ weight: 400, style: 'normal' }, { weight: 700, style: 'normal' }]} />
     <Font cssVariable="--font-newsreader" />
+    {/* A page's own head content: Learn's L4 bar widths (an inline style, hashed into the CSP). */}
+    <slot name="head" />
   </head>
   <body>
     <script is:inline set:html={prepaint} />

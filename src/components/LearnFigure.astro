@@ -1,0 +1,231 @@
+---
+// One of Learn's seven figures (v9, Learn.dc.html; HANDOFF › "v9: visuals on Learn"). Static
+// HTML and CSS, built with the page: no script, and the text stays text at its real size. Each is
+// a <figure> named by its visible caption; the drawings carry role="img" and the pack's labels,
+// and no colour is the only key (each has a text line or label). L4 and L9 read their numbers from
+// tb-ph-data.json at build time; L4's bar widths are rules Learn.astro writes into the head, as a
+// prerendered style attribute would break the CSP. Copy: the pack's "Learn visuals (v9)".
+import { learn } from '../content/learn.ts';
+import { fill, pick } from '../content/types.ts';
+import type { Lang } from '../lib/i18n.ts';
+import { catastrophic, NOT_THROUGH_ICONS, riskRows, type Figure } from '../lib/learn.ts';
+
+interface Props {
+  id: Figure;
+  lang: Lang;
+}
+
+const { id, lang } = Astro.props;
+const t = pick(learn, lang);
+const caption = `fig-${id}`;
+
+const risks = id === 'l4' ? riskRows() : [];
+// The pack has a label for each of the data file's risk factors; a new one needs copy first.
+const riskLabel = (key: string) => {
+  const label = (t as Record<string, string>)[`l4_fig_${key}`];
+  if (!label) throw new Error(`Learn L4: no label for risk factor "${key}" in the pack's figure strings`);
+  return label;
+};
+const costs = catastrophic();
+const grids =
+  id === 'l9'
+    ? [
+        { id: 'fig-l9-all', label: fill(t.l9_fig_all, { n: String(costs.all) }), on: costs.all },
+        { id: 'fig-l9-dr', label: fill(t.l9_fig_dr, { n: String(costs.dr) }), on: costs.dr },
+      ]
+    : [];
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+// As the prototype: the figure only when the data file has its numbers.
+const shown = (id !== 'l4' || risks.length > 0) && (id !== 'l9' || (costs.all > 0 && costs.dr > 0));
+---
+{
+  shown && (
+    <figure class={`fig fig-${id}`} aria-labelledby={caption}>
+      <figcaption id={caption} class="fig-caption">
+        {t[`${id}_fig_title`]}
+      </figcaption>
+
+      {id === 'l1' && (
+        <>
+          <div class="fig-part">
+            <div class="fig-people" role="img" aria-label={t.l1_fig_ariaA}>
+              {range(4).map((i) => (
+                <svg class={i === 0 ? 'fig-person is-on' : 'fig-person'} viewBox="0 0 24 32" width="28" height="37" aria-hidden="true" focusable="false">
+                  <circle cx="12" cy="7" r="5" />
+                  <path d="M3 31v-6a9 9 0 0 1 18 0v6z" />
+                </svg>
+              ))}
+            </div>
+            <p class="fig-text">{t.l1_fig_a}</p>
+          </div>
+          <div class="fig-part">
+            <div class="fig-dots" role="img" aria-label={t.l1_fig_ariaB}>
+              {range(20).map((i) => (
+                <span class={i === 0 ? 'is-sick' : i === 1 ? 'is-maybe' : undefined} />
+              ))}
+            </div>
+            <p class="fig-text">{t.l1_fig_b}</p>
+            <p class="fig-key">
+              <span class="fig-swatch is-sick" aria-hidden="true" />
+              {t.l1_fig_keySick}
+              <br />
+              <span class="fig-swatch" aria-hidden="true" />
+              {t.l1_fig_keyWell}
+            </p>
+          </div>
+        </>
+      )}
+
+      {id === 'l2' && (
+        <>
+          <div class="fig-part">
+            <svg class="fig-room" viewBox="0 0 320 120" role="img" aria-label={t.l2_fig_ariaAir}>
+              <rect class="room-wall" x="3" y="3" width="314" height="114" rx="14" />
+              <rect class="room-window" x="140" y="16" width="40" height="26" rx="4" />
+              <path class="room-window" d="M160 16v26" />
+              <circle class="room-sick" cx="58" cy="56" r="11" />
+              <path class="room-sick" d="M36 117v-20a22 22 0 0 1 44 0v20z" />
+              <circle class="room-other" cx="262" cy="56" r="11" />
+              <path class="room-other" d="M240 117v-20a22 22 0 0 1 44 0v20z" />
+              <g class="room-drops">
+                <circle cx="84" cy="54" r="3.2" />
+                <circle cx="97" cy="47" r="2.8" />
+                <circle cx="101" cy="60" r="2.6" />
+                <circle cx="116" cy="51" r="2.4" />
+                <circle cx="125" cy="63" r="2.3" />
+                <circle cx="139" cy="55" r="2.2" />
+                <circle cx="152" cy="64" r="2" />
+                <circle cx="166" cy="52" r="2" />
+                <circle cx="180" cy="61" r="1.9" />
+                <circle cx="195" cy="54" r="1.8" />
+                <circle cx="209" cy="62" r="1.7" />
+                <circle cx="224" cy="55" r="1.6" />
+                <circle cx="236" cy="61" r="1.5" />
+              </g>
+            </svg>
+            <p class="fig-text">{t.l2_fig_air}</p>
+          </div>
+          <div class="fig-part">
+            <p class="fig-subhead">{t.l2_fig_notH}</p>
+            <ul class="fig-nots" role="list">
+              {[t.l2_fig_not1, t.l2_fig_not2, t.l2_fig_not3].map((label, i) => (
+                <li>
+                  <svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" focusable="false">
+                    <path class="not-icon" d={NOT_THROUGH_ICONS[i]} />
+                    <path class="not-strike" d="M5 27L27 5" />
+                  </svg>
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
+
+      {id === 'l3' && (
+        <>
+          <div class="fig-draw" role="img" aria-label={t.l3_fig_aria}>
+            <div class="fig-weeks fig-small" aria-hidden="true">
+              <span>{t.l3_fig_w1}</span>
+              <span>{t.l3_fig_w2}</span>
+            </div>
+            <div class="fig-weeks" aria-hidden="true">
+              <div class="fig-days">
+                {range(7).map((i) => (
+                  <span class={i === 0 ? 'is-start' : undefined} />
+                ))}
+              </div>
+              <div class="fig-days">
+                {range(7).map((i) => (
+                  <span class={i === 6 ? 'is-end' : undefined} />
+                ))}
+              </div>
+            </div>
+            <div class="fig-ends" aria-hidden="true">
+              <span>{t.l3_fig_start}</span>
+              <span class="fig-end">{t.l3_fig_end}</span>
+            </div>
+          </div>
+          <p class="fig-note">{t.l3_fig_kids}</p>
+        </>
+      )}
+
+      {id === 'l4' && (
+        <>
+          <ul class="fig-bars" role="list">
+            {risks.map((r) => (
+              <li>
+                <div class="fig-bar-label">
+                  <span>{riskLabel(r.key)}</span>
+                  <span class="fig-bar-value">{r.value}</span>
+                </div>
+                <span class="fig-bar" aria-hidden="true">
+                  <span data-bar={r.key} />
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p class="fig-note">{t.l4_fig_note}</p>
+        </>
+      )}
+
+      {id === 'l6' && (
+        <div class="fig-draw" role="img" aria-label={t.l6_fig_aria}>
+          <p class="fig-strong" aria-hidden="true">{t.l6_fig_main}</p>
+          <div class="fig-better" aria-hidden="true">
+            <span />
+            <span>{t.l6_fig_better}</span>
+          </div>
+          <span class="fig-run is-course" aria-hidden="true" />
+          <div class="fig-months" aria-hidden="true">
+            {range(6).map((i) => (
+              <span>{i + 1}</span>
+            ))}
+          </div>
+          <div class="fig-ends" aria-hidden="true">
+            <span class="fig-muted">{t.l6_fig_monthsH}</span>
+            <span class="fig-finish">{t.l6_fig_finish}</span>
+          </div>
+          <p class="fig-kids" aria-hidden="true">{t.l6_fig_kids}</p>
+          <span class="fig-run is-kids" aria-hidden="true" />
+        </div>
+      )}
+
+      {id === 'l7' && (
+        <div class="fig-draw fig-compare" role="img" aria-label={t.l7_fig_aria}>
+          <p aria-hidden="true">{t.l7_fig_before}</p>
+          <span class="fig-run is-before" aria-hidden="true" />
+          <p class="fig-strong fig-now" aria-hidden="true">{t.l7_fig_now}</p>
+          <span class="fig-run is-now" aria-hidden="true" />
+          <div class="fig-axis" aria-hidden="true">
+            <span>0</span>
+            <span>6</span>
+            <span>12</span>
+            <span>18</span>
+            <span>24 {t.l7_fig_months}</span>
+          </div>
+        </div>
+      )}
+
+      {id === 'l9' && (
+        <>
+          <div class="fig-grids">
+            {grids.map((g) => (
+              <div class="fig-grid-item">
+                <div class="fig-grid" role="img" aria-labelledby={g.id}>
+                  {range(100).map((i) => (
+                    <span class={i < g.on ? 'is-on' : undefined} />
+                  ))}
+                </div>
+                <p id={g.id} class="fig-strong" aria-hidden="true">
+                  {g.label}
+                </p>
+              </div>
+            ))}
+          </div>
+          <p class="fig-note">{t.l9_fig_note}</p>
+        </>
+      )}
+    </figure>
+  )
+}

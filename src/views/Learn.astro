@@ -1,15 +1,18 @@
 ---
 // Learn about TB (PLAN §5 step 8): a static article. Two small scripts: the contents
 // scroll-spy and "Back to top". The language switch navigates and keeps the section in
-// place through the data-anchor sections (README:283).
+// place through the data-anchor sections (README:283). Seven sections have a figure (v9,
+// step 16), static HTML and CSS: src/components/LearnFigure.astro.
+import { createHash } from 'node:crypto';
 import { TBPH_CHECK } from 'astro:env/server';
+import LearnFigure from '../components/LearnFigure.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import claims from '../../data/claims.json' with { type: 'json' };
 import { learn } from '../content/learn.ts';
 import { meta } from '../content/meta.ts';
 import { pick } from '../content/types.ts';
 import { href, type Lang } from '../lib/i18n.ts';
-import { italics, NUMBERS, SECTION_SOURCES, SECTIONS, SOURCES } from '../lib/learn.ts';
+import { FIGURES, italics, NUMBERS, riskRows, SECTION_SOURCES, SECTIONS, SOURCES, type Figure } from '../lib/learn.ts';
 import { pageTitle } from '../lib/title.ts';
 import '../styles/learn.css';
 
@@ -27,8 +30,14 @@ const myths = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({
 }));
 // "Learn about TB | TB PH" and "Alamin ang TB | TB PH", as V9 quotes them.
 const title = { en: pageTitle(learn.h1.en), fil: pageTitle(learn.h1.fil), origin: 'ui', src: ['derived', 'derived'] } as const;
+const figure = (id: string) => (FIGURES as readonly string[]).includes(id) ? (id as Figure) : null;
+// L4's bar widths come from the data file. A style attribute would break the CSP, so they are one
+// inline <style> in the head, hashed into the CSP as BaseLayout hashes its inline scripts.
+const barCss = riskRows().map((r) => `.fig-bar [data-bar='${r.key}']{width:${r.pct}%}`).join('');
+Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(barCss).digest('base64')}`);
 ---
 <BaseLayout lang={lang} title={title} description={meta.learnDescription} current="learn">
+  <style is:inline slot="head" set:html={barCss} />
   <main id="main" tabindex="-1">
     <div class="frame">
       <div class="learn-layout">
@@ -95,6 +104,7 @@ const title = { en: pageTitle(learn.h1.en), fil: pageTitle(learn.h1.fil), origin
                     </div>
                   ),
                 )}
+                {figure(s.id) && <LearnFigure id={figure(s.id)!} lang={lang} />}
                 {NUMBERS[s.id] && (
                   <div class="by-numbers">
                     <h3>{t.byNumbers}</h3>

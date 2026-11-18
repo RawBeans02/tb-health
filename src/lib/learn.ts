@@ -1,5 +1,6 @@
 // Learn's structure (Learn.dc.html): sections in order, their blocks, the claims under
 // "By the numbers" (README:231) and the sources line. Copy is in src/content/learn.ts.
+import stats from '../../data/tb-ph-data.json' with { type: 'json' };
 import type { learn } from '../content/learn.ts';
 
 type Key = keyof typeof learn;
@@ -33,6 +34,42 @@ export const NUMBERS: Record<string, string[]> = {
   l7: ['tx-dr', 'tx-dr-success'],
   l8: ['prev-tpt', 'prev-bcg'],
 };
+
+/**
+ * The sections with a figure (v9, Learn.dc.html), drawn after the section's text and before its
+ * "By the numbers". Static HTML and CSS, built here: Learn ships no script for them.
+ */
+export const FIGURES = ['l1', 'l2', 'l3', 'l4', 'l6', 'l7', 'l9'] as const;
+export type Figure = (typeof FIGURES)[number];
+
+/** L4's case counts as Learn.dc.html rounds them: the nearest 1,000 from 10,000, else the nearest 100. */
+export function roundCases(n: number): number {
+  return n >= 10000 ? Math.round(n / 1000) * 1000 : Math.round(n / 100) * 100;
+}
+
+type RiskRow = { key: string; risk_factor: string; cases: number };
+
+/**
+ * L4's rows, from tb-ph-data.json's risk_factor_attributable_cases_2024, in the file's order:
+ * the rounded count (en-US digits in both languages, as the prototype has them) and the bar's
+ * width as a share of the largest, to one decimal.
+ */
+export function riskRows(rows: readonly RiskRow[] = stats.risk_factor_attributable_cases_2024): { key: string; value: string; pct: number }[] {
+  const max = Math.max(...rows.map((r) => r.cases), 1);
+  return rows.map((r) => ({ key: r.key, value: roundCases(r.cases).toLocaleString('en-US'), pct: Number(((r.cases / max) * 100).toFixed(1)) }));
+}
+
+/** L9's two grids, from tb-ph-data.json's patient_costs: households in 100, rounded (42.4 to 42, 89.7 to 90). */
+export function catastrophic(costs: { catastrophic_cost_pct_all: number; catastrophic_cost_pct_drtb: number } = stats.patient_costs): { all: number; dr: number } {
+  return { all: Math.round(costs.catastrophic_cost_pct_all), dr: Math.round(costs.catastrophic_cost_pct_drtb) };
+}
+
+/** Line icons for L2's "Not through" (32 x 32): hand, plate and utensils, sweat drop (Learn.dc.html FIG_ICONS). */
+export const NOT_THROUGH_ICONS = [
+  'M9 16V8.5a1.8 1.8 0 0 1 3.6 0V15M12.6 14V6.5a1.8 1.8 0 0 1 3.6 0V14M16.2 14V7.5a1.8 1.8 0 0 1 3.6 0V15M19.8 15v-4a1.8 1.8 0 0 1 3.6 0v7.5c0 5-3.5 8.5-8 8.5h-.8c-2.6 0-4.4-1.2-5.9-3.4L6.1 19a1.8 1.8 0 0 1 2.9-2.1L9 17',
+  'M23 16a7 7 0 1 1-14 0a7 7 0 1 1 14 0zM5 6v20M3 6v4a2 2 0 0 0 4 0V6M27.5 6c-2 2-2.5 5-2.5 8h2.5v12',
+  'M16 5c3.5 5 7 9 7 13a7 7 0 0 1-14 0c0-4 3.5-8 7-13z',
+] as const;
 
 /** Each section's sources (pack §10 ids), in the prototype's order. */
 export const SECTION_SOURCES: Record<string, string[]> = {

@@ -345,3 +345,435 @@
     display: none;
   }
 }
+
+/* ---------- Figures (v9, step 16; src/components/LearnFigure.astro) ---------- */
+/* As Learn.dc.html: a surface card, the caption at 18px bold, the drawing's own text at its
+   real size (15 to 17px, 14px for the month and axis numbers), so it reads on a 320px phone.
+   Colours are tokens, so dark mode follows. In forced colours the browser would drop the
+   drawings' fills, so they keep system colours instead (at the end). No shadow: the live
+   palette has no card shadow (--tb-card-shadow is design v3's, step 17). */
+.fig {
+  --fig-ink: var(--ink);
+  --fig-dot: var(--dot);
+  --fig-red: var(--tb-red);
+  --fig-track: var(--track);
+  --fig-accent: var(--teal);
+  --fig-tint: var(--teal-tint-22);
+  --fig-room: var(--canvas);
+  --fig-rule: var(--separator);
+  --fig-strike: var(--muted);
+  min-width: 0;
+  max-width: 44rem;
+  margin: 0;
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  border-radius: var(--radius-group);
+  background: var(--surface);
+}
+
+.fig-caption {
+  font-size: var(--text-18);
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.fig-part,
+.fig-bars li,
+.fig-grid-item {
+  display: grid;
+  gap: 10px;
+}
+
+.fig-text {
+  font-size: var(--text-17);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.fig-note,
+.fig-key {
+  font-size: var(--text-15);
+  line-height: 1.5;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.fig-subhead,
+.fig-strong {
+  font-size: var(--text-16);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.fig-subhead {
+  color: var(--secondary);
+}
+
+.fig-small {
+  font-size: var(--text-15);
+  color: var(--muted);
+}
+
+.fig-muted {
+  color: var(--muted);
+}
+
+/* L1: 1 in 4 people; 20 who carry the germs, 1 or 2 of them sick. */
+.fig-people {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.fig-person {
+  flex: none;
+  overflow: visible;
+  fill: transparent;
+  stroke: var(--fig-dot);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.fig-person.is-on {
+  fill: var(--fig-ink);
+  stroke: var(--fig-ink);
+}
+
+.fig-dots {
+  max-width: 300px;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.fig-dots span,
+.fig-swatch {
+  border-radius: 50%;
+  background: var(--fig-dot);
+}
+
+.fig-dots span {
+  display: block;
+  aspect-ratio: 1 / 1;
+}
+
+.fig-dots .is-sick,
+.fig-swatch.is-sick {
+  background: var(--fig-red);
+}
+
+.fig-dots .is-maybe {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--fig-red);
+}
+
+.fig-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+/* L2: a shared room, droplets in the air; and what doesn't spread it. */
+.fig-room {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  height: auto;
+}
+
+.room-wall {
+  fill: var(--fig-room);
+  stroke: var(--fig-rule);
+  stroke-width: 2;
+}
+
+.room-window {
+  fill: none;
+  stroke: var(--fig-dot);
+  stroke-width: 2;
+}
+
+.room-sick {
+  fill: var(--fig-ink);
+}
+
+.room-other {
+  fill: var(--fig-dot);
+}
+
+.room-drops {
+  fill: var(--fig-red);
+}
+
+.fig-nots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.fig-nots li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--canvas);
+  font-size: var(--text-16);
+  line-height: 1.35;
+}
+
+.not-icon {
+  fill: none;
+  stroke: var(--fig-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.not-strike {
+  stroke: var(--fig-strike);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+/* L3: two weeks of days, day 1 and day 14 marked. */
+.fig-draw {
+  display: grid;
+  gap: 8px;
+}
+
+.fig-weeks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.fig-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.fig-days span {
+  display: block;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--fig-track);
+}
+
+.fig-days .is-start {
+  background: var(--fig-ink);
+}
+
+.fig-days .is-end {
+  background: var(--fig-red);
+}
+
+.fig-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--text-15);
+  line-height: 1.4;
+}
+
+.fig-end {
+  font-weight: 700;
+  color: var(--tb-red);
+  text-align: right;
+}
+
+/* L4: a labelled bar a risk factor. The widths are data: Learn.astro writes them into the head
+   ([data-bar]); without them a bar shows empty, never full. */
+.fig-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.fig-bars li {
+  gap: 6px;
+}
+
+.fig-bar-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--text-16);
+  line-height: 1.4;
+}
+
+.fig-bar-label > span:first-child {
+  min-width: 0;
+}
+
+.fig-bar-value {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fig-bar {
+  display: block;
+  height: 12px;
+  overflow: hidden;
+  border-radius: var(--radius-capsule);
+  background: var(--fig-track);
+}
+
+.fig-bar > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: var(--radius-capsule);
+  background: var(--fig-red);
+}
+
+/* L6: six months of treatment, feeling better early; children 4 months. L7: 2 years, then 6 months. */
+.fig-better {
+  display: grid;
+  grid-template-columns: 11% minmax(0, 1fr);
+  align-items: end;
+}
+
+.fig-better > span:last-child {
+  padding-left: 8px;
+  border-left: 2px solid var(--fig-ink);
+  font-size: var(--text-15);
+  line-height: 1.4;
+}
+
+.fig-run {
+  display: block;
+  height: 16px;
+  border-radius: var(--radius-capsule);
+  background: var(--fig-accent);
+}
+
+.fig-run.is-kids {
+  width: 66.67%;
+  height: 12px;
+  background: var(--fig-tint);
+}
+
+.fig-run.is-before {
+  background: var(--fig-dot);
+}
+
+.fig-run.is-now {
+  width: 25%;
+}
+
+.fig-months {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  font-size: var(--text-14);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fig-months span {
+  padding-left: 4px;
+  border-left: 1px solid var(--fig-rule);
+}
+
+.fig-finish {
+  padding-right: 8px;
+  border-right: 2px solid var(--fig-ink);
+  font-weight: 700;
+  text-align: right;
+}
+
+.fig-kids {
+  margin-top: 6px;
+  font-size: var(--text-15);
+  line-height: 1.4;
+}
+
+.fig-compare {
+  gap: 10px;
+}
+
+.fig-compare p {
+  font-size: var(--text-16);
+  line-height: 1.4;
+}
+
+.fig-compare .fig-now {
+  margin-top: 4px;
+}
+
+.fig-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-14);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* L9: two grids of 100 households. */
+.fig-grids {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 20px;
+}
+
+.fig-grid-item {
+  align-content: start;
+  min-width: 0;
+}
+
+.fig-grid {
+  max-width: 220px;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.fig-grid span {
+  display: block;
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+  background: var(--fig-track);
+}
+
+.fig-grid .is-on {
+  background: var(--fig-red);
+}
+
+/* Forced colours: the drawings keep their shapes, in system colours (the marked parts CanvasText,
+   the rest GrayText), as the browser would otherwise drop their fills and backgrounds. Only
+   shapes: text keeps the system's colours. */
+@media (forced-colors: active) {
+  html .fig {
+    --fig-ink: CanvasText;
+    --fig-red: CanvasText;
+    --fig-accent: CanvasText;
+    --fig-dot: GrayText;
+    --fig-track: GrayText;
+    --fig-tint: GrayText;
+    --fig-room: Canvas;
+    --fig-rule: GrayText;
+    --fig-strike: GrayText;
+  }
+
+  html .fig svg,
+  html .fig-dots span,
+  html .fig-swatch,
+  html .fig-days span,
+  html .fig-bar,
+  html .fig-bar > span,
+  html .fig-run,
+  html .fig-grid span {
+    forced-color-adjust: none;
+  }
+}
