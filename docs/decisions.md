@@ -6,10 +6,14 @@ The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
 ## 19 November 2026 (owner, in chat with the lead)
 
+### V33. Learn's display title: 99 accepted
+- **Learn's mobile Lighthouse score may be 99 instead of 100 with design v3's display title (Atkinson 500).** The lead asked "Learn's large title costs one Lighthouse point (99). Accept it?" and the owner answered "Accept 99" on 19 Nov 2026.
+- This is the one exception to step 17's "Lighthouse mobile scores are unchanged or better": every other page stays unchanged or better. Preloading the 500 weight didn't recover the point (measured 19 Nov).
+
 ### V32. No lungs on phones
 - **Home's lungs show from 768px up only; phones don't load them.** Step 17 measured Home's phone Lighthouse score at 95 to 98 with the lungs (the largest paint at 2.3 to 2.9 s) and at 100 with them off (1.7 s). The lead asked "How should the lungs work on phones?", offering no lungs on phones (tablet width and up only), keeping them and accepting 95 to 98, or loading them just after the headline. The owner answered "No lungs on phones" on 19 Nov 2026.
 - This departs from HANDOFF's "Small and cropped on phones" (Design v3, Home). It keeps the owner's own budget for step 17: "Lighthouse mobile scores are unchanged or better", and the lungs don't delay the largest paint.
-- Still open: Learn's display title costs one point (99 instead of 100), whatever is preloaded. Accept it, or keep the title at the old weight.
+- Learn's display title, open here, was answered the same day: V33.
 
 ## 18 November 2026, later (owner, in chat with the lead)
 
