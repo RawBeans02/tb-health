@@ -4,6 +4,46 @@ Decisions the owner (Rovince) made, recorded by the TB Health lead. Question num
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 18 November 2026 (owner, written to the lead)
+
+The owner sent design v3 with My care (`tbph-2026-11-18d`, in "TB-PH design v2 missing (2).zip") with a written prompt at 12:35 on 18 Nov 2026, and asked for these six to be recorded as "18 November 2026, owner". V24 to V29 are the owner's items 1 to 6.
+
+### V24. Design v3 is the design to build
+- **"Design v3 (this drop) is the design to build."** Its files are overlaid on `design/v8/` (files of the same name replaced; `v1/`, `prototype/` and `pipeline/` stay). Read `design/v8/README.md` first, then the files in the order it gives. Where it or `design/v8/HANDOFF.md` differs from older documents, they win.
+- Design v3 builds on two drops the repository never built: v9 (10 Nov, the seven figures on Learn) and Design v2 (16 Nov, shorter copy and the motion). See "Still open".
+
+### V25. Colours: the live palette stays
+- **The live palette stays.** The five other themes (Sky, Slate and lime, Korea, US, Japan) and the header's theme switch are for design review only and don't ship.
+- The palette's light values stay exactly as they are in `src/styles/tokens.css`. Lead's note: the dark values the owner chose in V16 to V19 stay too, unless the owner says otherwise.
+
+### V26. Home: the backdrop and the two badges
+- **The backdrop without the red "you are here" dot is accepted.** So are the two badges: TB testing sites, and cured or finished treatment. Both numbers are read from the data file at build time.
+
+### V27. The tab bar has five tabs
+- **Five tabs, in this order: Find care, Check, Learn, Data, My care.**
+- A tab shows only when its page is live. Check stays off until its clinical review is done. My care stays off until it ships. The one route list drives this, and a hidden page leaves no gap.
+- This settles decision 7 of the My care build plan (`design/v8/design_handoff_tb_ph/reference/my-care-build-plan.md`).
+
+### V28. My care: approved in principle, phase A only
+- **My care (accounts and records) is approved in principle, phase A only for now:** a written plan, `docs/MY-CARE-PLAN.md`, on `plan/my-care`. Section 4 of the owner's prompt replaces the prompt at the end of the build plan.
+- Until the owner approves the plan and answers the build plan's decisions 1 to 6: no code that stores data, no Cloudflare resources, and no SMS or email service. No real patient data goes into the alpha at any point.
+- Decision 8 and every item marked [REVIEW] go to the consulting doctor through the owner.
+
+### V29. Hosting: the alpha on the owner's personal accounts
+- **The alpha runs on the owner's personal GitHub and Cloudflare accounts with made-up data only.** It moves to the official Amazing Labs accounts after approvals and testing, as section 9 of the build plan describes.
+
+### What these go against (flagged to the owner on 18 Nov)
+- V28 and V29 go against PLAN.md's summary and CLAUDE.md, which say the site is static and frontend-only with no accounts and no backend, and against the privacy row the owner approved for a build without Check (Q9): "There are no accounts, and we don't collect personal information." Phase A is a plan, so nothing changes yet. Before My care ships, the owner rewrites the privacy text, and PLAN.md and CLAUDE.md change with it.
+- These give way to the drop unless the owner says otherwise:
+  - the theme-color metas (step 15: #F1F3F4 and #0E1417) follow `--tb-chrome` (#DCE6E5 and #13272C), as the owner's section 3 asks;
+  - "paired screenshots match the prototype" keeps the recorded departures: V22 (one finger scrolls past the map) and V23 (the Filipino badge wraps at 320px, the Commute button's padding, the filter segments' width);
+  - CLAUDE.md's "If the spec and the prototype disagree, the README wins" now reads with the drop's rule that `HANDOFF.md` wins over the v6 spec.
+
+### Still open
+- Whether v9 (Learn visuals) and Design v2's shorter copy and motion are built first: asked on 18 Nov.
+- The build plan's decisions 1 to 6 (they block phase B), 8 (the consulting doctor) and 9 (when the handover happens, and who holds admin access).
+- The drop's three stakeholder reference images (`references/`) are kept out of the public repository: they show other organisations' pages.
+
 ## 14 November 2026 (owner, in chat with the lead)
 
 ### V23. Step 15's defaults stay as they went live

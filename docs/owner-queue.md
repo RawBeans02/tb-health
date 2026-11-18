@@ -1,12 +1,18 @@
 # Waiting on the owner
 
-Kept by the TB Health lead. Updated 14 November 2026. Answer in chat in any order; each answer is recorded in `docs/decisions.md`. The O and C numbers point to `docs/audit-2026-11-05.md`, which gives the options and the reasons. What changed for the launch, and its test evidence, is in `docs/launch-2026-11-08.md`; step 15's checks and the per-page design review are in `docs/AUDIT-build.md` (its first section); the step 15 release is in `docs/release-2026-11-13.md`.
+Kept by the TB Health lead. Updated 18 November 2026. Answer in chat in any order; each answer is recorded in `docs/decisions.md`. The O and C numbers point to `docs/audit-2026-11-05.md`, which gives the options and the reasons. What changed for the launch, and its test evidence, is in `docs/launch-2026-11-08.md`; step 15's checks and the per-page design review are in `docs/AUDIT-build.md` (its first section); the step 15 release is in `docs/release-2026-11-13.md`.
 
 ## Now
 
 - **Step 15 is live** at https://tb-ph.pages.dev since 13 November, and you reported your phone check the same night: "check done, its great, even the night mode" (R4). If something from the device list in `docs/AUDIT-build.md` ("The device list (step 15)") shows up later, tell the lead: the phone, the browser or the installed app, and the page.
 
 Step 15's defaults are settled: you kept them all on 14 November (V23).
+
+**Design v3 and My care** (your 18 November drop; V24 to V29 in `docs/decisions.md`):
+- **Learn visuals and Design v2 first?** Design v3 builds on v9 (the seven figures on Learn, 10 Nov) and Design v2 (shorter copy and the motion, 16 Nov), and neither has been built. The new pack's Learn trims remove text the figures were meant to replace. The lead's recommendation: build v9's figures and Design v2's copy and motion as step 16, then design v3 as step 17. Design v2's themes don't ship (V25), and its TB lab data slot (Data2Care) waits on an outside service, so neither is in. The L6 figure joins the clinical review's [review] list.
+- **The reference images:** the drop's three stakeholder reference images show other organisations' pages, so they're kept out of the public repository. Say if they should go in.
+- **Before My care ships:** the privacy row (Q9) says "There are no accounts", and PLAN.md and CLAUDE.md say the site is static with no backend. Both change with My care.
+- **My care, before phase B** (the build plan's section 10): decisions 1 to 6 block phase B (log-in method and its SMS budget, health worker verification, stage names, who enters medicines, privacy ownership, under-18s); decision 9 (when the handover happens, and who at Amazing Labs holds admin access). Decision 8 (complaints and reasons) and every [REVIEW] item go to the consulting doctor through you.
 
 ## Before a later release
 
