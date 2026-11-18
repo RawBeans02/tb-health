@@ -1,10 +1,9 @@
 # JR resume — TB Health
 
-## Stopped, 19 Nov 2026: step 17 item 3, a badge label under 4.5:1 in WebKit
-- `build/17-design-v3` holds verified work: the foundations, the atmosphere test, the discs' motion, and Learn's and Data's display titles (9213380; Learn 99 accepted, V33).
-- Home's hero with V32 is on the side branch `wip/17-hero-v32` (a0c8afc; its first commit, 4c593bc, holds the whole hero though its message names only the titles). It brings Lighthouse back (mobile Home and /fil 100 at 1.66 s, desktop 100) and passes its other checks, but hero.spec reads the testing-sites badge's label at 4.34:1 in WebKit, dark, 1280px (needs 4.5:1; Chromium passes): a stop for the lead.
-- Also open on that branch: hero.spec's "image fails" comparison fails in both engines on the page, though the diagnostics show nothing paints (`_local/step17/wip/lungs-diag/`).
-- Not done: the prototype pairs, the full chain, Lighthouse against 15.7, AUDIT-build.md's step 17 section, the report.
+## Now (19 Nov 2026, 06:16): step 17 built on build/17-design-v3, two items deferred
+- Built and verified: the foundations, the atmosphere test, the discs' motion, Learn's and Data's display titles (Learn 99, V33), and Home's hero with V32 (f51c657: lungs from 768px only, not precached, limit 61; the badges solid in dark, an accessibility fix the drop doesn't have). The full chain at f51c657 passed (`_local/step17/verify-final/`); docs/AUDIT-build.md has the step 17 section.
+- Deferred: the prototype screenshot pairs (after the usage reset, 20 Nov 13:00 Manila; `_local/step17/pairs/`), and a calm Lighthouse rerun against 15.7: the 06:00 run drew its light pages dark and swung Home between 96 and 100 for the foundations' build too.
+- `wip/17-hero` and `wip/17-hero-v32` are superseded by f51c657 (the lead can delete them).
 
 ## Before: Paused at 21:51, 18 Nov 2026: step 17 item 3 under way (the quiet window)
 - The lead's go for item 3 came at about 21:40 (the stop on Check's progress bar accepted, as option a). Committed: the foundations through 04e90a8; the lead's 505e40c on top.

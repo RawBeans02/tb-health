@@ -2,7 +2,88 @@
 
 The builder's release audit in the SOT format (`design/design_handoff_tb_ph/reference/ultimate-build-source-of-truth.md`). It brings the lead's interim audit (`docs/audit-2026-11-05.md`, snapshot 6f759ff) up to the current build: that audit's findings, N/A rationale and Check routing result stand unless a row below says otherwise. What waits on the owner is in `docs/owner-queue.md`; the release steps are in `docs/HANDOVER.md`.
 
-The first three sections are current: step 16, the Learn figures and Design v2's shorter copy and motion (`docs/step-16-learn-visuals.md`), checked on 18 November 2026 and not released yet; step 15, the v8 fix pass (`docs/step-15-fix-pass.md`), checked at 15.7 on 12 November 2026; and the launch of 9 November. From "Audit record" on, the document is step 14's audit of 5 November, kept as it was, except the rows step 15 changed, which say so.
+The first four sections are current: step 17, design v3 on the public pages (`docs/step-17-design-v3.md`), checked on 19 November 2026 and not released yet; step 16, the Learn figures and Design v2's shorter copy and motion (`docs/step-16-learn-visuals.md`), checked on 18 November 2026 and not released yet; step 15, the v8 fix pass (`docs/step-15-fix-pass.md`), checked at 15.7 on 12 November 2026; and the launch of 9 November. From "Audit record" on, the document is step 14's audit of 5 November, kept as it was, except the rows step 15 changed, which say so.
+
+## Step 17: design v3 on the public pages (QA 19 November 2026)
+
+- **Branch / commits:** `build/17-design-v3`, cut from 17651f3 (the lead's brief, `docs/step-17-design-v3.md`, for the owner's section 3 of 18 Nov and V30), f529bab to f51c657, with the lead's V32 (7212fa9) and V33 (15f49aa). Not released.
+- **What step 17 changed** (V24 to V33, the lead's answers of 18 and 19 Nov):
+  - **Foundations:**
+    - design v3's tokens under the site's names: the atmosphere, `--chrome`, the hairline, the card and float shadows, the glass fills, the lungs' colours, the streets and two motion curves; no existing value changed (V25);
+    - the atmosphere on `.page`, and the theme-color metas on `--chrome`;
+    - card depth on the nine white groups;
+    - the glass classes, solid in CSS alone without blur, with less transparency, with more contrast (an Ink edge) and in forced colours; V18 kept;
+    - the Atkinson 500 weight, self-hosted;
+    - the tab bar's one ordered list (My care never live, V28) with HANDOFF's short labels;
+    - the nav breakpoints, 1140 and 1240px, from `src/lib/breakpoints.ts`;
+    - the header's language pill.
+  - **Home's hero** (Home.dc.html):
+    - the headline (Atkinson 500, 40 to 88px) and the lede on the backdrop, and the planner as a glass panel;
+    - the new route, three stops and the lungs (the drop's `icons/lungs-v3.webp`, coloured by the `--lung-*` tokens, decorative), with no red dot on the backdrop (V26);
+    - two badges from 1200px, built from the data: 2,929 testing sites (2024) and 84% cured or finished (2023);
+    - the 500 weight preloaded on Home and `/fil` only.
+    - **V32:** the lungs show from 768px only. Phones apply no mask and request nothing, and the image isn't precached (limit 61).
+  - **Display titles:** Learn's title (500, 40 to 88px) and the dot story's opening line (500, up to 68px). Learn's mobile score is 99 (V33).
+  - **Motion:** the stop discs fill with opacity and a 0.9 to 1 scale only.
+  - **Fixes on the way:**
+    - bars.spec's WebKit flake (a settle after the first focus), with the real-reader check as two tests;
+    - Places' footnotes below the first screen while its list loads (CLS 0);
+    - the B69 test waits for the cross-fade;
+    - launch-check leaves the Check tab's label out of a build without Check;
+    - the atmosphere's marks measured by a committed test (atmosphere.spec.ts).
+
+### QA (step 17)
+
+On 19 November 2026, one guarded job per spec file, at f51c657 (`_local/step17/verify-final/`, the builder's notes; the chain resumed once at WebKit's shell.spec after the memory guard stopped it eight times).
+
+| Suite | Step 17 (f51c657) | Foundations / step 16 baseline |
+|---|---|---|
+| unit | 2,783 passed | 2,758 / 2,637 |
+| `npm run check` | 0 errors, 0 warnings, 4 hints | the same |
+| screenshots, every route EN and FIL, 390 and 1280px, light and dark | 28 of 40 identical to the foundations in each scheme; Home, Learn and Data differ | |
+| chromium, 27 files | 541 passed, 49 skipped | 503, 49 |
+| webkit, 27 files | 355 passed, 235 skipped | 330, 222 |
+| qa.spec in dark, Chromium and WebKit | passed | passed |
+| pwa, iphone and pixel | 10, 6, 6 passed | the same |
+| worst.spec after `npm run build:worst` | 9 passed | 9 |
+| the full build | 4,216 pages; precache 61 of 61 (V32); JavaScript at most 35.0 KB gzip a page, Data 51.2 KB | 61 of 62 |
+| client JavaScript per route | 16 routes the same as the baseline; Home and `/fil` +268 B gzip (the hero's markup and the badges' props); `/check`, `/places` +40 B (the tab labels); `/data` +2 B | |
+| without Check, and the test copy | passed; Filipino review 379 + 46 | 377 + 46 |
+| launch-check (with Check) | Filipino review 411 + 46 (the two badge labels added); register pass 291; copy overrides 8 | 409 + 46 |
+
+**Lighthouse** 13.5.0, mobile and desktop, on production builds for https://tb-ph.pages.dev:
+- **Before the hero, alternating with the foundations (01:55, `verify-lh-v32/`):** with V32, Home and `/fil` read 100 (1.66 s) in all three rounds, light and dark, as the foundations did. Desktop Home and `/fil` read 100, with the lungs; LCP 0.61 s against 0.37 to 0.54.
+- **The chain's own run at f51c657 (06:00, a heavily loaded Mac) isn't a valid comparison with 15.7:**
+  - Its "light" runs drew the pages dark (the budget check: "the final screenshot isn't light"), for the foundations' build too.
+  - Home and `/fil` swung between 96 and 100 (LCP 1.67 to 2.72 s, the headline as LCP), and the foundations' build did the same in alternating runs (`verify-lh-finalab/`). Install read 99 for both builds.
+  - Learn's 99 is V33's accepted exception; Data reads 99 as in 15.7.
+  - The comparison with 15.7 needs a calm rerun, with the light switch working.
+
+### Departures and calls (step 17)
+
+- The header's language switch is design v3's pill (the lead's answer 3); the footer keeps the box.
+- A fourth glass fallback, forced colours. Under more contrast, the glass takes theme.css's Ink edge.
+- `--street` (white at 0.7 in light, 0.08 in dark): a v3 token added to call 1's list, for the backdrop's streets.
+- In dark the hero's badges are solid (`--surface`). This is an accessibility fix the drop doesn't have: on its glass, WebKit drew a label at 4.34:1.
+- The lungs show from 768px only and aren't precached (V32).
+- The 500 weight is preloaded on Home and `/fil` only (the lead's call); Learn's 99 is V33's accepted exception.
+- The theme-color metas are static constants, not the prototype's script.
+- B68 is re-pointed at the five-tab Filipino case, not relaxed.
+- The badges' labels have their own dictionary, so only Home carries them.
+- atmosphere.spec names its exceptions: Check's progress bar, and the backdrop's route and stops.
+
+### Accepted risks (step 17)
+
+- Check's progress bar in dark: 2.97:1 on the atmosphere at 320px (3.01 from 360px). It is aria-hidden and repeats the "Step n of m" text; the lead accepted it (owner queue).
+- Teal on the dark atmosphere's top band runs 3.01 to 3.14:1: atmosphere.spec measures it on every run.
+- Safari can leave focus off screen when it moves during a long smooth scroll; on the owner's phone check, with a link to a section of another page (B69).
+- Filipino's headline breaks inside "gamutan" at a 24px default text size at 320px, and at 32px at 390px (B2's rule).
+- From 768px, the lungs are the largest paint in English. Desktop Lighthouse stays 100, with LCP 0.61 s against 0.37 to 0.54 s.
+
+### Deferred (step 17)
+
+- The screenshot pairs with the prototype wait until the usage reset (20 Nov, 13:00 Manila). They are still part of the step's done-when, and the scripts are ready (`_local/step17/pairs/capture.mjs`, `compare.mjs`).
+- Lighthouse against 15.7 at the final HEAD, on a calm machine with the light switch working (see QA).
 
 ## Step 16: the Learn figures (v9), Design v2's shorter copy and motion (QA 18 November 2026)
 
