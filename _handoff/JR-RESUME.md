@@ -1,6 +1,11 @@
 # JR resume — TB Health
 
-## Now (13 Nov 2026): step 15 is live
+## Now (18 Nov 2026): step 16 built, waiting on the lead's review
+- **Step 16** (the lead's brief `docs/step-16-learn-visuals.md`, from V30) is on `build/16-learn-visuals` in `~/Documents/tb-health-launch`, cut from 71d1c51. Not pushed, not released. Its report and evidence are in `~/Documents/tb-health/_local/step16/` (`16-report.md`, `verify-16.sh` and its logs, screenshots in `screens/after-16/`).
+- **What it does:** the parity test reads the design v3 drop (V24) and every ref is remapped; the v2 copy trim and Design v2's shorter copy, the planner's three stop texts included (the owner's answer of 18 Nov 2026, which the lead records as V31; [REVIEW] stays); the seven Learn figures (v9) as static HTML and CSS (`src/components/LearnFigure.astro`), whose L6 strings bring the [review] list to 20; Design v2's motion as design v3's `theme.css` refines it (press scale, 140 ms ease, smooth in-page jumps, cross-document view transitions, all off under reduced motion); `install.leadNoCheck` retired. Every string is logged in `docs/copy-overrides.md` › "Step 16: the drop".
+- **Next:** the lead's review; then step 17 (design v3 on the public pages, V30). Not in step 16: the themes and theme switch (V25), the Data2Care lab slot, My care (V28).
+
+## Before (13 Nov 2026): step 15 is live
 - **Step 15, the v8 fix pass, went live on 13 Nov 2026** at https://tb-ph.pages.dev: `main` moved from the launch commit, 27526c8, to ddb4317, released from a fresh clone (deployment 2789bb48). The record is `docs/release-2026-11-13.md`. The brief is `docs/step-15-fix-pass.md`, the decisions are V6 to V22, R3 and R4 in `docs/decisions.md`, and the QA, Lighthouse and design review are in `docs/AUDIT-build.md` (its step 15 section).
 - **What's left:**
   1. The owner's phone check (R4) is done: "check done, its great, even the night mode" (13 Nov). Fix anything reported later from "The device list (step 15)" in `docs/AUDIT-build.md`, each fix in its own commit, released after the owner's yes.
