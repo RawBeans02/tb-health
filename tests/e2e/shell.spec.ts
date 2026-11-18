@@ -175,6 +175,11 @@ test.describe('language links', () => {
       await page.goto(start);
       await page.locator(follow).evaluate((link: HTMLElement) => link.click());
       await page.waitForURL((url) => url.hash === hash);
+      // Following a link to another page, the cross-fade (V30) holds the jump to its hash until it
+      // ends: wait for it to end and the page to be still, or that late jump undoes the scroll
+      // below (step 17: Chromium, in every run, at the step 16 code too).
+      await page.waitForFunction(() => !(document as Document & { activeViewTransition?: unknown }).activeViewTransition);
+      await scrollSettled(page);
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await page.locator(later).evaluate((el) => scrollBy({ top: el.getBoundingClientRect().top - 120, behavior: 'instant' }));
       await expect.poll(async () => Math.abs((await page.locator(later).boundingBox())!.y - 120)).toBeLessThanOrEqual(1);
