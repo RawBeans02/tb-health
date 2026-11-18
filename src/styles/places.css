@@ -51,6 +51,7 @@
     padding: 20px;
     border-radius: var(--radius-group);
     background: var(--surface);
+    box-shadow: var(--card-shadow);
   }
 
   .places-tools .filters-button {
@@ -131,6 +132,7 @@
   padding: 18px;
   border-radius: var(--radius-group);
   background: var(--surface);
+  box-shadow: var(--card-shadow);
 }
 
 .empty-panel p {
@@ -152,6 +154,7 @@
   border-radius: var(--radius-group);
   overflow: hidden;
   background: var(--surface);
+  box-shadow: var(--card-shadow);
 }
 
 /* The frame clips the map, ring included: the frame draws the ring instead. */

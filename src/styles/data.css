@@ -104,6 +104,7 @@
   padding: clamp(18px, 3vw, 32px);
   border-radius: var(--radius-group);
   background: var(--surface);
+  box-shadow: var(--card-shadow);
 }
 
 .panel-measure {

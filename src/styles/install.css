@@ -35,6 +35,7 @@
   padding: 16px 18px;
   border-radius: var(--radius-group);
   background: var(--surface);
+  box-shadow: var(--card-shadow);
   font-weight: 700;
 }
 

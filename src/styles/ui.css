@@ -132,6 +132,8 @@
   padding: 0;
   border-radius: var(--radius-group);
   background: var(--surface);
+  /* Design v3's depth: a hairline and a soft lift on every white group (tokens.css). */
+  box-shadow: var(--card-shadow);
   overflow: hidden;
 }
 

@@ -229,6 +229,7 @@
     padding: 8px;
     border-radius: var(--radius-group);
     background: var(--surface);
+    box-shadow: var(--card-shadow);
   }
 
   .toc-wide p {
@@ -350,8 +351,8 @@
 /* As Learn.dc.html: a surface card, the caption at 18px bold, the drawing's own text at its
    real size (15 to 17px, 14px for the month and axis numbers), so it reads on a 320px phone.
    Colours are tokens, so dark mode follows. In forced colours the browser would drop the
-   drawings' fills, so they keep system colours instead (at the end). No shadow: the live
-   palette has no card shadow (--tb-card-shadow is design v3's, step 17). */
+   drawings' fills, so they keep system colours instead (at the end). Design v3's card
+   shadow, as every white group has (step 17). */
 .fig {
   --fig-ink: var(--ink);
   --fig-dot: var(--dot);
@@ -371,6 +372,7 @@
   padding: 18px;
   border-radius: var(--radius-group);
   background: var(--surface);
+  box-shadow: var(--card-shadow);
   /* At large text sizes a long word wraps rather than push the page sideways. */
   overflow-wrap: break-word;
 }

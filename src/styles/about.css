@@ -42,6 +42,7 @@
   padding: 16px 18px;
   border-radius: var(--radius-group);
   background: var(--surface);
+  box-shadow: var(--card-shadow);
 }
 
 .about-card p {

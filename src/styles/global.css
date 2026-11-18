@@ -27,10 +27,15 @@ html:has(.next-bar) {
   scroll-padding-bottom: min(calc(var(--tabbar-h) + 92px + env(safe-area-inset-bottom)), 50vh); /* 162px, with Next */
 }
 
-/* Print stays light, whatever the system setting (the dark tokens are screen only). */
+/* Print stays light, whatever the system setting (the dark tokens are screen only). Design v3's
+   card shadows are for the screen: a page prints flat, as before (its atmosphere too, chrome.css). */
 @media print {
   html {
     color-scheme: light;
+  }
+
+  :root {
+    --card-shadow: none;
   }
 }
 
