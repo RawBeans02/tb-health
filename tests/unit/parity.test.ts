@@ -152,6 +152,19 @@ describe("the planner's stop texts: Design v2's shorter ones, still for the clin
   }
 });
 
+describe("Design v2's Places intro overrides the pack's (step 16)", () => {
+  // The pack still has the longer intro, so the shorter one is an override: listed for the owner
+  // to confirm (launch-check's "Copy overrides"), like the README wording that differs from the pack.
+  it('places.intro is an override that names the pack lines it replaces', () => {
+    const str = entries.find((entry) => entry.id === 'places.intro')?.str;
+    expect(str?.origin).toBe('override');
+    expect(str?.note).toMatch(/Pack :449 and :450/);
+    expect(packLines[448]).toContain('TB testing and treatment are free at public health centers');
+    expect(packLines[449]).toContain('Libre ang pagsusuri at gamutan sa TB');
+    expect(packLines[448]).not.toContain(str!.en);
+  });
+});
+
 describe('dictionaries an island merges', () => {
   // Home's island gets home + care; Places gets home + care + places; Place gets care +
   // place + the nav. A shared key would let one page's string silently replace another's.

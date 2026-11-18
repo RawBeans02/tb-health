@@ -13,7 +13,7 @@ export type Flag =
 export type Origin =
   | 'pack' //     the content pack, verbatim
   | 'ui' //       the prototype (or README), where the pack has nothing
-  | 'override' // README wording that differs from the pack (listed in docs/copy-overrides.md)
+  | 'override' // README or prototype wording that differs from the pack (listed in docs/copy-overrides.md)
   | 'decision' // the owner's own wording, quoted in docs/decisions.md (also listed in copy-overrides.md)
   | 'owner'; //   still to come from the owner; blocks launch
 

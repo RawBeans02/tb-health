@@ -6,14 +6,15 @@ const file = 'Places.dc.html';
 
 export const places = {
   heading: ui('Find TB care near you', 'Hanapin ang gamutan malapit sa iyo', file),
-  // Design v2's shorter intro (V30), from the prototype; the pack's (:449, :450) is the longer one.
+  // Design v2's shorter intro (V30), from the prototype: an override, as the pack's (:449, :450)
+  // is the longer one.
   intro: {
-    ...ui(
-      'PhilHealth-accredited TB-DOTS clinics, updated 30 September 2026. Call ahead to confirm hours.',
-      'Mga TB-DOTS clinic na accredited ng PhilHealth, update noong 30 Setyembre 2026. Tumawag muna para kumpirmahin ang oras.',
-      file,
-    ),
-    note: "Design v2's shorter copy (V30): Places.dc.html:203 (EN), :204 (FIL).",
+    en: 'PhilHealth-accredited TB-DOTS clinics, updated 30 September 2026. Call ahead to confirm hours.',
+    fil: 'Mga TB-DOTS clinic na accredited ng PhilHealth, update noong 30 Setyembre 2026. Tumawag muna para kumpirmahin ang oras.',
+    origin: 'override',
+    src: [`proto:${file}`, `proto:${file}`],
+    flags: ['FIL-REVIEW'],
+    note: "Design v2's shorter copy (V30): Places.dc.html:203 (EN), :204 (FIL). Pack :449 and :450 have the longer intro (\"TB testing and treatment are free at public health centers and TB-DOTS centers. This list shows…\").",
   },
   offline: ui("You're offline. Showing the saved list of centers.", 'Wala kang koneksiyon. Ipinapakita ang naka-save na listahan ng mga center.', file),
   filters: ui('Filters', 'Mga filter', file),
