@@ -16,12 +16,14 @@ function band(page: Page) {
 }
 
 async function belowHeader(page: Page, selector: string) {
-  // In-page jumps scroll smoothly since step 16 (V30): read the target where the scroll ends.
-  await scrollSettled(page);
+  // In-page jumps scroll smoothly since step 16 (V30), and Data's aims again once its charts are
+  // laid out: wait until the target is in place, then check it is still there once the page is still.
   const { top } = await band(page);
-  await expect.poll(async () => (await page.locator(selector).boundingBox())!.y).toBeGreaterThanOrEqual(top - 1);
-  const y = (await page.locator(selector).boundingBox())!.y;
-  expect(y).toBeLessThan(top + 120);
+  const y = async () => (await page.locator(selector).boundingBox())!.y;
+  await expect.poll(async () => { const at = await y(); return at >= top - 1 && at < top + 120; }).toBe(true);
+  await scrollSettled(page);
+  expect(await y()).toBeGreaterThanOrEqual(top - 1);
+  expect(await y()).toBeLessThan(top + 120);
 }
 
 test.describe('tab bar clearance (B14)', () => {

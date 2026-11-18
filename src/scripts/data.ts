@@ -2,7 +2,9 @@
 // select below) and deep links: to a claim (#claim-…), which focuses its row (README:242),
 // or to a chart, the numbers or the methods. The charts are laid out again at the phone's
 // width once they hydrate, which moves everything below them: the link is applied again
-// then, unless the reader has started scrolling (audit B6).
+// then, unless the reader has started scrolling (audit B6). That holds for a link followed on
+// the page too (step 16): its smooth jump can start before the charts move, and would end where
+// the target was.
 import { hasRestoredAnchor } from '../lib/anchor.ts';
 
 document.addEventListener('click', (event) => {
@@ -29,7 +31,13 @@ function showTopic(topic: string) {
 for (const b of buttons) b.addEventListener('click', () => showTopic(b.dataset.topic ?? 'all'));
 select?.addEventListener('change', () => showTopic(select.value));
 
-function toHash() {
+/**
+ * Puts the link's target at the top, clear of the header (global.css scroll-padding-top).
+ * `behavior`: 'instant' when the page opens on a link; 'auto' for a link followed on the page, so
+ * that jump follows the page's scroll-behavior: smooth with motion, at once under reduced motion
+ * (V30, step 16). 'instant' there would cut the browser's own smooth jump short.
+ */
+function toHash(behavior: ScrollBehavior) {
   if (hasRestoredAnchor()) return; // a language switch put the reader back where they were (B45)
   // Ids are lowercase words and dashes; anything else (#%) is ignored, never decoded (B37).
   const id = /^#([a-z0-9-]+)$/.exec(location.hash)?.[1];
@@ -37,15 +45,23 @@ function toHash() {
   if (!target) return;
   const claim = id!.startsWith('claim-');
   if (claim) showTopic('all');
-  target.scrollIntoView({ block: 'start', behavior: 'instant' }); // clear of the header: global.css scroll-padding-top
+  target.scrollIntoView({ block: 'start', behavior });
   if (claim) target.focus({ preventScroll: true });
 }
 
+// Whether to apply the link again when the charts are laid out: from the page's opening, or from
+// a link followed on the page, until the reader scrolls, taps, clicks or types (a click on the
+// link itself comes before its hashchange). The second time is the same kind of jump as the first.
 let following = true;
-for (const type of ['wheel', 'touchstart', 'keydown', 'mousedown']) addEventListener(type, () => (following = false), { once: true, passive: true });
+let jump: ScrollBehavior = 'instant';
+for (const type of ['wheel', 'touchstart', 'keydown', 'mousedown']) addEventListener(type, () => (following = false), { passive: true });
 
-addEventListener('hashchange', toHash);
-document.addEventListener('tbph:charts-ready', () => {
-  if (following) toHash();
+addEventListener('hashchange', () => {
+  following = true;
+  jump = 'auto';
+  toHash(jump);
 });
-toHash();
+document.addEventListener('tbph:charts-ready', () => {
+  if (following) toHash(jump);
+});
+toHash('instant');

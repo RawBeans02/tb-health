@@ -1,6 +1,7 @@
 // Step 9: the Data page (PLAN §5): the dot story, the charts and TB in numbers.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
+import { scrollSettled } from './helpers.ts';
 import { chartsSettled } from './probes.ts';
 
 /**
@@ -300,6 +301,44 @@ test.describe('deep links on a phone (audit B6, B37)', () => {
     await page.goto('/data#%');
     await expect(page.locator('main h1')).toBeVisible();
   });
+
+  // Step 16 (V30): a link followed on the page scrolls there smoothly with motion, and at once
+  // with reduced motion. data.ts's own scroll to the link's target follows the page's
+  // scroll-behavior, so it neither cuts the browser's smooth jump short nor animates when motion
+  // is reduced. Every scroll event is recorded with the target's place in the window then: a
+  // smooth jump passes through places between the start and the end; a jump at once shows the
+  // target in its final place from the first event (scroll anchoring may still move the page,
+  // never the target).
+  for (const motion of ['no-preference', 'reduce'] as const) {
+    test(`a chart row in "On this page" ${motion === 'reduce' ? 'jumps to its chart at once with reduced motion' : 'scrolls smoothly to its chart'}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: motion });
+      await page.goto('/data');
+      const row = page.locator('.data-index a[href="#d5"]');
+      await row.scrollIntoViewIfNeeded();
+      await scrollSettled(page);
+      const start = await page.evaluate(() => {
+        const target = document.getElementById('d5')!;
+        const seen: { y: number; top: number }[] = [];
+        (window as unknown as { seen: typeof seen }).seen = seen;
+        addEventListener('scroll', () => seen.push({ y: scrollY, top: target.getBoundingClientRect().top }), { passive: true });
+        return scrollY;
+      });
+      await row.click();
+      await expect(page).toHaveURL(/\/data#d5$/);
+      await inView(page, '#d5');
+      await scrollSettled(page);
+      const { end, endTop, seen } = await page.evaluate(() => ({
+        end: scrollY,
+        endTop: document.getElementById('d5')!.getBoundingClientRect().top,
+        seen: (window as unknown as { seen: { y: number; top: number }[] }).seen,
+      }));
+      expect(end - start, 'the chart is well below the row').toBeGreaterThan(400);
+      expect(seen.length).toBeGreaterThan(0);
+      const between = seen.filter(({ y, top }) => y > start + 10 && y < end - 10 && Math.abs(top - endTop) > 10);
+      if (motion === 'reduce') expect(between, 'no scroll event between the row and the chart').toEqual([]);
+      else expect(between.length, 'scroll events between the row and the chart').toBeGreaterThan(0);
+    });
+  }
 });
 
 test("the Methods chevron has the contents chevron's style (audit B34)", async ({ page }) => {
