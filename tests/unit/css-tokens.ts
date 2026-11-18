@@ -1,6 +1,7 @@
 // Reads a stylesheet's custom properties: the :root rule outside any @media (the light values)
 // and the :root rule inside its prefers-color-scheme: dark @media (the dark ones). Used for
-// tokens.css and design/v8/theme.css (step 15.2, V7).
+// tokens.css and v8's theme.css: design/v8/design_handoff_tb_ph/prototype/theme.css since the
+// design v3 drop (step 15.2, V7, V25).
 import { readFileSync } from 'node:fs';
 
 export type Tokens = Record<string, string>;

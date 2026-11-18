@@ -186,7 +186,7 @@ describe('light values (step 15.2)', () => {
   });
 });
 
-describe('dark values from design/v8/theme.css (V7)', () => {
+describe("dark values from v8's theme.css (design/v8/design_handoff_tb_ph/prototype/theme.css, V7, V25)", () => {
   it('apply on screen only, so a dark system setting prints light', () => {
     expect(tokens.darkQuery).toBe('screen and (prefers-color-scheme: dark)');
   });

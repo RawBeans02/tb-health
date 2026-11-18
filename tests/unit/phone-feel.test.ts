@@ -336,7 +336,9 @@ describe('motion (Design v2, V30)', () => {
 
   it("Check's new screen starts at the top at once, not in a smooth scroll", () => {
     expect(read('src/islands/CheckFlow.tsx')).toContain("scrollTo({ top: 0, behavior: 'instant' });");
-    // Every other script scroll names its behaviour, so the page's smooth scroll changes none of them.
+    // Every other script scroll names its behaviour, so the page's smooth scroll changes none of
+    // them. Bare .focus() calls (Places.tsx, Planner.tsx, src/ui/controls.tsx) name none: where
+    // focus brings an element into view, that scroll is now smooth with motion too (V30).
     for (const file of FILES.filter((f) => /\.(tsx?|m?js)$/.test(f))) {
       for (const m of read(file).matchAll(/\b(scrollTo|scrollBy|scrollIntoView)\(([^\n]*)/g)) {
         expect(m[2], `${file}: ${m[0]}`).toMatch(/behavior/);
