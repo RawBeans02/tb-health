@@ -194,7 +194,7 @@ describe.each(SCHEMES)("text on design v3's atmosphere, %s", (_, T) => {
     for (const stop of atmosphere(T)) expect(contrast(T, fg, stop), `${fg} on ${stop}`).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each([['ink'], ['tb-red'], ['teal-deep', 'teal-tint-14']])('text %s on the header and tab bar glass (glass-bar) over every colour of the atmosphere: at least 4.5:1', (fg, tint) => {
+  it.each([['ink', ''], ['tb-red', ''], ['teal-deep', 'teal-tint-14']])('text %s on the header and tab bar glass (glass-bar) over every colour of the atmosphere: at least 4.5:1', (fg, tint) => {
     for (const stop of atmosphere(T)) {
       const layers = tint ? [tint, 'glass-bar', stop] : ['glass-bar', stop];
       expect(contrast(T, fg, ...layers), `${fg} on ${layers.join(' over ')}`).toBeGreaterThanOrEqual(4.5);
