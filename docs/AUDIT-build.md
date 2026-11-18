@@ -55,7 +55,7 @@ The lead's independent review found nothing High. Its fixes, each with a test:
 
 ### Accepted risks (step 16)
 
-- The e2e tests wait for a smooth scroll to settle (`scrollSettled`: five still frames). It could resolve before a scroll that starts late; every current trigger starts its scroll within a frame, so it stays as it is.
+- The e2e tests wait for a smooth scroll to settle (`scrollSettled`: five still frames). It could resolve before a scroll that starts late; the triggers the tests use start their scroll within a frame, so it stays as it is. One exception: Data's second aim, after the charts are laid out, can start late, so the tests that follow a Data link first wait until the target is in place (bars.spec's `belowHeader`, data.spec's `inView`), then for the page to be still.
 - A language switch mid-page cross-fades, and `restoreAnchor` puts the reader back only after the new page first renders, so the cross-fade may show the new page at its top for a moment: on the owner's phone check.
 - The press scale and the cross-fade have been checked through computed styles and the built CSS in desktop Chromium and WebKit, not on a phone yet: on the owner's phone check.
 
