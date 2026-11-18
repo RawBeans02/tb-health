@@ -22,8 +22,7 @@ export type Origin =
  * the design v3 drop overlaid on it, V24, V30: its content pack is the copy baseline):
  *   pack:N    line N of design/v8/design_handoff_tb_ph/reference/content-and-data-pack.md, the drop's pack
  *   readme:N  line N of design/v8/design_handoff_tb_ph/README.md
- *   proto:F   prototype file F, at the top of design/v8/ (the drop's); F may name a v8 copy in
- *             design_handoff_tb_ph/prototype/ where the build holds v8's wording (V30)
+ *   proto:F   prototype file F, at the top of design/v8/ (the drop's)
  *   decision:ID  decision ID in docs/decisions.md ("### V4. …"), which quotes the owner's wording
  *   derived   built mechanically from other strings, as the note says (checked by hand)
  *   owner     not supplied yet

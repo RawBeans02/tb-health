@@ -3,9 +3,6 @@
 import { pack, ui, type Dict } from './types.ts';
 
 const core = 'tbph-core.js';
-// The v8 prototype's copy, which the drop didn't replace (V24): the planner's stop texts stay
-// as they are until the owner answers whether Design v2's shorter ones ship (V30).
-const coreV8 = 'design_handoff_tb_ph/prototype/tbph-core.js';
 
 export const care = {
   svc_xray: ui('Chest X-ray', 'Chest X-ray', core),
@@ -15,33 +12,35 @@ export const care = {
   stopTitle_test: ui('Give a sputum sample for a TB test', 'Magbigay ng plema para sa TB test', core, ['REVIEW']),
   stopTitle_meds: ui('Start free TB medicines', 'Simulan ang libreng gamot sa TB', core, ['REVIEW']),
   // Q3: the stop titles (above) and explanations ship flagged [REVIEW], with Learn L6, for
-  // the clinical review (B23: the Q3 quote "Get a chest X-ray…" is a title).
+  // the clinical review (B23: the Q3 quote "Get a chest X-ray…" is a title). The explanations are
+  // Design v2's shorter ones: the owner answered "Yes, ship them" on 18 Nov 2026, still flagged
+  // for the clinical review (the lead records it as V31).
   stopText_xray: {
     ...ui(
-      'An X-ray shows whether your lungs need a closer look. PhilHealth members registered at a YAKAP clinic (formerly Konsulta) can get it covered. DOH also runs free X-ray screening in communities. Ask about fees anywhere else.',
-      'Ipinapakita ng X-ray kung kailangang suriing mabuti ang iyong baga. Sakop ito para sa mga miyembro ng PhilHealth na rehistrado sa isang YAKAP clinic (dating Konsulta). Nagsasagawa rin ang DOH ng libreng X-ray screening sa mga komunidad. Sa ibang lugar, itanong muna ang bayad.',
-      coreV8,
+      'An X-ray shows whether your lungs need a closer look. PhilHealth YAKAP covers it for registered members.',
+      'Ipinapakita ng X-ray kung kailangang suriing mabuti ang iyong baga. Sakop ito ng PhilHealth YAKAP para sa mga rehistradong miyembro.',
+      core,
       ['REVIEW'],
     ),
-    note: "Held at the v8 prototype's text (tbph-core.js:165, :186) until the owner answers whether Design v2's shorter one ships (V30).",
+    note: "Design v2's shorter copy, shipped on the owner's answer of 18 Nov 2026 (V31): tbph-core.js:178 (EN), :199 (FIL).",
   },
   stopText_test: {
     ...ui(
-      "A rapid test such as Xpert checks for TB and for drug resistance, and testing is free in the National TB Program. You usually don't have to go to the lab yourself: many health centers collect your sample and send it to a lab by courier. Ask when your result will be ready.",
-      'Tinitingnan ng mabilis na test gaya ng Xpert kung may TB at kung drug-resistant ito, at libre ang pagsusuri sa National TB Program. Kadalasan, hindi mo na kailangang pumunta mismo sa laboratoryo: maraming health center ang kumukuha ng iyong sample at ipinapadala ito sa laboratoryo sa pamamagitan ng courier. Itanong kung kailan lalabas ang resulta.',
-      coreV8,
+      "A rapid test checks for TB. It's free, and many health centers send your sample to the lab for you.",
+      'Tinitingnan ng mabilis na test kung may TB. Libre ito, at maraming health center ang nagpapadala ng iyong sample sa laboratoryo.',
+      core,
       ['REVIEW'],
     ),
-    note: "Held at the v8 prototype's text (tbph-core.js:166, :187) until the owner answers whether Design v2's shorter one ships (V30).",
+    note: "Design v2's shorter copy, shipped on the owner's answer of 18 Nov 2026 (V31): tbph-core.js:179 (EN), :200 (FIL).",
   },
   stopText_meds: {
     ...ui(
-      "If you have TB, a TB-DOTS center gives you free medicines and checks on you until you finish, usually in 6 months. Pick one near your home or work, because you'll go back often.",
-      'Kung may TB ka, bibigyan ka ng TB-DOTS center ng libreng gamot at susubaybayan ka hanggang matapos, karaniwang sa loob ng 6 na buwan. Pumili ng malapit sa bahay o trabaho, dahil madalas kang babalik doon.',
-      coreV8,
+      'A TB-DOTS center gives you free medicines and checks on you until you finish, usually in 6 months.',
+      'Bibigyan ka ng TB-DOTS center ng libreng gamot at susubaybayan ka hanggang matapos, karaniwang sa loob ng 6 na buwan.',
+      core,
       ['REVIEW'],
     ),
-    note: "Held at the v8 prototype's text (tbph-core.js:167, :188) until the owner answers whether Design v2's shorter one ships (V30).",
+    note: "Design v2's shorter copy, shipped on the owner's answer of 18 Nov 2026 (V31): tbph-core.js:180 (EN), :201 (FIL).",
   },
   status_yes: ui('Offers this', 'Mayroon nito', core),
   status_referral: ui('Collects your sample or refers you', 'Kumukuha ng sample o nagre-refer', core),

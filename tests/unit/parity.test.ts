@@ -11,8 +11,7 @@ import { LANGS } from '../../src/lib/i18n.ts';
 // the copy baseline, at v8's path, with the v9 figure strings and the v2 copy trim; its README is
 // v6's with a note added after line 1. Prototype refs read the drop's files at the top of
 // design/v8/ (design v3's, with Design v2's shorter copy), not the v8 copies the drop left in
-// design_handoff_tb_ph/prototype/; a ref into that folder (the planner's stop texts, held at
-// step 15's wording, V30) names it. Before the drop: v8's copy differed from v6's only where v8
+// design_handoff_tb_ph/prototype/. Before the drop: v8's copy differed from v6's only where v8
 // dropped the em dashes (V8), changed the page titles (V9) and took the owner's wording: the
 // 1555 note (V4), YAKAP in Learn L5 (V10) and "Aksesibilidad" (V11).
 const design = 'design/v8/design_handoff_tb_ph';
@@ -137,17 +136,18 @@ describe('the Filipino the owner flagged for review (V10, V11)', () => {
   }
 });
 
-describe("the planner's stop texts wait on the owner's answer (V30)", () => {
-  // Design v2 shortens them, but they're health copy under the clinical review: they keep step
-  // 15's wording, cited to the v8 copy the drop left in place, until the owner answers.
-  const v8Core = 'design_handoff_tb_ph/prototype/tbph-core.js';
+describe("the planner's stop texts: Design v2's shorter ones, still for the clinical review", () => {
+  // The owner answered "Yes, ship them" on 18 Nov 2026 (the lead records it as V31): Design v2's
+  // shorter explanations ship from the drop's tbph-core.js, and keep their [REVIEW] flag, so the
+  // release gate's [review] list still counts them. Step 15's longer ones are only in the v8 copy.
   for (const key of ['stopText_xray', 'stopText_test', 'stopText_meds']) {
-    it(`care.${key} keeps step 15's wording, from the v8 tbph-core.js, with [REVIEW]`, () => {
+    it(`care.${key} is the drop's, with [REVIEW]`, () => {
       const str = entries.find((entry) => entry.id === `care.${key}`)?.str;
       expect(str, `care.${key} not found`).toBeDefined();
-      expect(str!.src).toEqual([`proto:${v8Core}`, `proto:${v8Core}`]);
+      expect(str!.src).toEqual(['proto:tbph-core.js', 'proto:tbph-core.js']);
       expect(str!.flags).toContain('REVIEW');
-      for (const lang of LANGS) expect(prototype('tbph-core.js'), `the drop's tbph-core.js still has the ${lang} text`).not.toContain(str![lang]);
+      const v8 = readFileSync('design/v8/design_handoff_tb_ph/prototype/tbph-core.js', 'utf8');
+      for (const lang of LANGS) expect(v8, `the v8 tbph-core.js has the ${lang} text: not Design v2's`).not.toContain(str![lang]);
     });
   }
 });
