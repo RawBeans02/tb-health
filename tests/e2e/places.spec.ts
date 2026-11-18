@@ -697,3 +697,55 @@ test('a map popup keeps its colours, not Leaflet\'s link blue (audit B36)', asyn
   await expect(page.locator('.leaflet-popup-content .map-popup-name')).toHaveCSS('color', 'rgb(23, 84, 88)');
   await expect(page.locator('.leaflet-popup-content .map-popup-address')).toHaveCSS('color', 'rgb(20, 33, 43)');
 });
+
+test.describe('while the list loads (audit B66; step 17)', () => {
+  // The loading results keep a screen's height with the loading line at the top, and the
+  // footnotes wait at the bottom of that height, below the first screen, so the arriving rows
+  // move nothing in it. After step 16's shorter intro the footnotes sat in the first screen under
+  // the loading line, and the rows pushed them down: Lighthouse's CLS on a phone went from 0.031
+  // to 0.084 (/places) and from 0 to 0.082 (/fil/places).
+  for (const path of ['/places', '/fil/places']) {
+    for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+      test(`${path} at ${size.width}px: the footnotes come after the loading block, below the first screen, and the rows move nothing in it`, async ({ page }) => {
+        await page.setViewportSize(size);
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => (release = resolve));
+        await page.route('**/data/facilities.json', async (route) => {
+          await held;
+          await route.continue();
+        });
+        await page.goto(path);
+        await expect(page.locator('.results-status')).toBeVisible();
+        // Layout shifts from here on, where the browser reports them (Chromium).
+        await page.evaluate(() => {
+          const w = window as unknown as { shift_: number | null };
+          w.shift_ = null;
+          if (!PerformanceObserver.supportedEntryTypes.includes('layout-shift')) return;
+          w.shift_ = 0;
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!entry.hadRecentInput) w.shift_! += entry.value;
+          }).observe({ type: 'layout-shift' });
+        });
+        const boxes = () =>
+          page.evaluate(() => {
+            const top = (selector: string) => Math.round(document.querySelector(selector)!.getBoundingClientRect().top);
+            return { h1: top('main h1'), search: top('.places-search'), toolbar: top('.places-toolbar'), footnotes: top('.footnotes'), footer: top('.site-footer') };
+          });
+        const loading = await boxes();
+        const status = (await page.locator('.results-status').boundingBox())!;
+        expect(loading.footnotes).toBeGreaterThan(status.y + status.height);
+        expect(loading.footnotes).toBeGreaterThanOrEqual(size.height);
+        expect(loading.footer).toBeGreaterThanOrEqual(size.height);
+
+        release();
+        await expect(page.locator('.places-results .facility').first()).toBeVisible();
+        const loaded = await boxes();
+        expect([loaded.h1, loaded.search, loaded.toolbar]).toEqual([loading.h1, loading.search, loading.toolbar]);
+        const list = (await page.locator('.places-results ul.group').boundingBox())!;
+        expect(loaded.footnotes).toBeGreaterThan(list.y + list.height);
+        const shift = await page.evaluate(() => (window as unknown as { shift_: number | null }).shift_);
+        if (shift !== null) expect(shift).toBeLessThan(0.001);
+      });
+    }
+  }
+});

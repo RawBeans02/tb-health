@@ -67,10 +67,18 @@
 /* While the list loads, the results keep a screen's height, so the footer starts below the
    fold instead of being pushed down when the rows arrive (desktop CLS 0.116, audit B66).
    Their rows stay packed at the top; stretched, they would move the field when the list
-   arrives. */
+   arrives. The footnotes wait at the bottom of that height, below the first screen, so the
+   arriving rows move nothing in it (step 17: after step 16's shorter intro they sat in the
+   first screen under the loading line, and the rows pushed them down, CLS 0.084 on a phone).
+   A column with the same 20px gaps as the grid it stands in for. */
 .places-results:has(> .results-status) {
   min-height: 100vh;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
+}
+
+.places-results:has(> .results-status) > .footnotes {
+  margin-top: auto;
 }
 
 .places-search {
