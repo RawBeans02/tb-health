@@ -41,10 +41,11 @@ const CHECK_MENTIONS = [];
 // home.bring3), the strings swapped for their …NoCheck twins (Q9, 7 Nov 2026), and those that
 // name or link the check, which the build leaves out: the nav label, Home's "Not sure?"
 // link (src/lib/nav.ts CHECK_STRINGS), Data's and Learn's lines that point to it.
-const CHECK_ONLY = ['meta.checkTitle', 'meta.checkDescription', 'install.off2', 'home.bring3', 'install.lead', 'about.disclaimerText', 'about.privacy1', 'about.appText', 'meta.installDescription', 'notFound.lead', 'chrome.nav_check', 'home.optNotSure', 'dotStory.b7_check', 'learn.l5_action1'];
+const CHECK_ONLY = ['meta.checkTitle', 'meta.checkDescription', 'install.off2', 'home.bring3', 'about.disclaimerText', 'about.privacy1', 'about.appText', 'meta.installDescription', 'notFound.lead', 'chrome.nav_check', 'home.optNotSure', 'dotStory.b7_check', 'learn.l5_action1'];
 
-// The twins, which only a build without Check ships.
-const NO_CHECK_ONLY = ['install.leadNoCheck', 'about.disclaimerTextNoCheck', 'about.privacy1NoCheck', 'about.appTextNoCheck', 'meta.installDescriptionNoCheck', 'notFound.leadNoCheck'];
+// The twins, which only a build without Check ships. Install's lead has none since step 16: Design
+// v2's names no check (V30), so both builds ship it.
+const NO_CHECK_ONLY = ['about.disclaimerTextNoCheck', 'about.privacy1NoCheck', 'about.appTextNoCheck', 'meta.installDescriptionNoCheck', 'notFound.leadNoCheck'];
 
 // The Check footer's reviewer placeholder, open until the clinical review is recorded. Matched
 // by its words, not its punctuation: the v8 pack put a comma where its em dash was (V8, B82).

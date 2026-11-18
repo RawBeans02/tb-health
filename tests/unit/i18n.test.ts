@@ -88,13 +88,13 @@ describe('the strings a build without Check ships (Q9, review 8 Nov 2026)', () =
     }
   });
 
-  it("CHECK_NAMES finds no check in Design v2's Install lead (V30), which names none", () => {
+  it("CHECK_NAMES finds no check in Design v2's Install lead (V30), so both builds ship it and its twin is retired", () => {
     expect(install.lead.en).not.toMatch(CHECK_NAMES);
     expect(install.lead.fil).not.toMatch(CHECK_NAMES);
   });
 
   it('CHECK_NAMES finds none of the …NoCheck twins, which a build without Check ships instead', () => {
-    for (const s of [about.disclaimerTextNoCheck, about.privacy1NoCheck, about.appTextNoCheck, install.leadNoCheck, meta.installDescriptionNoCheck, notFound.leadNoCheck]) {
+    for (const s of [about.disclaimerTextNoCheck, about.privacy1NoCheck, about.appTextNoCheck, meta.installDescriptionNoCheck, notFound.leadNoCheck]) {
       expect(s.en).not.toMatch(CHECK_NAMES);
       expect(s.fil).not.toMatch(CHECK_NAMES);
     }

@@ -8,15 +8,7 @@ export const install = {
   h1: ui('Use TB PH like an app.', 'Gamitin ang TB PH na parang app.', file),
   lead: {
     ...ui('Add it to your home screen. It opens full screen and still works without a signal.', 'Idagdag ito sa home screen mo. Bumubukas ito nang full screen at gumagana pa rin kahit walang signal.', file),
-    note: "Design v2's shorter copy (V30): Install.dc.html:119 (EN), :134 (FIL).",
-  },
-  // Q9: a build without Check (TBPH_CHECK=false) ships this instead of `lead`, which names the check.
-  leadNoCheck: {
-    en: 'Add it to your home screen. It opens full screen, and once it has been opened, the planner and Learn still work without a signal.',
-    fil: 'Idagdag ito sa home screen mo. Bumubukas ito nang full screen, at kapag nabuksan na minsan, gumagana pa rin ang planner at ang Alamin kahit walang signal.',
-    origin: 'decision',
-    src: ['decision:Q9', 'decision:Q9'],
-    note: 'The owner\'s approved wording (Q9, 8 Nov 2026): drafted by the lead, approved by the owner.',
+    note: "Design v2's shorter copy (V30): Install.dc.html:119 (EN), :134 (FIL). It names no check, so builds with and without Check ship it: its Q9 twin, leadNoCheck, retired in step 16.",
   },
   button: ui('Install TB PH', 'I-install ang TB PH', file),
   installed: ui("TB PH is installed. You're using the app.", 'Naka-install na ang TB PH. Ginagamit mo na ang app.', file),

@@ -77,7 +77,8 @@ test.describe('without Check', () => {
       await expectFilled(page.locator('#privacy li').first(), about.privacy1NoCheck[lang]);
       await expectFilled(page.locator('#app .about-loose'), about.appTextNoCheck[lang]);
       await page.goto(at('/install'));
-      await expectFilled(page.locator('.install-head .lede'), install.leadNoCheck[lang]);
+      // Design v2's lead names no check (V30): both builds ship it, and its …NoCheck twin is retired.
+      await expectFilled(page.locator('.install-head .lede'), install.lead[lang]);
       expect(meta.installDescriptionNoCheck[lang].trim(), 'the …NoCheck string has text').not.toBe('');
       await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', meta.installDescriptionNoCheck[lang]);
       await page.goto(at('/no-such-page'));

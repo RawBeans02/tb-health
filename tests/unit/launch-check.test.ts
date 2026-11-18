@@ -264,7 +264,7 @@ describe('the script: exit codes, also run through a symlink (B74)', () => {
 
 describe('assess: a build without Check', () => {
   const strings = [str('nav.home'), ROW, str('check.q1', ['REVIEW']), str('check.foot', ['REVIEW', 'PLACEHOLDER']), str('check.fil', ['FIL-REVIEW'], { en: 'A — B', origin: 'ui', src: ['proto', 'proto'] })];
-  const off = assess({ strings, build: { home: LIVE, check: NONE, headers: HEADERS }, facilities: facilities(), today: '2026-11-05', checkMentions: ['install.lead'] });
+  const off = assess({ strings, build: { home: LIVE, check: NONE, headers: HEADERS }, facilities: facilities(), today: '2026-11-05', checkMentions: ['about.appText'] });
 
   it('blocks check-mentions, not check-review', () => {
     expect(keys(off)).toEqual(['check-mentions']);
@@ -276,13 +276,13 @@ describe('assess: a build without Check', () => {
   });
 
   it('ships each …NoCheck twin instead of the string that named the check (Q9, 7 Nov 2026)', () => {
-    const base = str('install.lead', ['FIL-REVIEW']);
-    const twin = str('install.leadNoCheck', undefined, { en: '', fil: '', origin: 'owner', src: ['owner', 'owner'] });
+    const base = str('about.appText', ['FIL-REVIEW']);
+    const twin = str('about.appTextNoCheck', undefined, { en: '', fil: '', origin: 'owner', src: ['owner', 'owner'] });
     const items = [str('install.off2', ['FIL-REVIEW']), str('home.bring3', ['FIL-REVIEW'])];
     const withOff = assess({ strings: [...strings, base, twin, ...items], build: { home: LIVE, check: NONE, headers: HEADERS }, facilities: facilities(), today: '2026-11-05' });
     expect(keys(withOff)).toEqual(['owner-strings']);
-    expect(withOff.blocking[0].text).toContain('install.leadNoCheck');
-    expect(JSON.stringify(withOff)).not.toMatch(/install\.lead[^N]|install\.off2|home\.bring3/);
+    expect(withOff.blocking[0].text).toContain('about.appTextNoCheck');
+    expect(JSON.stringify(withOff)).not.toMatch(/about\.appText[^N]|install\.off2|home\.bring3/);
     const withOn = assess({ strings: [str('nav.home'), ROW, base, twin], build: { home: LIVE, check: BOTH, headers: HEADERS }, facilities: facilities(), today: '2026-11-05' });
     expect(JSON.stringify(withOn)).not.toMatch(/NoCheck/);
   });

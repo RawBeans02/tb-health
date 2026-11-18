@@ -62,8 +62,8 @@ Strings whose wording the owner gave in `docs/decisions.md`; the parity test fin
 ### `chrome.creditOsm` (Q8, 8 Nov 2026)
 - **Ships (Q8 in decisions.md):** "Clinic positions:" / "Mga lokasyon ng klinika:", in every page's footer before the link "© OpenStreetMap contributors" (openstreetmap.org/copyright).
 
-### `install.leadNoCheck` (Q9, 8 Nov 2026)
-- **Ships (Q9 in decisions.md):** "Add it to your home screen. It opens full screen, and once it has been opened, the planner and Learn still work without a signal." / "Idagdag ito sa home screen mo. Bumubukas ito nang full screen, at kapag nabuksan na minsan, gumagana pa rin ang planner at ang Alamin kahit walang signal."
+### `install.leadNoCheck` (Q9, 8 Nov 2026; retired in step 16)
+- **Retired in step 16:** Design v2's `install.lead` names no check (V30), so builds with and without Check ship it, and this twin is gone (the brief's condition: check-links and launch-check stay clean on a build without Check). It shipped until step 15 as: "Add it to your home screen. It opens full screen, and once it has been opened, the planner and Learn still work without a signal." / "Idagdag ito sa home screen mo. Bumubukas ito nang full screen, at kapag nabuksan na minsan, gumagana pa rin ang planner at ang Alamin kahit walang signal."
 
 ### `about.appTextNoCheck` (Q9, 8 Nov 2026)
 - **Ships (Q9 in decisions.md):** "Add TB PH to your home screen. It opens full screen, and once it has been opened, the planner and Learn still work without a signal." / "Idagdag ang TB PH sa home screen mo. Bumubukas ito nang full screen, at kapag nabuksan na minsan, gumagana pa rin ang planner at ang Alamin kahit walang signal."
