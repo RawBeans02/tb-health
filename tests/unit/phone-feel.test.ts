@@ -183,12 +183,17 @@ describe('phone feel (step 15.3, mobile-native "Never ship")', () => {
     }
   });
 
-  it('a press shows at once, on :active (v8: 0.82), with the listener iOS needs for it', () => {
-    const [pressed, ...more] = RULES.filter((r) => r.selectors.some((s) => s.endsWith(':active')));
+  it('a press dims to 0.82 (v8) and, with motion, scales to 0.97 (Design v2, V30), with the listener iOS needs for it', () => {
+    // Step 15 had one :active rule, the 0.82. Step 16 (V30) adds the scale, for motion only.
+    const [pressed, scaled, ...more] = RULES.filter((r) => r.selectors.some((s) => s.endsWith(':active')));
     expect(more.map(where)).toEqual([]);
     expect(pressed.selectors).toEqual(['a:active', 'button:not(:disabled):active', 'summary:active', "[role='button']:active", "[role='tab']:active", '[data-choice]:active']);
     expect(pressed.at).toEqual([]);
-    expect(value(pressed, 'opacity')).toEqual(['0.82']);
+    expect(pressed.decls).toEqual([['opacity', '0.82']]);
+    expect(scaled.file).toBe(join('src', 'styles', 'global.css'));
+    expect(scaled.at).toEqual(['@media (prefers-reduced-motion: no-preference)']);
+    expect(scaled.selectors).toEqual(['button:not(:disabled):active', 'summary:active', "[role='button']:active", "[role='tab']:active", "[role='radio']:active", "[role='checkbox']:active", "[role='switch']:active"]);
+    expect(scaled.decls).toEqual([['transform', 'scale(0.97)']]);
     expect(read('src/scripts/press.ts')).toContain("document.addEventListener('touchstart', () => {}, { passive: true });");
     expect(read('src/layouts/BaseLayout.astro')).toContain("import '../scripts/press.ts';");
   });
@@ -263,3 +268,80 @@ describe('phone feel (step 15.3, mobile-native "Never ship")', () => {
     expect(FILES.filter((f) => read(f).includes('data-platform'))).toEqual(['src/scripts/install-order.js', 'src/scripts/prepaint.js']);
   });
 });
+
+// Step 16, motion (V30; docs/step-16-learn-visuals.md §3): Design v2's motion as design v3's
+// theme.css refines it. tests/e2e/shell.spec.ts checks the computed styles.
+describe('motion (Design v2, V30)', () => {
+  const NO_PREFERENCE = '@media (prefers-reduced-motion: no-preference)';
+  const REDUCE = '@media (prefers-reduced-motion: reduce)';
+  const PAINT = new Set(['transform', 'opacity']);
+  /** The properties a transition shorthand or transition-property names. */
+  const transitioned = (decl: string) =>
+    decl
+      .split(/,(?![^(]*\))/)
+      .map((part) => part.trim().split(/\s+/)[0])
+      .filter((p) => p && p !== 'none');
+
+  it('only transform and opacity transition, anywhere in src/styles: colour changes are instant', () => {
+    const others = RULES.flatMap((r) =>
+      r.decls
+        .filter(([p]) => p === 'transition' || p === 'transition-property')
+        .flatMap(([, v]) => transitioned(v.replace(/\s*!important$/, '')))
+        .filter((p) => !PAINT.has(p))
+        .map((p) => `${where(r)}: ${p}`),
+    );
+    expect(others).toEqual([]);
+    // Nothing transitions everything (transition: all, or a bare duration).
+    expect(RULES.filter((r) => r.decls.some(([p, v]) => p === 'transition' && /^\d/.test(v))).map(where)).toEqual([]);
+  });
+
+  it('every animation is a keyframe of transform or opacity only', () => {
+    const frames = RULES.filter((r) => r.at.some((a) => a.startsWith('@keyframes')));
+    expect(frames.length).toBeGreaterThan(0);
+    expect(frames.flatMap((r) => r.decls.map(([p]) => p)).filter((p) => !PAINT.has(p))).toEqual([]);
+    const animated = RULES.filter((r) => r.decls.some(([p, v]) => p === 'animation' && !/^none/.test(v)));
+    expect(animated.every((r) => r.at.includes(NO_PREFERENCE)), animated.map(where).join('; ')).toBe(true);
+  });
+
+  it('controls ease opacity and transform over 140ms on --tb-ease, with motion only', () => {
+    const [eased, ...more] = RULES.filter((r) => r.decls.some(([p, v]) => p === 'transition' && v.includes('140ms')));
+    expect(more.map(where)).toEqual([]);
+    expect(eased.at).toEqual([NO_PREFERENCE]);
+    expect(eased.selectors).toEqual(['a', 'button', 'summary', "[role='button']", "[role='tab']", "[role='option']", "[role='switch']", "[role='radio']", "[role='checkbox']", '[data-choice]']);
+    expect(eased.decls).toEqual([['transition', 'opacity 140ms var(--tb-ease), transform 140ms var(--tb-ease)']]);
+    expect(readTokens('src/styles/tokens.css').light['tb-ease']).toBe('cubic-bezier(0.23, 1, 0.32, 1)');
+  });
+
+  it('in-page jumps scroll smoothly and pages cross-fade (150ms out, 240ms in), with motion only', () => {
+    const smooth = RULES.filter((r) => r.decls.some(([p, v]) => p === 'scroll-behavior' && v === 'smooth'));
+    expect(smooth.map(where)).toEqual([`src/styles/global.css: html in ${NO_PREFERENCE}`]);
+    const css = read('src/styles/global.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const motionBlock = css.slice(css.indexOf(NO_PREFERENCE), css.indexOf('@keyframes tb-fade-out'));
+    expect(motionBlock).toMatch(/@view-transition\s*\{\s*navigation:\s*auto;\s*\}/);
+    expect(css.match(/@view-transition/g)).toHaveLength(1);
+    expect(value(rulesFor('::view-transition-old(root)', /no-preference/)[0], 'animation')).toEqual(['tb-fade-out 150ms var(--tb-ease) both']);
+    expect(value(rulesFor('::view-transition-new(root)', /no-preference/)[0], 'animation')).toEqual(['tb-fade-in 240ms var(--tb-ease) both']);
+  });
+
+  it('reduced motion shows every end state: no transition, animation, smooth scroll or cross-fade', () => {
+    const all = rulesFor('*, *::before, *::after', /prefers-reduced-motion: reduce/);
+    expect(all.map(where)).toEqual([`src/styles/global.css: *, *::before, *::after in ${REDUCE}`]);
+    expect(all[0].decls).toEqual([
+      ['transition', 'none !important'],
+      ['animation', 'none !important'],
+      ['scroll-behavior', 'auto !important'],
+    ]);
+    expect(rulesFor('::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*)', /prefers-reduced-motion: reduce/)[0].decls).toEqual([['animation', 'none !important']]);
+  });
+
+  it("Check's new screen starts at the top at once, not in a smooth scroll", () => {
+    expect(read('src/islands/CheckFlow.tsx')).toContain("scrollTo({ top: 0, behavior: 'instant' });");
+    // Every other script scroll names its behaviour, so the page's smooth scroll changes none of them.
+    for (const file of FILES.filter((f) => /\.(tsx?|m?js)$/.test(f))) {
+      for (const m of read(file).matchAll(/\b(scrollTo|scrollBy|scrollIntoView)\(([^\n]*)/g)) {
+        expect(m[2], `${file}: ${m[0]}`).toMatch(/behavior/);
+      }
+    }
+  });
+});
+

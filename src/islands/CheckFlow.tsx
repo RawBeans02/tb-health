@@ -44,11 +44,12 @@ export default function CheckFlow(props: Props) {
     };
   }, []);
 
-  // Each new screen starts at the top with focus on its H1.
+  // Each new screen starts at the top with focus on its H1. At once: a new screen isn't an
+  // in-page jump, which the page's smooth scrolling is for (V30, step 16).
   useEffect(() => {
     if (!moved.current) return;
     moved.current = false;
-    scrollTo(0, 0);
+    scrollTo({ top: 0, behavior: 'instant' });
     heading.current?.focus({ preventScroll: true });
   }, [view]);
 

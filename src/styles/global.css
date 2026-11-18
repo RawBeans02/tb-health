@@ -145,6 +145,83 @@ summary:active,
   opacity: 0.82;
 }
 
+/* Motion (Design v2, as design v3's theme.css refines it: V30, step 16). Only transform and
+   opacity move, over 140ms on --tb-ease; colour changes stay instant, as on a phone. A press keeps
+   the 0.82 above and adds a 0.97 scale on buttons, summaries and the button, tab, radio, checkbox
+   and switch roles. In-page jumps scroll smoothly, and pages cross-fade with cross-document view
+   transitions (out 150ms, in 240ms) where the browser has them. With reduced motion none of it
+   runs, and every end state shows at once (below). No spring or rubber band anywhere (V23). */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  a,
+  button,
+  summary,
+  [role='button'],
+  [role='tab'],
+  [role='option'],
+  [role='switch'],
+  [role='radio'],
+  [role='checkbox'],
+  [data-choice] {
+    transition: opacity 140ms var(--tb-ease), transform 140ms var(--tb-ease);
+  }
+
+  button:not(:disabled):active,
+  summary:active,
+  [role='button']:active,
+  [role='tab']:active,
+  [role='radio']:active,
+  [role='checkbox']:active,
+  [role='switch']:active {
+    transform: scale(0.97);
+  }
+
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root) {
+    animation: tb-fade-out 150ms var(--tb-ease) both;
+  }
+
+  ::view-transition-new(root) {
+    animation: tb-fade-in 240ms var(--tb-ease) both;
+  }
+}
+
+@keyframes tb-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes tb-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: nothing moves, scrolls smoothly or cross-fades, whatever a rule elsewhere
+   says; every transition and animation shows its end state at once. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 /* A long press on a control selects no label (B32). Only on controls: links stay selectable,
    since people copy clinic names, addresses and numbers. */
 button,

@@ -1,7 +1,7 @@
 // Step 2: header, tab bar, footer, skip link, language links and 404s (PLAN §5).
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
-import { chromeSnapshot } from './helpers.ts';
+import { chromeSnapshot, scrollSettled } from './helpers.ts';
 
 const header = (page: Page) => page.locator('.site-header');
 const langLink = (page: Page, lang: 'en' | 'fil') => page.locator(`.site-header [data-lang-link="${lang}"]`);
@@ -306,21 +306,49 @@ test.describe('phone feel (step 15.3)', () => {
     for (const content of ['.planner-lede', '.site-header-brand', '.site-footer-emergency a']) expect(await userSelect(page, content), content).not.toBe('none');
   });
 
-  test('a press dims a button and a choice row to 0.82 until it is let go', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator('#tbph-places option').first()).toBeAttached();
-    for (const selector of ['.locate', '[data-choice]']) {
-      const control = page.locator(selector).first();
-      await control.scrollIntoViewIfNeeded();
-      await expect(control, selector).toHaveCSS('opacity', '1');
-      const box = (await control.boundingBox())!;
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await page.mouse.down();
-      await expect(control, `${selector}, pressed`).toHaveCSS('opacity', '0.82');
-      await page.mouse.up();
-      // "Use my location" finds no permission and says so; the first row was already chosen.
-      await expect(control, `${selector}, let go`).toHaveCSS('opacity', '1');
+  // Step 16 (V30): Design v2's press adds a 0.97 scale on buttons (not on the choice rows, which
+  // are labels), and both ease over 140ms; with reduced motion the 0.82 shows at once, unscaled.
+  for (const motion of ['no-preference', 'reduce'] as const) {
+    test(`a press dims a button and a choice row to 0.82 until it is let go, and scales the button ${motion === 'reduce' ? 'not at all with reduced motion' : 'to 0.97'}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: motion });
+      await page.goto('/');
+      await expect(page.locator('#tbph-places option').first()).toBeAttached();
+      for (const [selector, scales] of [
+        ['.locate', motion === 'no-preference'],
+        ['[data-choice]', false],
+      ] as const) {
+        const control = page.locator(selector).first();
+        await control.scrollIntoViewIfNeeded();
+        await scrollSettled(page);
+        await expect(control, selector).toHaveCSS('opacity', '1');
+        await expect(control, selector).toHaveCSS('transform', 'none');
+        await expect(control, selector).toHaveCSS('transition-duration', motion === 'reduce' ? '0s' : '0.14s, 0.14s');
+        const box = (await control.boundingBox())!;
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await expect(control, `${selector}, pressed`).toHaveCSS('opacity', '0.82');
+        await expect(control, `${selector}, pressed`).toHaveCSS('transform', scales ? 'matrix(0.97, 0, 0, 0.97, 0, 0)' : 'none');
+        await page.mouse.up();
+        // "Use my location" finds no permission and says so; the first row was already chosen.
+        await expect(control, `${selector}, let go`).toHaveCSS('opacity', '1');
+        await expect(control, `${selector}, let go`).toHaveCSS('transform', 'none');
+      }
+    });
+  }
+
+  test('in-page jumps scroll smoothly and pages cross-fade with motion, and neither with reduced motion (V30)', async ({ page, browserName }) => {
+    for (const motion of ['no-preference', 'reduce'] as const) {
+      await page.emulateMedia({ reducedMotion: motion });
+      await page.goto('/learn');
+      await expect(page.locator('html'), motion).toHaveCSS('scroll-behavior', motion === 'reduce' ? 'auto' : 'smooth');
     }
+    // The built stylesheet keeps the cross-fade's at-rule, inside the motion query (Chromium has
+    // cross-document view transitions; an engine without them drops the rule as it parses).
+    if (browserName !== 'chromium') return;
+    const fades = await page.evaluate(() =>
+      [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).some((rule) => rule instanceof CSSMediaRule && rule.conditionText.includes('no-preference') && rule.cssText.includes('@view-transition')),
+    );
+    expect(fades, 'the @view-transition rule reaches the browser').toBe(true);
   });
 
   test('every text field and menu is 16px or larger, so iOS never zooms into one', async ({ page }) => {

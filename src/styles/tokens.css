@@ -124,6 +124,10 @@
   /* Focus */
   --focus-ring: 3px solid var(--ink);
   --focus-ring-on-film: 3px solid var(--paper);
+
+  /* Motion (Design v2 as design v3's theme.css refines it, V30): the curve for anything that
+     responds or enters, a press among them (global.css). */
+  --tb-ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* Dark mode (V7): design/v8/theme.css's dark values, each on the token with the same light

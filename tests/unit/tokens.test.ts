@@ -116,6 +116,12 @@ const ADDED: Record<string, string> = {
   'film-soft-hover': 'rgba(255, 255, 255, 0.26)',
 };
 
+// Tokens that aren't colours, added later: Design v2's motion curve (V30, step 16), as design
+// v3's theme.css has it. One value in both schemes.
+const MOTION: Record<string, string> = {
+  'tb-ease': 'cubic-bezier(0.23, 1, 0.32, 1)',
+};
+
 // Each token with a dark value, and the theme.css token with the same light value and role.
 const THEME: Record<string, string> = {
   canvas: 'canvas',
@@ -175,7 +181,8 @@ describe('light values (step 15.2)', () => {
 
   it('the tokens dark mode added have the light values of the ones they split from', () => {
     expect(Object.fromEntries(Object.keys(ADDED).map((name) => [name, tokens.light[name]]))).toEqual(ADDED);
-    expect(Object.keys(tokens.light).sort()).toEqual([...Object.keys(AT_9075DEF), ...Object.keys(ADDED)].sort());
+    expect(Object.keys(tokens.light).sort()).toEqual([...Object.keys(AT_9075DEF), ...Object.keys(ADDED), ...Object.keys(MOTION)].sort());
+    expect(Object.fromEntries(Object.keys(MOTION).map((name) => [name, tokens.light[name]]))).toEqual(MOTION);
   });
 });
 

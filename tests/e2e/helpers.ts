@@ -25,3 +25,26 @@ export function chromeSnapshot(page: Page) {
     };
   });
 }
+
+/**
+ * Waits until the page has stopped scrolling: scrollX and scrollY the same over a few frames.
+ * Since step 16 in-page jumps scroll smoothly where motion is allowed (V30), so a test that reads
+ * a position, or puts the mouse on something, right after a scroll waits for it to settle first.
+ */
+export function scrollSettled(page: Page) {
+  return page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let last = '';
+        let same = 0;
+        const tick = () => {
+          const now = `${scrollX},${scrollY}`;
+          same = now === last ? same + 1 : 0;
+          last = now;
+          if (same >= 3) resolve();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+}
