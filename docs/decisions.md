@@ -6,10 +6,15 @@ The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
 ## 18 November 2026, later (owner, in chat with the lead)
 
+### V31. The planner's three shorter stop texts ship, still under the clinical review
+- **Design v2's shorter explanations replace the planner's three stop texts, and they keep [REVIEW].** The lead asked "Ship the planner's three shorter stop texts, still flagged for the clinical review?" and the owner answered "Yes, ship them" on 18 Nov 2026.
+- The strings are `care.stopText_xray`, `care.stopText_test` and `care.stopText_meds`, in English and Filipino, from the drop's `design/v8/tbph-core.js` (lines 178 to 180 and 199 to 201). Their Filipino is FIL-REVIEW, as prototype Filipino always is. Old and new texts are in `docs/copy-overrides.md` › "Step 16: the drop (V24, V30)". Step 16 built them (12477bb).
+- This doesn't settle the clinical review. The three texts go to the consulting doctor through the owner with the rest of the [REVIEW] list, and the release gate still counts them: 20 strings with L6's figure (V30).
+
 ### V30. Learn visuals and Design v2 are built first
 - **Step 16 builds v9's figures and Design v2's shorter copy and motion; step 17 builds design v3.** The lead asked "Build Learn visuals and Design v2 as step 16, then design v3 as 17?" and the owner answered "Yes, 16 then 17" on 18 Nov 2026.
 - Step 16: the seven figures on Learn (HANDOFF › v9), Design v2's "Less text" and its "Motion". Not Design v2's themes (V25) or its TB lab data slot (Data2Care), which needs an outside service. The lead's brief is `docs/step-16-learn-visuals.md`.
-  - Lead's correction: the lead's question said the shorter copy is in the drop's pack. Only the Learn and Check trims are; the rest is in the drop's prototype files, the owner's design copy, which the build cites as before. The planner's three stop texts, which are health copy under the clinical review, wait for the owner's answer.
+  - Lead's correction: the lead's question said the shorter copy is in the drop's pack. Only the Learn and Check trims are; the rest is in the drop's prototype files, the owner's design copy, which the build cites as before. The planner's three stop texts, which are health copy under the clinical review, wait for the owner's answer. (The owner answered the same day: V31.)
 - Step 17: design v3 on the public pages, as the owner's 18 Nov prompt (section 3) describes.
 - The L6 figure is part of the L6 [REVIEW] and joins the clinical review's list.
 

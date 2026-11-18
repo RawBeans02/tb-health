@@ -10,6 +10,10 @@ Step 15's defaults are settled: you kept them all on 14 November (V23).
 
 **Design v3 and My care** (your 18 November drop; V24 to V29 in `docs/decisions.md`):
 - **Decided (V30, "Yes, 16 then 17"):** step 16 builds the seven Learn figures (v9) and Design v2's shorter copy and motion; step 17 builds design v3. Design v2's themes and its TB lab data slot (Data2Care) aren't in. The L6 figure joins the clinical review's [review] list.
+- **Decided (V31, "Yes, ship them"):** the planner's three shorter stop texts ship, still [REVIEW] for the clinical review.
+- **Your phone check of the test copy, when it's up:** step 16's press (a button shrinks slightly while pressed) and the cross-fade between pages have been checked only in desktop browsers. Please try them on an iPhone and an Android phone, and once with Reduce Motion on, when nothing should move.
+- **Check's Filipino page description** (`meta.checkDescription`) still quotes two sentences of Check's old intro, which the drop's pack shortened. It ships unchanged, and Check is off on the live site. A shorter one would be new copy, so it's yours to write or approve.
+- **Check's new screens jump to the top at once,** where the drop's prototype would scroll there smoothly: the build treats a new screen as a new page, not an in-page jump. Check is off on the live site; say if you want it smooth.
 - **The reference images:** the drop's three stakeholder reference images show other organisations' pages, so they're kept out of the public repository. Say if they should go in.
 - **Before My care ships:** the privacy row (Q9) says "There are no accounts", and PLAN.md and CLAUDE.md say the site is static with no backend. Both change with My care.
 - **My care, before phase B** (the build plan's section 10): decisions 1 to 6 block phase B (log-in method and its SMS budget, health worker verification, stage names, who enters medicines, privacy ownership, under-18s); decision 9 (when the handover happens, and who at Amazing Labs holds admin access). Decision 8 (complaints and reasons) and every [REVIEW] item go to the consulting doctor through you.
@@ -17,7 +21,7 @@ Step 15's defaults are settled: you kept them all on 14 November (V23).
 ## Before a later release
 
 - **The Linux check?** `scripts/linux-check.sh` (Docker on the Mac, HANDOVER's "Linux check on the Mac") has never run: the launch (R2) and step 15 went without it, on the default. Your call before the next release; every other suite runs on the Mac.
-- **The clinical review's 13 strings:** R1 and R3 each accepted them for one release, so the next release asks again unless the review is recorded first.
+- **The clinical review's strings:** 20 now, R3's 13 plus the L6 figure's 7 (V30), and three of the 13 are now Design v2's shorter stop texts (V31). R1 and R3 each accepted the 13 for one release, so the next release asks again unless the review is recorded first.
 
 ## Decided (in `docs/decisions.md`)
 

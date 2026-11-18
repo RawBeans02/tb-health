@@ -12,7 +12,7 @@ Sources, in this order: `design/v8/HANDOFF.md` › "v9 (10 Nov 2026): visuals on
 - Remove what the figures now show: `learn.l2_p2`, `learn.l4_p2`. Learn's "By the numbers" drops `drivers-attributable` (L4) and `cost-catastrophic` (L9), as the prototype does.
 - Re-cite, without changing text: `charts.d16_5` to `Data.dc.html`; `charts.d13_4` EN to pack:500.
 - Design v2's "Less text" lives in the prototype files, not in the pack. The prototype's copy is the owner's design copy and an accepted source here, so take it, citing its file and line: `home.locNote`, `home.optAll`, `home.optNotSure`, `places.intro`, `install.lead`, `home.lede` (and Home's og:description), `care.rule`, `care.noXray`. The new Install lead names no Check, so one lead serves builds with and without Check: retire `install.leadNoCheck` only if check-links and launch-check stay clean.
-- **Not yet:** the planner's three stop texts (`care.stopText_xray`, `care.stopText_test`, `care.stopText_meds`). Design v2 shortens them, but they're health copy under the clinical review, so they wait for the owner's answer. Keep the current texts.
+- **Not yet:** the planner's three stop texts (`care.stopText_xray`, `care.stopText_test`, `care.stopText_meds`). Design v2 shortens them, but they're health copy under the clinical review, so they wait for the owner's answer. Keep the current texts. (Answered the same day: the owner said "Yes, ship them", V31. Step 16 ships Design v2's three texts with [REVIEW] kept.)
 - `meta.checkDescription` FIL is derived from pack sentences the trim removed. Keep its text, note where it came from, and list it.
 - Log every changed string in `docs/copy-overrides.md` (old and new, EN and FIL). Filipino taken from a prototype is flagged FIL-REVIEW, as before.
 
