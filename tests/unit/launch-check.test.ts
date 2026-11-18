@@ -9,7 +9,11 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { about } from '../../src/content/about.ts';
 import { check } from '../../src/content/check.ts';
+import { chrome } from '../../src/content/chrome.ts';
+import { home } from '../../src/content/home.ts';
+import { pick } from '../../src/content/types.ts';
 import { headersFile } from '../../src/lib/headers.ts';
+import { forBuild } from '../../src/lib/nav.ts';
 import { PLACEHOLDER_SITE } from '../../src/lib/site.ts';
 import { ACCEPTABLE, applyAccept, assess, manilaToday, parseArgs, readBuild, viewTitleDashes } from '../../scripts/launch-check.mjs';
 
@@ -293,6 +297,19 @@ describe('assess: a build without Check', () => {
     expect(JSON.stringify(r)).not.toMatch(/nav_check|optNotSure|b7_check|l5_action1/);
     const on = assess({ strings: [...strings, ...named], build: { home: LIVE, check: BOTH, headers: HEADERS }, facilities: facilities(), today: '2026-11-05' });
     expect(on.queues[0]).toBe('Filipino review: 5 strings not from the pack (D10).');
+  });
+
+  it("counts none of the labels and links forBuild drops (src/lib/nav.ts CHECK_STRINGS), the Check tab's among them (step 17)", () => {
+    const dropped = Object.entries({ chrome, home }).flatMap(([ns, dict]) => {
+      const all = pick(dict, 'en');
+      const kept = forBuild(all, { check: false });
+      return Object.keys(all).filter((key) => !(key in kept)).map((key) => `${ns}.${key}`);
+    });
+    expect(dropped.sort()).toEqual(['chrome.nav_check', 'chrome.tab_check', 'home.bring3', 'home.optNotSure']);
+    const named = dropped.map((id) => str(id, ['FIL-REVIEW'], { origin: 'ui', src: ['proto', 'proto'] }));
+    const queues = (extra: Str[], check: typeof NONE) => assess({ strings: [...strings, ...extra], build: { home: LIVE, check, headers: HEADERS }, facilities: facilities(), today: '2026-11-05' }).queues;
+    expect(queues(named, NONE)).toEqual(queues([], NONE));
+    expect(queues(named, BOTH)[0]).toBe('Filipino review: 5 strings not from the pack (D10).');
   });
 
   it("leaves Check's page title and description out too (B74)", () => {
