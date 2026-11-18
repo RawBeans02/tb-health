@@ -18,11 +18,12 @@ export type Origin =
   | 'owner'; //   still to come from the owner; blocks launch
 
 /**
- * Where one language's text comes from, in the v8 design reference, design/v8/design_handoff_tb_ph
- * (V6, V8: its content pack is the copy baseline):
- *   pack:N    line N of design/v8/…/reference/content-and-data-pack.md, the v8 pack
- *   readme:N  line N of design/v8/…/README.md
- *   proto:F   prototype file F (design/v8/…/prototype/F)
+ * Where one language's text comes from, in the design reference, design/v8 (V6, V8; since step 16
+ * the design v3 drop overlaid on it, V24, V30: its content pack is the copy baseline):
+ *   pack:N    line N of design/v8/design_handoff_tb_ph/reference/content-and-data-pack.md, the drop's pack
+ *   readme:N  line N of design/v8/design_handoff_tb_ph/README.md
+ *   proto:F   prototype file F, at the top of design/v8/ (the drop's); F may name a v8 copy in
+ *             design_handoff_tb_ph/prototype/ where the build holds v8's wording (V30)
  *   decision:ID  decision ID in docs/decisions.md ("### V4. …"), which quotes the owner's wording
  *   derived   built mechanically from other strings, as the note says (checked by hand)
  *   owner     not supplied yet

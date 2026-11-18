@@ -70,13 +70,13 @@ test.describe('search and sharing', () => {
     }
   });
 
-  test('Home shares the prototype’s preview text, in v8’s wording (V8, V9)', async ({ request }) => {
+  test('Home shares the prototype’s preview text, in Design v2’s wording (V8, V9, V30)', async ({ request }) => {
     const html = await (await get(request, '/')).text();
     expect(tag(html, /<meta property="og:title" content="([^"]+)"/)).toBe('TB PH | Find your way to TB care');
-    expect(tag(html, /<meta property="og:description" content="([^"]+)"/)).toBe('Chest X-ray, TB test and free medicines near you, step by step.');
+    expect(tag(html, /<meta property="og:description" content="([^"]+)"/)).toBe('X-ray, TB test and free medicines near you.');
     const fil = await (await get(request, '/fil')).text();
     expect(tag(fil, /<meta property="og:title" content="([^"]+)"/)).toBe('TB PH | Hanapin ang daan papunta sa gamutan sa TB');
-    expect(tag(fil, /<meta property="og:description" content="([^"]+)"/)).toBe('Chest X-ray, TB test at libreng gamot na malapit sa iyo, hakbang-hakbang.');
+    expect(tag(fil, /<meta property="og:description" content="([^"]+)"/)).toBe('X-ray, TB test at libreng gamot na malapit sa iyo.');
   });
 
   test('every route’s <title> and og:title, in English and Filipino (V9)', async ({ request }) => {

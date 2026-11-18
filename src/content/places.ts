@@ -6,12 +6,15 @@ const file = 'Places.dc.html';
 
 export const places = {
   heading: ui('Find TB care near you', 'Hanapin ang gamutan malapit sa iyo', file),
-  intro: pack(
-    'TB testing and treatment are free at public health centers and TB-DOTS centers. This list shows TB-DOTS clinics accredited by PhilHealth (update of 30 September 2026). Your barangay health station or rural health unit can help too. Call ahead to confirm their hours.',
-    'Libre ang pagsusuri at gamutan sa TB sa mga pampublikong health center at TB-DOTS center. Makikita rito ang mga TB-DOTS clinic na accredited ng PhilHealth (update noong 30 Setyembre 2026). Makatutulong din ang inyong barangay health station o rural health unit. Tumawag muna para kumpirmahin ang kanilang oras.',
-    395,
-    396,
-  ),
+  // Design v2's shorter intro (V30), from the prototype; the pack's (:449, :450) is the longer one.
+  intro: {
+    ...ui(
+      'PhilHealth-accredited TB-DOTS clinics, updated 30 September 2026. Call ahead to confirm hours.',
+      'Mga TB-DOTS clinic na accredited ng PhilHealth, update noong 30 Setyembre 2026. Tumawag muna para kumpirmahin ang oras.',
+      file,
+    ),
+    note: "Design v2's shorter copy (V30): Places.dc.html:203 (EN), :204 (FIL).",
+  },
   offline: ui("You're offline. Showing the saved list of centers.", 'Wala kang koneksiyon. Ipinapakita ang naka-save na listahan ng mga center.', file),
   filters: ui('Filters', 'Mga filter', file),
   filtersCount: {
@@ -23,15 +26,15 @@ export const places = {
     note: "The prototype builds it in code: t.filters + ' (' + n + ')' (Places.dc.html:375).",
   },
   done: ui('Done', 'Tapos na', file),
-  search: pack('Search by city, municipality or facility name', 'Maghanap ayon sa lungsod, bayan o pangalan ng pasilidad', 402),
-  region: pack('Region', 'Rehiyon', 403),
-  prov: pack('Province or city', 'Probinsiya o lungsod', 404),
+  search: pack('Search by city, municipality or facility name', 'Maghanap ayon sa lungsod, bayan o pangalan ng pasilidad', 456),
+  region: pack('Region', 'Rehiyon', 457),
+  prov: pack('Province or city', 'Probinsiya o lungsod', 458),
   allRegions: ui('All regions', 'Lahat ng rehiyon', file),
   allProv: ui('All provinces and cities', 'Lahat ng probinsiya at lungsod', file),
   type: ui('Type', 'Uri', file),
   all: ui('All', 'Lahat', file),
-  type_gov: pack('Government', 'Pampubliko', 405),
-  type_priv: pack('Private', 'Pribado', 405),
+  type_gov: pack('Government', 'Pampubliko', 459),
+  type_priv: pack('Private', 'Pribado', 459),
   clear: ui('Clear filters', 'I-clear ang mga filter', file),
   service: ui('Service', 'Serbisyo', file),
   seg_xray: ui('Chest X-ray', 'Chest X-ray', file),
@@ -41,12 +44,12 @@ export const places = {
   list: ui('List', 'Listahan', file),
   map: ui('Map', 'Mapa', file),
   sortDist: ui('Sort by distance', 'Ayusin ayon sa layo', file),
-  count: pack('{n} centers', '{n} na center', 406),
+  count: pack('{n} centers', '{n} na center', 460),
   countOne: ui('1 center', '{n} na center', file),
   empty: pack(
     'No centers match your search. Try a nearby city, or clear the filters.',
     'Walang tumugma sa hinanap mo. Subukan ang kalapit na lungsod, o i-clear ang mga filter.',
-    412,
+    466,
   ),
   more: ui('Show more centers ({n} left)', 'Ipakita pa ang ibang center ({n} pa)', file),
   mapLoading: ui('Loading map…', 'Kinukuha ang mapa…', file),

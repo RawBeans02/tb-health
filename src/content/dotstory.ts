@@ -33,7 +33,7 @@ export const dotStory = {
     en: 'Find TB care near you',
     fil: 'Hanapin ang gamutan malapit sa iyo',
     origin: 'override',
-    src: ['readme:236', `proto:${file}`],
+    src: ['readme:238', `proto:${file}`],
     flags: ['FIL-REVIEW'],
     note: 'Pack :82 and :85 say "Find a TB-DOTS center" / "Hanapin ang TB-DOTS center".',
   },

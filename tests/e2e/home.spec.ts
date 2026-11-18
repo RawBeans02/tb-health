@@ -43,11 +43,11 @@ async function ready(page: Page, path = '/') {
 }
 
 test.describe('planner', () => {
-  test('the lede is the v8 prototype’s, without the em dash (V8), in both languages', async ({ page }) => {
+  test('the lede is Design v2’s shorter one (V30), in both languages', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.planner-lede')).toHaveText('Chest X-ray, TB test and free medicines near you, step by step.');
+    await expect(page.locator('.planner-lede')).toHaveText('X-ray, TB test and free medicines near you.');
     await page.goto('/fil');
-    await expect(page.locator('.planner-lede')).toHaveText('Chest X-ray, TB test at libreng gamot na malapit sa iyo, hakbang-hakbang.');
+    await expect(page.locator('.planner-lede')).toHaveText('X-ray, TB test at libreng gamot na malapit sa iyo.');
   });
 
   test('an empty submit asks for a place and returns focus to the field', async ({ page }) => {
@@ -73,7 +73,7 @@ test.describe('planner', () => {
     expect(new URL(page.url()).search).toBe('?need=all&near=Quezon+City');
     await expect(page.locator('.stop-title')).toHaveText(['1. Get a chest X-ray', '2. Give a sputum sample for a TB test', '3. Start free TB medicines']);
     await expect(page.locator('.route-step').first().locator('.info-line')).toHaveCount(0);
-    await expect(page.locator('.info-line').first()).toContainText("We don't have confirmed X-ray sites near you yet.");
+    await expect(page.locator('.info-line').first()).toContainText('No confirmed X-ray site near you yet.');
     await expect(page.locator('.route-notes')).toContainText('Sample data: places are pinned at approximate city centres');
   });
 

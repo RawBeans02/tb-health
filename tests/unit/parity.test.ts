@@ -7,10 +7,14 @@ import { describe, expect, it } from 'vitest';
 import type { Str } from '../../src/content/types.ts';
 import { LANGS } from '../../src/lib/i18n.ts';
 
-// The v8 design reference (V6, V8, 4 Nov 2026): its content pack is the copy baseline. Its
-// README is v6's unchanged. Its prototype's copy differs from v6's only where v8 dropped the em
-// dashes (V8), changed the page titles (V9) and took the owner's wording: the 1555 note (V4),
-// YAKAP in Learn L5 (V10) and "Aksesibilidad" (V11).
+// The design v3 drop (V24, V30, 18 Nov 2026), overlaid on the v8 reference: its content pack is
+// the copy baseline, at v8's path, with the v9 figure strings and the v2 copy trim; its README is
+// v6's with a note added after line 1. Prototype refs read the drop's files at the top of
+// design/v8/ (design v3's, with Design v2's shorter copy), not the v8 copies the drop left in
+// design_handoff_tb_ph/prototype/; a ref into that folder (the planner's stop texts, held at
+// step 15's wording, V30) names it. Before the drop: v8's copy differed from v6's only where v8
+// dropped the em dashes (V8), changed the page titles (V9) and took the owner's wording: the
+// 1555 note (V4), YAKAP in Learn L5 (V10) and "Aksesibilidad" (V11).
 const design = 'design/v8/design_handoff_tb_ph';
 const packLines = readFileSync(`${design}/reference/content-and-data-pack.md`, 'utf8').split('\n');
 const readmeLines = readFileSync(`${design}/README.md`, 'utf8').split('\n');
@@ -22,7 +26,7 @@ const overridesDoc = readFileSync('docs/copy-overrides.md', 'utf8');
 
 // Prototype strings sit in JS literals or markup; undo the escaping before comparing.
 const prototype = (file: string) =>
-  readFileSync(`${design}/prototype/${file}`, 'utf8')
+  readFileSync(`design/v8/${file}`, 'utf8')
     .replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
     .replace(/\\'/g, "'")
     .replace(/\\"/g, '"')
@@ -129,6 +133,21 @@ describe('the Filipino the owner flagged for review (V10, V11)', () => {
       expect(decision(v), `${v} flags it`).toContain('FIL-REVIEW');
       expect(decision(v)).toContain(`"${str!.fil}"`);
       expect(str!.flags).toContain('FIL-REVIEW');
+    });
+  }
+});
+
+describe("the planner's stop texts wait on the owner's answer (V30)", () => {
+  // Design v2 shortens them, but they're health copy under the clinical review: they keep step
+  // 15's wording, cited to the v8 copy the drop left in place, until the owner answers.
+  const v8Core = 'design_handoff_tb_ph/prototype/tbph-core.js';
+  for (const key of ['stopText_xray', 'stopText_test', 'stopText_meds']) {
+    it(`care.${key} keeps step 15's wording, from the v8 tbph-core.js, with [REVIEW]`, () => {
+      const str = entries.find((entry) => entry.id === `care.${key}`)?.str;
+      expect(str, `care.${key} not found`).toBeDefined();
+      expect(str!.src).toEqual([`proto:${v8Core}`, `proto:${v8Core}`]);
+      expect(str!.flags).toContain('REVIEW');
+      for (const lang of LANGS) expect(prototype('tbph-core.js'), `the drop's tbph-core.js still has the ${lang} text`).not.toContain(str![lang]);
     });
   }
 });

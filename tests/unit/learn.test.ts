@@ -13,9 +13,12 @@ describe('Learn', () => {
     for (const s of SECTIONS) expect(learn).toHaveProperty(`${s.id}_h`);
   });
 
-  it('names only claims in claims.json (17 of them) and sources it can link', () => {
+  it('names only claims in claims.json (15 of them: L4 and L9 show theirs in figures, V30) and sources it can link', () => {
     const named = Object.values(NUMBERS).flat();
-    expect(named).toHaveLength(17);
+    expect(named).toHaveLength(15);
+    expect(named).not.toContain('drivers-attributable');
+    expect(named).not.toContain('cost-catastrophic');
+    expect(NUMBERS).not.toHaveProperty('l9');
     for (const id of named) expect(ids.has(id), id).toBe(true);
     for (const list of Object.values(SECTION_SOURCES)) for (const sid of list) expect(SOURCES, sid).toHaveProperty(sid);
   });

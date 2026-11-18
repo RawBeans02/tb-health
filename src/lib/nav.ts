@@ -19,7 +19,7 @@ export interface Features {
 export const CHECK_NAMES = /symptom check|TB check summary|buod ng iyong TB check|check (?:my |your )?symptoms|suriin ang (?:iyong |aking )?sintomas/i;
 
 // Strings that name the check and travel whole to the browser, in island props or the in-place
-// language JSON: the nav label, Home's "Not sure yet?" link and the route's check summary.
+// language JSON: the nav label, Home's "Not sure?" link and the route's check summary.
 const CHECK_STRINGS = ['nav_check', 'optNotSure', 'bring3'] as const;
 type CheckString = (typeof CHECK_STRINGS)[number];
 

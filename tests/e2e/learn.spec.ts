@@ -34,7 +34,7 @@ test.describe('Learn', () => {
     ] as const) {
       await page.goto(path);
       const hrefs = await page.locator('.claim-more').evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
-      expect(hrefs).toHaveLength(17);
+      expect(hrefs).toHaveLength(15); // L4's and L9's numbers are in their figures (V30)
       for (const h of hrefs) expect(h.startsWith(prefix), h).toBe(true);
     }
   });

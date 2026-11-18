@@ -27,7 +27,7 @@ export const meta = {
     en: 'Find a chest X-ray, a TB test and free TB medicines near you in the Philippines, step by step. Testing and treatment are free at public health centers.',
     fil: 'Libre ang pagsusuri at gamutan sa TB sa mga pampublikong health center at TB-DOTS center.',
     origin: 'ui',
-    src: ['proto:Home.dc.html', 'pack:396'],
+    src: ['proto:Home.dc.html', 'pack:450'],
     flags: ['FIL-REVIEW'],
     note: 'FIL: a verbatim pack sentence (Places intro), not a translation of the English description.',
   },
@@ -44,7 +44,7 @@ export const meta = {
     en: 'Search PhilHealth-accredited TB-DOTS clinics by city, service, region and type. Testing and TB medicines are free at public health centers.',
     fil: 'Makikita rito ang mga TB-DOTS clinic na accredited ng PhilHealth (update noong 30 Setyembre 2026).',
     origin: 'ui',
-    src: ['proto:Places.dc.html', 'pack:396'],
+    src: ['proto:Places.dc.html', 'pack:450'],
     flags: ['FIL-REVIEW'],
     note: 'FIL: a verbatim pack sentence (Places intro), not a translation of the English description.',
   },
@@ -63,7 +63,7 @@ export const meta = {
     origin: 'ui',
     src: ['proto:Check.dc.html', 'derived'],
     flags: ['FIL-REVIEW'],
-    note: 'FIL: three verbatim pack sentences, from pack :198 and :199, matching the English sentence by sentence.',
+    note: "FIL: three pack sentences, matching the English sentence by sentence: two from the v8 pack's Check intro body (v8 pack :198), which the drop's v2 trim shortened (pack :252 now), and one from its privacy line (pack :253). Kept as it shipped in step 15 (V30's brief); listed in docs/copy-overrides.md.",
   },
 
   notFoundTitle: {

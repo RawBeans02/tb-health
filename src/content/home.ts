@@ -5,19 +5,15 @@ const file = 'Home.dc.html';
 
 export const home = {
   h1: ui('Find your way to TB care.', 'Hanapin ang daan papunta sa gamutan sa TB.', file),
-  // V6, V8: the v8 prototype's lede, without the em dash (also Home's share preview text).
-  lede: ui('Chest X-ray, TB test and free medicines near you, step by step.', 'Chest X-ray, TB test at libreng gamot na malapit sa iyo, hakbang-hakbang.', file),
+  // Design v2's shorter lede (V30); also Home's share preview text (og:description).
+  lede: { ...ui('X-ray, TB test and free medicines near you.', 'X-ray, TB test at libreng gamot na malapit sa iyo.', file), note: "Design v2's shorter copy (V30): Home.dc.html:59 (EN), :63 (FIL); its og:description, :28, is the same English." },
   fromLabel: ui('Where are you?', 'Nasaan ka?', file),
   fromPh: ui('Barangay, city or landmark', 'Barangay, lungsod o palatandaan', file),
   useLoc: ui('Use my location', 'Gamitin ang aking lokasyon', file),
-  locNote: ui(
-    'We use your location only to sort places by distance. It stays on your device.',
-    'Ginagamit lang namin ang lokasyon mo para ayusin ang mga lugar ayon sa layo. Nananatili ito sa iyong device.',
-    file,
-  ),
+  locNote: { ...ui('Your location stays on your device.', 'Nananatili sa iyong device ang lokasyon mo.', file), note: "Design v2's shorter copy (V30): Home.dc.html:238 (EN), :251 (FIL)." },
   need: ui('I need', 'Kailangan ko ng', file),
-  optAll: ui('The whole route (X-ray, test, medicines)', 'Buong daan (X-ray, test, gamot)', file),
-  optNotSure: ui('Not sure yet? Check my symptoms', 'Hindi pa sigurado? Suriin ang aking sintomas', file),
+  optAll: { ...ui('The whole route', 'Buong daan', file), note: "Design v2's shorter copy (V30): Home.dc.html:239 (EN), :252 (FIL)." },
+  optNotSure: { ...ui('Not sure? Check symptoms', 'Hindi sigurado? Suriin ang sintomas', file), note: "Design v2's shorter copy (V30): Home.dc.html:239 (EN), :252 (FIL)." },
   go: ui('Show me where to go', 'Ipakita kung saan pupunta', file),
   noLoc: ui('Type your barangay or city, or use your location.', 'I-type ang inyong barangay o lungsod, o gamitin ang iyong lokasyon.', file),
   denied: ui('No problem. Type your barangay or city instead.', 'Walang problema. I-type na lang ang inyong barangay o lungsod.', file),
@@ -35,7 +31,7 @@ export const home = {
   bring3: ui('Your TB check summary', 'Ang buod ng iyong TB check', file),
   bring4: ui('Any old chest X-ray results', 'Mga lumang resulta ng chest X-ray', file),
   bring5: ui('A face mask', 'Face mask', file),
-  noMatch: pack('No centers match your search.', 'Walang tumugma sa hinanap mo.', 412),
+  noMatch: pack('No centers match your search.', 'Walang tumugma sa hinanap mo.', 466),
   loading: ui('Loading the list of centers…', 'Kinukuha ang listahan ng mga center…', file),
   sources: ui('Sources:', 'Pinagmulan:', file),
   failed: ui('The list could not be loaded. Check your connection and try again.', 'Hindi makuha ang listahan. Tingnan ang inyong koneksiyon at subukang muli.', file),

@@ -8,9 +8,9 @@ export type Block = { kind: 'p'; key: Key } | { kind: 'ol' | 'ul'; keys: Key[] }
 
 export const SECTIONS: readonly { id: string; blocks: Block[] }[] = [
   { id: 'l1', blocks: [{ kind: 'p', key: 'l1_p1' }, { kind: 'p', key: 'l1_p2' }] },
-  { id: 'l2', blocks: [{ kind: 'p', key: 'l2_p1' }, { kind: 'p', key: 'l2_p2' }] },
+  { id: 'l2', blocks: [{ kind: 'p', key: 'l2_p1' }] },
   { id: 'l3', blocks: [{ kind: 'p', key: 'l3_p1' }, { kind: 'p', key: 'l3_p2' }, { kind: 'p', key: 'l3_p3' }] },
-  { id: 'l4', blocks: [{ kind: 'p', key: 'l4_p1' }, { kind: 'p', key: 'l4_p2' }] },
+  { id: 'l4', blocks: [{ kind: 'p', key: 'l4_p1' }] },
   { id: 'l5', blocks: [{ kind: 'p', key: 'l5_p1' }, { kind: 'ol', keys: ['l5_ol1', 'l5_ol2', 'l5_ol3'] }, { kind: 'p', key: 'l5_p2' }, { kind: 'actions' }] },
   { id: 'l6', blocks: [{ kind: 'p', key: 'l6_p1' }, { kind: 'p', key: 'l6_p2' }, { kind: 'p', key: 'l6_p3' }, { kind: 'p', key: 'l6_p4' }, { kind: 'p', key: 'l6_p5' }, { kind: 'p', key: 'l6_p6' }] },
   { id: 'l7', blocks: [{ kind: 'p', key: 'l7_p1' }] },
@@ -19,16 +19,19 @@ export const SECTIONS: readonly { id: string; blocks: Block[] }[] = [
   { id: 'l10', blocks: [{ kind: 'myths' }] },
 ];
 
-/** Claims from data/claims.json under each section's "By the numbers" (README:231). */
+/**
+ * Claims from data/claims.json under each section's "By the numbers" (README:231), as the drop's
+ * Learn.dc.html NUMS lists them: L4's and L9's numbers are in their figures now (v2 copy trim,
+ * V30), so L4 drops drivers-attributable and L9 has none.
+ */
 export const NUMBERS: Record<string, string[]> = {
   l1: ['burden-cases', 'burden-deaths'],
   l3: ['gap-missed'],
-  l4: ['drivers-attributable', 'who-men', 'who-children'],
+  l4: ['who-men', 'who-children'],
   l5: ['test-sites', 'test-couriers', 'test-xray-yakap'],
   l6: ['tx-success', 'tx-ltfu', 'tx-free'],
   l7: ['tx-dr', 'tx-dr-success'],
   l8: ['prev-tpt', 'prev-bcg'],
-  l9: ['cost-catastrophic'],
 };
 
 /** Each section's sources (pack §10 ids), in the prototype's order. */

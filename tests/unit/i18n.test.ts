@@ -82,10 +82,15 @@ describe('navKeys (one route list, Q9)', () => {
 
 describe('the strings a build without Check ships (Q9, review 8 Nov 2026)', () => {
   it("CHECK_NAMES finds each of the check's names in the copy, in both languages", () => {
-    for (const s of [chrome.nav_check, home.optNotSure, home.bring3, dotStory.b7_check, learn.l5_action1, install.off2, install.lead, about.privacy1, about.disclaimerText, about.appText, meta.checkTitle, meta.installDescription]) {
+    for (const s of [chrome.nav_check, home.optNotSure, home.bring3, dotStory.b7_check, learn.l5_action1, install.off2, about.privacy1, about.disclaimerText, about.appText, meta.checkTitle, meta.installDescription]) {
       expect(s.en).toMatch(CHECK_NAMES);
       expect(s.fil).toMatch(CHECK_NAMES);
     }
+  });
+
+  it("CHECK_NAMES finds no check in Design v2's Install lead (V30), which names none", () => {
+    expect(install.lead.en).not.toMatch(CHECK_NAMES);
+    expect(install.lead.fil).not.toMatch(CHECK_NAMES);
   });
 
   it('CHECK_NAMES finds none of the …NoCheck twins, which a build without Check ships instead', () => {

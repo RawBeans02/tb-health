@@ -57,7 +57,7 @@ test.describe('list', () => {
   test('the X-ray filter says when no X-ray site is confirmed and lists the centers instead', async ({ page }) => {
     await ready(page, '/places?svc=xray');
     await expect(page.getByRole('group', { name: 'Service' }).getByRole('button', { name: 'Chest X-ray' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.info-line').filter({ hasText: "We don't have confirmed X-ray sites" })).toBeVisible();
+    await expect(page.locator('.info-line').filter({ hasText: 'No confirmed X-ray site near you yet.' })).toBeVisible();
     await expect(count(page)).toHaveText('93 centers');
     expect((await rows(page).first().locator('.chip').allInnerTexts()).map((text) => text.trim())).toEqual(['Call to confirm']);
   });

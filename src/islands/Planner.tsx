@@ -27,7 +27,7 @@ interface Props {
   lang: Lang;
   strings: Record<Lang, PlannerStrings>;
   sources: readonly { name: string; url: string }[];
-  /** False when the site launches without Check (Q9): the "Not sure yet?" link goes. */
+  /** False when the site launches without Check (Q9): the "Not sure?" link goes. */
   withCheck: boolean;
 }
 

@@ -6,11 +6,10 @@ const file = 'Install.dc.html';
 
 export const install = {
   h1: ui('Use TB PH like an app.', 'Gamitin ang TB PH na parang app.', file),
-  lead: ui(
-    'Add it to your home screen. It opens full screen, and once it has been opened, the planner, the symptom check and Learn still work without a signal.',
-    'Idagdag ito sa home screen mo. Bumubukas ito nang full screen, at kapag nabuksan na minsan, gumagana pa rin ang planner, ang symptom check at ang Alamin kahit walang signal.',
-    file,
-  ),
+  lead: {
+    ...ui('Add it to your home screen. It opens full screen and still works without a signal.', 'Idagdag ito sa home screen mo. Bumubukas ito nang full screen at gumagana pa rin kahit walang signal.', file),
+    note: "Design v2's shorter copy (V30): Install.dc.html:119 (EN), :134 (FIL).",
+  },
   // Q9: a build without Check (TBPH_CHECK=false) ships this instead of `lead`, which names the check.
   leadNoCheck: {
     en: 'Add it to your home screen. It opens full screen, and once it has been opened, the planner and Learn still work without a signal.',
