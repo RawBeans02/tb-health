@@ -16,6 +16,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
+import { scrollSettled } from './helpers.ts';
 import { places as text } from '../../src/content/places.ts';
 import { buildDataset, type FacilitiesFile } from '../../src/lib/core/data.ts';
 import { km, matchPlace } from '../../src/lib/core/geo.ts';
@@ -85,6 +86,7 @@ async function check(page: Page, shot: string) {
   expect.soft(split, `${shot}: phone numbers broken across lines`).toEqual([]);
   // From the top, so the fixed header and tab bar are drawn there, not over the middle.
   await page.evaluate(() => scrollTo(0, 0));
+  await scrollSettled(page); // smooth since step 16 (V30)
   await page.screenshot({ path: join(DIR, shot), fullPage: true, scale: 'css', animations: 'disabled' });
 }
 

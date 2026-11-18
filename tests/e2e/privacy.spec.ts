@@ -3,6 +3,7 @@
 // leaves no coordinates in storage or the address. Tiles are served locally.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
+import { scrollSettled } from './helpers.ts';
 
 const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 
@@ -24,6 +25,7 @@ test('each page contacts only our origin', async ({ page, baseURL }) => {
   for (const path of ['/', '/places', '/place/bangued-rural-health-unit-abra', '/check', '/learn', '/data', '/about', '/install', '/fil', '/fil/data']) {
     await page.goto(path, { waitUntil: 'networkidle' });
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); // islands below the fold
+    await scrollSettled(page); // smooth since step 16 (V30): every island on the way has been seen
     await page.waitForLoadState('networkidle');
   }
   expect([...seen]).toEqual([new URL(baseURL!).host]);

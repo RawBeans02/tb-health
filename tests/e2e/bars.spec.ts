@@ -4,6 +4,7 @@
 // visible when zoomed.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
+import { scrollSettled } from './helpers.ts';
 
 /** The band between the header's bottom and the tab bar's top (or the window's bottom). */
 function band(page: Page) {
@@ -15,6 +16,8 @@ function band(page: Page) {
 }
 
 async function belowHeader(page: Page, selector: string) {
+  // In-page jumps scroll smoothly since step 16 (V30): read the target where the scroll ends.
+  await scrollSettled(page);
   const { top } = await band(page);
   await expect.poll(async () => (await page.locator(selector).boundingBox())!.y).toBeGreaterThanOrEqual(top - 1);
   const y = (await page.locator(selector).boundingBox())!.y;
@@ -39,6 +42,7 @@ test.describe('tab bar clearance (B14)', () => {
         expect(Math.abs(bar.y - (next.y + next.height) - 14)).toBeLessThanOrEqual(1);
 
         await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+        await scrollSettled(page); // smooth since step 16 (V30)
         const last = (await page.locator('.site-footer-credit').boundingBox())!;
         expect(last.y + last.height).toBeLessThanOrEqual((await page.locator('.tab-bar').boundingBox())!.y);
       });
@@ -127,7 +131,9 @@ test.describe('focus stays visible when zoomed (B10, WCAG 2.4.11)', () => {
       };
       for (let i = 0; i < 60; i++) {
         await page.keyboard.press('Shift+Tab');
-        // WebKit sometimes scrolls a far-off field into view a moment after it takes focus.
+        // Focus scrolls smoothly since step 16 (V30), and WebKit sometimes scrolls a far-off
+        // field into view a moment after it takes focus.
+        await scrollSettled(page);
         let seen = await check();
         for (let wait = 0; seen && wait < 10; wait++) {
           await page.waitForTimeout(100);

@@ -1,6 +1,7 @@
 // Step 8: Learn (PLAN §5). Step 16: its seven figures (v9).
 import { learn } from '../../src/content/learn.ts';
 import { expect, test } from './fixtures.ts';
+import { scrollSettled } from './helpers.ts';
 
 test.describe('Learn', () => {
   test('one H1, ten sections, the pack copy with its italics, steps and bullets', async ({ page }) => {
@@ -83,6 +84,8 @@ test.describe('Learn', () => {
       const top = document.getElementById('l6')!.getBoundingClientRect().top + scrollY;
       scrollTo(0, top - 120);
     });
+    // Smooth since step 16 (V30): switch once the page has got there.
+    await scrollSettled(page);
     await page.locator('.site-footer [data-lang-link="fil"]').evaluate((a) => (a as HTMLElement).click());
     await page.waitForURL((url) => url.pathname === '/fil/learn');
     await expect(page.locator('#l6 h2')).toHaveText('Gamutan');

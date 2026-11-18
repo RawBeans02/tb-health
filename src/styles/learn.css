@@ -366,10 +366,13 @@
   max-width: 44rem;
   margin: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   padding: 18px;
   border-radius: var(--radius-group);
   background: var(--surface);
+  /* At large text sizes a long word wraps rather than push the page sideways. */
+  overflow-wrap: break-word;
 }
 
 .fig-caption {
@@ -383,6 +386,7 @@
 .fig-bars li,
 .fig-grid-item {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -546,6 +550,7 @@
 /* L3: two weeks of days, day 1 and day 14 marked. */
 .fig-draw {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
@@ -720,10 +725,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* L9: two grids of 100 households. */
+/* L9: two grids of 100 households, side by side where two 150px columns fit (Learn.dc.html).
+   The column's least width grows with the text size (9.375rem is 150px at the default 16px), so
+   at a large text size the grids stack and their lines keep whole words. */
 .fig-grids {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(150px, 9.375rem), 1fr));
   gap: 20px;
 }
 
