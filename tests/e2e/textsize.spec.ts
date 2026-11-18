@@ -51,6 +51,37 @@ test.describe('larger default text', () => {
     }
   }
 
+  // Step 16: Learn's figures fit on the narrowest phone at the largest text size measured here,
+  // L9's two grids stacked. The figures themselves, not the page: what else the page does at 320px
+  // and 32px isn't this test's (the matrix above checks 32px at 390px).
+  for (const path of ['/learn', '/fil/learn']) {
+    test(`${path}: every figure fits at 320px with a 32px default text size, L9's grids stacked`, async ({ page }) => {
+      await defaultFontSize(page, 32);
+      await page.setViewportSize({ width: 320, height: 844 });
+      await page.goto(path, { waitUntil: 'networkidle' });
+      const figures = page.locator('figure.fig');
+      await expect(figures).toHaveCount(7);
+      const outside = await figures.evaluateAll((all) =>
+        all.flatMap((fig) => {
+          const box = fig.getBoundingClientRect();
+          const name = fig.getAttribute('aria-labelledby');
+          const wide = fig.scrollWidth > fig.clientWidth ? [`${name} scrolls sideways by ${fig.scrollWidth - fig.clientWidth}px`] : [];
+          const past = [...fig.querySelectorAll('*')]
+            .filter((el) => {
+              const r = el.getBoundingClientRect();
+              return r.width > 0 && (r.right > box.right + 0.5 || r.left < box.left - 0.5);
+            })
+            .map((el) => `${name}: ${el.localName}.${el.getAttribute('class') ?? ''} ${Math.round(el.getBoundingClientRect().right - box.right)}px past`);
+          return [...wide, ...past];
+        }),
+      );
+      expect(outside).toEqual([]);
+      // Stacked: the second grid sits below the first.
+      const [first, second] = await page.locator('#l9 .fig-grid').evaluateAll((grids) => grids.map((g) => g.getBoundingClientRect().top));
+      expect(second).toBeGreaterThan(first);
+    });
+  }
+
   test("Check's question and Next bar at a 32px default", async ({ page }) => {
     await defaultFontSize(page, 32);
     await page.setViewportSize({ width: 390, height: 844 });

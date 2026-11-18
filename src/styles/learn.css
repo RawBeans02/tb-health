@@ -589,6 +589,12 @@
   line-height: 1.4;
 }
 
+/* At a large text size on a narrow phone the two ends share less than their longest words: they
+   may shrink below them, and a word too long for its line wraps (.fig's overflow-wrap). */
+.fig-ends > span {
+  min-width: 0;
+}
+
 .fig-end {
   font-weight: 700;
   color: var(--tb-red);
@@ -727,10 +733,11 @@
 
 /* L9: two grids of 100 households, side by side where two 150px columns fit (Learn.dc.html).
    The column's least width grows with the text size (9.375rem is 150px at the default 16px), so
-   at a large text size the grids stack and their lines keep whole words. */
+   at a large text size the grids stack and their lines keep whole words; it never passes the
+   figure's own width (min(100%, …)), so a narrow phone at a large text size stacks them too. */
 .fig-grids {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(max(150px, 9.375rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(150px, 9.375rem)), 1fr));
   gap: 20px;
 }
 
