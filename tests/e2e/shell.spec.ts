@@ -351,6 +351,27 @@ test.describe('phone feel (step 15.3)', () => {
     expect(fades, 'the @view-transition rule reaches the browser').toBe(true);
   });
 
+  // Step 16 (V30): the cross-fade itself, not only its rule. A page records whether it was revealed
+  // with a view transition (pagereveal's viewTransition) through a script added before the page's
+  // own. Chromium only: it has cross-document view transitions and pagereveal.
+  test('a link to another page cross-fades with motion, and not with reduced motion (V30)', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'cross-document view transitions and pagereveal: checked in Chromium');
+    await page.addInitScript(() => {
+      addEventListener('pagereveal', (event) => {
+        const transition = (event as Event & { viewTransition?: unknown }).viewTransition;
+        (window as unknown as { revealed: string }).revealed = transition ? 'cross-fade' : 'none';
+      });
+    });
+    for (const motion of ['no-preference', 'reduce'] as const) {
+      await page.emulateMedia({ reducedMotion: motion });
+      await page.goto('/learn');
+      await expect.poll(() => page.evaluate(() => (window as unknown as { revealed?: string }).revealed), 'the first page, opened directly').toBe('none');
+      await page.locator('.tab-bar a[href="/data"]').click();
+      await page.waitForURL('**/data');
+      await expect.poll(() => page.evaluate(() => (window as unknown as { revealed?: string }).revealed), motion).toBe(motion === 'reduce' ? 'none' : 'cross-fade');
+    }
+  });
+
   test('every text field and menu is 16px or larger, so iOS never zooms into one', async ({ page }) => {
     for (const [path, width] of [
       ['/', 390],
