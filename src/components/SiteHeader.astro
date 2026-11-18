@@ -7,7 +7,7 @@ import { chrome } from '../content/chrome.ts';
 import { pick } from '../content/types.ts';
 import type { Lang } from '../lib/i18n.ts';
 import { href } from '../lib/i18n.ts';
-import { navHref, navKeys, TAB_ICONS as ICONS, type Features, type NavKey } from '../lib/nav.ts';
+import { navHref, navKeys, TAB_ICONS as ICONS, type Features, type LiveNavKey, type NavKey } from '../lib/nav.ts';
 import LangToggle from './LangToggle.astro';
 import tabbarPrepaint from '../scripts/tabbar-prepaint.js?raw';
 
@@ -21,14 +21,15 @@ interface Props {
 const { lang, current, togglePath, features } = Astro.props;
 const t = pick(chrome, lang);
 
-const item = (key: NavKey) => ({
+const item = (key: LiveNavKey) => ({
   key,
   href: navHref(key, lang),
   label: t[`nav_${key}`],
   current: key === current ? ('page' as const) : undefined,
 });
 const items = navKeys('header', features).map(item);
-const tabs = navKeys('tabs', features).map(item);
+// The tab bar's short labels (design v3); the header keeps the full ones.
+const tabs = navKeys('tabs', features).map((key) => ({ ...item(key), tab: t[`tab_${key}`] }));
 ---
 <header class="site-header" data-chrome>
   <span class="site-header-glass glass-bar" aria-hidden="true"></span>
@@ -59,7 +60,7 @@ const tabs = navKeys('tabs', features).map(item);
               <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d={ICONS[it.key]} />
               </svg>
-              <span data-t={`nav_${it.key}`}>{it.label}</span>
+              <span data-t={`tab_${it.key}`}>{it.tab}</span>
             </a>
           </li>
         ))

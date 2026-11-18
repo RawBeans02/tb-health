@@ -13,7 +13,7 @@ import { places } from '../../src/content/places.ts';
 import { pick } from '../../src/content/types.ts';
 import { formatDate, LAST_UPDATED } from '../../src/lib/dates.ts';
 import { href, LANGS, langOf, pagePath, toLang } from '../../src/lib/i18n.ts';
-import { CHECK_NAMES, forBuild, navHref, navKeys } from '../../src/lib/nav.ts';
+import { CHECK_NAMES, forBuild, navHref, navKeys, navOrder } from '../../src/lib/nav.ts';
 
 describe('toLang', () => {
   it('maps every page to its twin and back', () => {
@@ -80,6 +80,34 @@ describe('navKeys (one route list, Q9)', () => {
   });
 });
 
+describe('the tab bar: five tabs in one ordered list (V27, V28; design v3, step 17)', () => {
+  it('orders them Find care, Check, Learn, Data, My care', () => {
+    expect(navOrder('tabs')).toEqual(['home', 'check', 'learn', 'data', 'care']);
+  });
+
+  it('shows a tab only when its page is live, and a hidden one leaves no gap: Check with the Q9 switch, My care in no build yet (V28)', () => {
+    expect(navKeys('tabs', { check: true })).toEqual(['home', 'check', 'learn', 'data']);
+    expect(navKeys('tabs', { check: false })).toEqual(['home', 'learn', 'data']);
+    for (const check of [true, false]) {
+      const live = navKeys('tabs', { check });
+      expect(live).toEqual(navOrder('tabs').filter((key) => (live as string[]).includes(key)));
+      expect(Object.keys(live)).toEqual(live.map((_, i) => String(i)));
+      expect(live).not.toContain('care');
+    }
+    // My care is in no other list either, so it links nowhere.
+    for (const place of ['header', 'footer', 'shortcuts'] as const) expect(navOrder(place)).not.toContain('care');
+  });
+
+  it("every tab that can show has a short label in both languages, from HANDOFF.md; My care's isn't in the dictionary, so it ships nowhere", () => {
+    expect(Object.keys(chrome).filter((key) => key.startsWith('tab_'))).toEqual(['tab_home', 'tab_check', 'tab_learn', 'tab_data']);
+    expect(LANGS.map((lang) => navKeys('tabs', { check: true }).map((key) => chrome[`tab_${key}`][lang]))).toEqual([
+      ['Find care', 'Check', 'Learn', 'Data'],
+      ['Hanapin', 'Suriin', 'Alamin', 'Datos'],
+    ]);
+    for (const lang of LANGS) expect(JSON.stringify(pick(chrome, lang))).not.toMatch(/My care|Aking gamutan/);
+  });
+});
+
 describe('the strings a build without Check ships (Q9, review 8 Nov 2026)', () => {
   it("CHECK_NAMES finds each of the check's names in the copy, in both languages", () => {
     for (const s of [chrome.nav_check, home.optNotSure, home.bring3, dotStory.b7_check, learn.l5_action1, install.off2, about.privacy1, about.disclaimerText, about.appText, meta.checkTitle, meta.installDescription]) {
@@ -115,7 +143,7 @@ describe('the strings a build without Check ships (Q9, review 8 Nov 2026)', () =
     for (const lang of LANGS) {
       const all = { ...pick(home, lang), ...pick(care, lang), ...pick(places, lang), ...pick(chrome, lang) };
       const shipped = forBuild(all, { check: false });
-      expect(Object.keys(all).filter((key) => !(key in shipped))).toEqual(['optNotSure', 'bring3', 'nav_check']);
+      expect(Object.keys(all).filter((key) => !(key in shipped))).toEqual(['optNotSure', 'bring3', 'nav_check', 'tab_check']);
       expect(JSON.stringify(shipped), lang).not.toMatch(CHECK_NAMES);
     }
   });

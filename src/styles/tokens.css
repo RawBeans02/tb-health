@@ -91,7 +91,7 @@
   --text-14: max(14px, 0.875rem); /* tab bar labels */
 
   /* Radius */
-  --radius-sheet: 30px;  /* planner sheet, phone tab bar */
+  --radius-sheet: 30px;  /* planner sheet (the phone tab bar is 32px since design v3, chrome.css) */
   --radius-tab: 26px;    /* active tab pill */
   --radius-group: 18px;  /* grouped lists */
   --radius-input: 16px;  /* search input, select */

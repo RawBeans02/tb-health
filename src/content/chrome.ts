@@ -25,6 +25,15 @@ export const chrome = {
   nav_a11y: pack('Accessibility', 'Aksesibilidad', 23, 23, ['FIL-REVIEW']),
   nav_install: ui('Install the app', 'I-install ang app', 'SiteFooter.dc.html'),
 
+  // The phone tab bar's short labels (design v3, step 17): one line each, so five fit a 320px
+  // phone at 14px. The header and footer keep the full labels above. My care's ("My care" /
+  // "Aking gamutan") isn't here: its tab isn't live (V28), and this dictionary ships in the
+  // in-place language JSON.
+  tab_home: { ...ui('Find care', 'Hanapin', 'HANDOFF.md'), note: 'HANDOFF.md:233 ("18 Nov 2026"), as SiteHeader.dc.html:70 (TABS).' },
+  tab_check: { ...ui('Check', 'Suriin', 'HANDOFF.md'), note: 'HANDOFF.md:233 ("18 Nov 2026"), as SiteHeader.dc.html:70 (TABS).' },
+  tab_learn: { ...ui('Learn', 'Alamin', 'HANDOFF.md'), note: 'HANDOFF.md:233 ("18 Nov 2026"), as SiteHeader.dc.html:70 (TABS).' },
+  tab_data: { ...ui('Data', 'Datos', 'HANDOFF.md'), note: 'HANDOFF.md:233 ("18 Nov 2026"), as SiteHeader.dc.html:70 (TABS).' },
+
   safety: pack(
     "This site gives general information. It is not a diagnosis. If you've had a cough for 2 weeks or more, get tested. It's free at public health centers.",
     'Pangkalahatang impormasyon lamang ang nasa site na ito; hindi ito diyagnosis. Kung dalawang linggo ka nang inuubo o higit pa, magpasuri. Libre ito sa mga pampublikong health center.',

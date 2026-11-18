@@ -11,6 +11,7 @@ import { meta } from '../../src/content/meta.ts';
 import { notFound } from '../../src/content/notfound.ts';
 import { CHECK_NAMES } from '../../src/lib/nav.ts';
 import { expect, test } from './fixtures.ts';
+import { BAR_WIDTHS, barProblems } from './helpers.ts';
 
 // A real place from the list this build ships.
 const PLACE = (JSON.parse(readFileSync('dist/data/facilities.json', 'utf8')) as { facilities: { id: string }[] }).facilities[0].id;
@@ -108,4 +109,20 @@ test('the manifest, sitemap and service worker leave Check out', async ({ reques
   expect(sw).not.toMatch(/\/_astro\/_?check(flow)?_?\./i);
   expect(sw).toMatch(/["'`]\/learn["'`]/);
   expect(sw).toMatch(/\/_astro\/Planner\.[\w-]+\.js/);
+});
+
+test("the tab bar's three tabs from 320 to 1440px: no label breaks mid-word, no tab is under 44px wide and nothing scrolls sideways (design v3)", async ({ page }) => {
+  const found: string[] = [];
+  for (const [path, labels] of [
+    ['/', ['Find care', 'Learn', 'Data']],
+    ['/fil', ['Hanapin', 'Alamin', 'Datos']],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.locator('.tab-bar a')).toHaveText([...labels]);
+    for (const width of BAR_WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      found.push(...(await barProblems(page)).map((problem) => `${path} at ${width}px: ${problem}`));
+    }
+  }
+  expect(found).toEqual([]);
 });

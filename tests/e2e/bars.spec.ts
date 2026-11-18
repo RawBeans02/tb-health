@@ -53,13 +53,26 @@ test.describe('tab bar clearance (B14)', () => {
 });
 
 test.describe('the tab bar is measured before first paint (B68)', () => {
-  // Filipino labels wrap at tablet widths (an 81px bar): with only the 70px fallback until
-  // tabbar.ts ran, the footer moved 11px after the first paint.
+  // A bar taller than its 70px fallback must be measured in the first frame, or the footer moves
+  // after it: before design v3, Filipino's long labels wrapped at tablet widths (an 81px bar), and
+  // with only the fallback until tabbar.ts ran, the footer moved 11px after the first paint. Design
+  // v3's short labels keep every live bar on one line (step 17). My care's fifth tab, "Aking
+  // gamutan", takes two lines in Filipino under 352px (HANDOFF.md, 18 Nov 2026), so the test adds it
+  // to the page's HTML, before the pre-paint script that measures the bar, as a build with My care
+  // would ship it (V28: none does yet).
   type Frame = { tab: string; bar: number; footer: number };
   const recorded = () => (window as unknown as { frames_: Frame[] }).frames_;
-  for (const [width, height] of [[768, 1024], [1024, 768]]) {
-    test(`/fil/offline at ${width}x${height}: --tabbar-h is the bar's height in the first frame, and the footer stays put`, async ({ page }) => {
+  const CARE = '<li><a href="#my-care"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0"></path></svg><span>Aking gamutan</span></a></li>';
+  for (const [width, height] of [[320, 640], [351, 740]]) {
+    test(`/fil/offline at ${width}x${height}, with five tabs: --tabbar-h is the bar's height in the first frame, and the footer stays put`, async ({ page }) => {
       await page.setViewportSize({ width, height });
+      await page.route('**/fil/offline', async (route) => {
+        const response = await route.fetch();
+        const html = await response.text();
+        const five = html.replace(/(<nav class="tab-bar[^>]*><ul>[\s\S]*?)(<\/ul><\/nav>)/, (_, list: string, end: string) => `${list}${CARE}${end}`);
+        expect(five).not.toBe(html);
+        await route.fulfill({ response, body: five });
+      });
       await page.addInitScript(() => {
         const frames: Frame[] = [];
         (window as unknown as { frames_: Frame[] }).frames_ = frames;

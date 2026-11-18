@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
-import { chromeSnapshot, scrollSettled } from './helpers.ts';
+import { addFifthTab, BAR_WIDTHS, barProblems, chromeSnapshot, scrollSettled } from './helpers.ts';
 
 const header = (page: Page) => page.locator('.site-header');
 const langLink = (page: Page, lang: 'en' | 'fil') => page.locator(`.site-header [data-lang-link="${lang}"]`);
@@ -53,11 +53,12 @@ test.describe('header and tab bar', () => {
     await expect(page.locator('.site-header [role="group"]')).toHaveAttribute('aria-label', 'Language / Wika');
   });
 
-  test('tab bar: four tabs, 60px tall, current one marked', async ({ page }) => {
+  test("tab bar: four tabs with design v3's short labels, 60px tall, current one marked; the footer keeps the full labels", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/fil');
     const tabs = page.locator('.tab-bar a');
-    await expect(tabs).toHaveText(['Hanapin ang gamutan', 'Suriin ang sintomas', 'Alamin ang TB', 'Ang datos']);
+    await expect(tabs).toHaveText(['Hanapin', 'Suriin', 'Alamin', 'Datos']);
+    await expect(page.locator('.site-footer nav a').first()).toHaveText('Hanapin ang gamutan');
     for (const box of await tabs.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(60);
     await expect(tabs.first()).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('.tab-bar')).toHaveAttribute('aria-label', 'Pangunahing nabigasyon');
@@ -147,6 +148,34 @@ test.describe('fonts (step 17)', () => {
     expect(preloads).toHaveLength(2);
     expect(preloads).not.toContain(url);
   });
+});
+
+test.describe('tab bar from 320 to 1440px (design v3; HANDOFF.md, 18 Nov 2026)', () => {
+  // At the designer's widths: no label breaks mid-word, no tab is narrower than 44px, nothing
+  // scrolls sideways, and once the full nav shows the header row stays inside its margins. Four
+  // tabs, the build with Check; the test copy's three are in no-check.spec.ts; and My care's fifth,
+  // which no build ships yet (V28), is added here in the test only, with Home or itself current.
+  for (const path of ['/', '/fil']) {
+    for (const tabs of [4, 5] as const) {
+      test(`${path}: ${tabs} tabs`, async ({ page }) => {
+        await page.goto(path);
+        await expect(page.locator('.tab-bar li')).toHaveCount(4);
+        const found: string[] = [];
+        for (const current of tabs === 5 ? [false, true] : [false]) {
+          if (tabs === 5) {
+            await page.goto(path);
+            await addFifthTab(page, current);
+            await expect(page.locator('.tab-bar li')).toHaveCount(5);
+          }
+          for (const width of BAR_WIDTHS) {
+            await page.setViewportSize({ width, height: 800 });
+            found.push(...(await barProblems(page)).map((problem) => `${width}px${current ? ', My care current' : ''}: ${problem}`));
+          }
+        }
+        expect(found).toEqual([]);
+      });
+    }
+  }
 });
 
 test.describe('skip link', () => {

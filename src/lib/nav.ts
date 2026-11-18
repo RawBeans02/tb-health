@@ -3,7 +3,12 @@
 // and the strings that name the check, which it leaves out of every page.
 import { href, type Lang } from './i18n.ts';
 
-export type NavKey = 'home' | 'check' | 'learn' | 'data' | 'about' | 'a11y' | 'install';
+export type NavKey = 'home' | 'check' | 'learn' | 'data' | 'care' | 'about' | 'a11y' | 'install';
+
+/** My care's tab (V27, V28): in the tab list's order, never live yet. */
+type NotYetLive = 'care';
+/** A key a list can show in this build. */
+export type LiveNavKey = Exclude<NavKey, NotYetLive>;
 
 /** Build-time feature switches. `check: false` launches without /check (Q9). */
 export interface Features {
@@ -19,8 +24,9 @@ export interface Features {
 export const CHECK_NAMES = /symptom check|TB check summary|buod ng iyong TB check|check (?:my |your )?symptoms|suriin ang (?:iyong |aking )?sintomas/i;
 
 // Strings that name the check and travel whole to the browser, in island props or the in-place
-// language JSON: the nav label, Home's "Not sure?" link and the route's check summary.
-const CHECK_STRINGS = ['nav_check', 'optNotSure', 'bring3'] as const;
+// language JSON: the nav label and its tab label, Home's "Not sure?" link and the route's check
+// summary.
+const CHECK_STRINGS = ['nav_check', 'tab_check', 'optNotSure', 'bring3'] as const;
 type CheckString = (typeof CHECK_STRINGS)[number];
 
 /** Strings as a build ships them: one without Check may lack those that name it. */
@@ -32,22 +38,38 @@ export function forBuild<T extends Record<string, string>>(strings: T, features:
   return Object.fromEntries(Object.entries(strings).filter(([key]) => !(CHECK_STRINGS as readonly string[]).includes(key))) as ForBuild<T>;
 }
 
-// README:130 (header), :132 (tab bar: the first four header items; About lives in the
-// footer), :142 (footer). Shortcuts match the prototype manifest.
+// README:130 (header), :142 (footer). Shortcuts match the prototype manifest. The tab bar has
+// five tabs in this order (V27; HANDOFF.md, 18 Nov 2026): Find care, Check, Learn, Data, My care.
+// A tab shows only when its page is live, and a hidden one leaves no gap: Check only in builds
+// with it (Q9), and My care not until it ships (V28: no page, no switch).
 const LISTS = {
   header: ['home', 'check', 'learn', 'data', 'about'],
-  tabs: ['home', 'check', 'learn', 'data'],
+  tabs: ['home', 'check', 'learn', 'data', 'care'],
   footer: ['home', 'check', 'learn', 'data', 'a11y', 'install', 'about'],
   shortcuts: ['home', 'check', 'learn', 'data'],
 } as const satisfies Record<string, readonly NavKey[]>;
 
 export type NavPlace = keyof typeof LISTS;
+/** The keys a list can show in this build. */
+type ListKey<P extends NavPlace> = Exclude<(typeof LISTS)[P][number], NotYetLive>;
 
-export function navKeys(place: NavPlace, features: Features): NavKey[] {
-  return LISTS[place].filter((key) => key !== 'check' || features.check);
+/** A list's keys in order, live or not: the tab bar's five. */
+export function navOrder(place: NavPlace): readonly NavKey[] {
+  return LISTS[place];
 }
 
-export function navHref(key: NavKey, lang: Lang): string {
+/** Whether a page is live in this build: Check with the Q9 switch, My care not yet (V28). */
+function isLive(key: NavKey, features: Features): boolean {
+  if (key === 'care') return false;
+  return key !== 'check' || features.check;
+}
+
+/** A list's live keys, in order: a key that isn't live leaves no gap. */
+export function navKeys<P extends NavPlace>(place: P, features: Features): ListKey<P>[] {
+  return (LISTS[place] as readonly NavKey[]).filter((key): key is ListKey<P> => isLive(key, features));
+}
+
+export function navHref(key: LiveNavKey, lang: Lang): string {
   if (key === 'a11y') return href('about', lang, { hash: 'accessibility' });
   return href(key, lang);
 }
