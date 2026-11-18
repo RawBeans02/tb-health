@@ -4,6 +4,14 @@ Decisions the owner (Rovince) made, recorded by the TB Health lead. Question num
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 18 November 2026, later (owner, in chat with the lead)
+
+### V30. Learn visuals and Design v2 are built first
+- **Step 16 builds v9's figures and Design v2's shorter copy and motion; step 17 builds design v3.** The lead asked "Build Learn visuals and Design v2 as step 16, then design v3 as 17?" and the owner answered "Yes, 16 then 17" on 18 Nov 2026.
+- Step 16: the seven figures on Learn (HANDOFF › v9), Design v2's "Less text" (the copy moves to the drop's pack) and its "Motion". Not Design v2's themes (V25) or its TB lab data slot (Data2Care), which needs an outside service.
+- Step 17: design v3 on the public pages, as the owner's 18 Nov prompt (section 3) describes.
+- The L6 figure is part of the L6 [REVIEW] and joins the clinical review's list.
+
 ## 18 November 2026 (owner, written to the lead)
 
 The owner sent design v3 with My care (`tbph-2026-11-18d`, in "TB-PH design v2 missing (2).zip") with a written prompt at 12:35 on 18 Nov 2026, and asked for these six to be recorded as "18 November 2026, owner". V24 to V29 are the owner's items 1 to 6.
@@ -40,7 +48,7 @@ The owner sent design v3 with My care (`tbph-2026-11-18d`, in "TB-PH design v2 m
   - CLAUDE.md's "If the spec and the prototype disagree, the README wins" now reads with the drop's rule that `HANDOFF.md` wins over the v6 spec.
 
 ### Still open
-- Whether v9 (Learn visuals) and Design v2's shorter copy and motion are built first: asked on 18 Nov.
+- Whether v9 (Learn visuals) and Design v2's shorter copy and motion are built first: answered the same day (V30, yes: step 16, then design v3 as step 17).
 - The build plan's decisions 1 to 6 (they block phase B), 8 (the consulting doctor) and 9 (when the handover happens, and who holds admin access).
 - The drop's three stakeholder reference images (`references/`) are kept out of the public repository: they show other organisations' pages.
 
