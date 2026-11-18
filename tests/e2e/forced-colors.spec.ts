@@ -67,7 +67,7 @@ test("a focused selected item's ring is drawn in CanvasText, not the author's in
   expect(await ring(current)).toEqual({ color: system.canvasText, style: 'solid' });
 });
 
-test("Learn's figures keep their drawings in system colours: the marked parts CanvasText, the rest GrayText (step 16)", async ({ page }) => {
+test("Learn's figures keep their drawings in system colours: the marked parts CanvasText, the rest GrayText (step 16, all seven)", async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/learn', { waitUntil: 'networkidle' });
@@ -86,10 +86,18 @@ test("Learn's figures keep their drawings in system colours: the marked parts Ca
     ['#l1 .fig-dots .is-sick', '#l1 .fig-dots span:last-child'],
     ['#l3 .fig-days .is-end', '#l3 .fig-days span:nth-child(2)'],
     ['#l4 .fig-bar > span', '#l4 .fig-bar'],
+    ['#l6 .fig-run.is-course', '#l6 .fig-run.is-kids'],
     ['#l7 .fig-run.is-now', '#l7 .fig-run.is-before'],
     ['#l9 .fig-grid .is-on', '#l9 .fig-grid span:last-child'],
   ]) {
     expect(await bg(marked), marked).toBe(system.canvasText);
     expect(await bg(rest), rest).toBe(grayText);
   }
+  // L1's and L2's drawings are SVG: their fills and strokes, the same way.
+  const paint = (selector: string, property: 'fill' | 'stroke') => page.locator(selector).first().evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), property);
+  expect(await paint('#l2 .room-sick', 'fill'), 'L2: the person who coughs').toBe(system.canvasText);
+  expect(await paint('#l2 .room-other', 'fill'), 'L2: the other person').toBe(grayText);
+  expect(await paint('#l2 .room-drops', 'fill'), 'L2: the droplets').toBe(system.canvasText);
+  expect(await paint('#l2 .not-icon', 'stroke'), 'L2: a "Not through" icon').toBe(system.canvasText);
+  expect(await paint('#l1 .fig-person.is-on', 'fill'), 'L1: the person who carries the germs').toBe(system.canvasText);
 });
