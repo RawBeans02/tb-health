@@ -1,5 +1,8 @@
 // Step 15.2, dark mode (V7): tokens.css keeps every light value it had before dark mode
-// (9075def), byte for byte, and takes its dark values from design/v8/theme.css, token by token.
+// (9075def), byte for byte, and takes its dark values from v8's theme.css, token by token. Since
+// the design v3 drop (V24) replaced design/v8/theme.css and DotStory.dc.html with v3's themes, the
+// live palette's are v8's copies in design/v8/design_handoff_tb_ph/prototype/, which the drop
+// didn't replace (V25: the live palette stays).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { readTokens } from './css-tokens.ts';
@@ -7,7 +10,8 @@ import { readTokens } from './css-tokens.ts';
 const tokens = readTokens('src/styles/tokens.css');
 // theme.css's tokens, by their names after --tb-.
 const unprefixed = (all: Record<string, string>) => Object.fromEntries(Object.entries(all).map(([name, value]) => [name.replace(/^tb-/, ''), value]));
-const v8 = readTokens('design/v8/theme.css');
+const V8 = 'design/v8/design_handoff_tb_ph/prototype';
+const v8 = readTokens(`${V8}/theme.css`);
 const theme = { light: unprefixed(v8.light), dark: unprefixed(v8.dark) };
 
 // tokens.css's :root at 9075def, the commit before dark mode.
@@ -208,7 +212,7 @@ describe('dark values from design/v8/theme.css (V7)', () => {
   });
 
   it('the dot story canvas gets the applyScheme palette (DotStory.dc.html)', () => {
-    const story = readFileSync('design/v8/DotStory.dc.html', 'utf8');
+    const story = readFileSync(`${V8}/DotStory.dc.html`, 'utf8');
     const dark = /dark \? \{ canvas: '([^']+)', ink: '([^']+)', dot: '([^']+)', muted: '([^']+)', sep: '([^']+)', red: '([^']+)' \}/.exec(story);
     expect(dark?.slice(1)).toEqual(['canvas', 'ink', 'dot', 'muted', 'separator', 'tb-red'].map((name) => tokens.dark[name]));
   });
