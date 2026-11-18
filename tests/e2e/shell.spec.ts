@@ -79,8 +79,12 @@ test.describe('header and tab bar', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     const pill = page.locator('.site-header .lang-toggle');
+    const box = page.locator('.site-footer .lang-toggle');
+    // Both edges are 1.5px, as the browser rounds it (Chromium draws 1px at this zoom).
+    const edge = await box.evaluate((el) => getComputedStyle(el).borderTopWidth);
+    expect(edge).not.toBe('0px');
     await expect(pill).toHaveCSS('border-top-color', 'rgb(122, 133, 140)');
-    await expect(pill).toHaveCSS('border-top-width', '1.5px');
+    await expect(pill).toHaveCSS('border-top-width', edge);
     await expect(pill).toHaveCSS('border-top-left-radius', '999px');
     await expect(pill).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await expect(pill).toHaveCSS('padding-top', '2px');
@@ -91,10 +95,9 @@ test.describe('header and tab bar', () => {
       expect((await langLink(page, lang).boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
     await expect(langLink(page, 'en')).toHaveCSS('color', 'rgb(242, 240, 234)');
-    const box = page.locator('.site-footer .lang-toggle');
     await expect(box).toHaveCSS('border-top-color', 'rgb(20, 33, 43)');
     await expect(box).toHaveCSS('border-top-left-radius', '6px');
-    await expect(box.locator('a').last()).toHaveCSS('border-left-width', '1.5px');
+    await expect(box.locator('a').last()).toHaveCSS('border-left-width', edge);
   });
 
   test("tab bar: four tabs with design v3's short labels, 60px tall, current one marked; the footer keeps the full labels", async ({ page }) => {
@@ -182,7 +185,9 @@ test.describe('fonts (step 17)', () => {
         .filter((rule): rule is CSSFontFaceRule => rule instanceof CSSFontFaceRule)
         .map((rule) => ({ family: rule.style.getPropertyValue('font-family').replace(/["']/g, ''), weight: rule.style.getPropertyValue('font-weight'), style: rule.style.getPropertyValue('font-style'), src: rule.style.getPropertyValue('src') })),
     );
-    const atkinson = faces.filter((face) => face.family === 'Atkinson Hyperlegible Next');
+    // Astro names the family with a hash ("Atkinson Hyperlegible Next-8388…"), and its metric-matched
+    // fallbacks "… fallback: Arial".
+    const atkinson = faces.filter((face) => /^Atkinson Hyperlegible Next-[0-9a-f]+$/.test(face.family));
     expect(atkinson.map((face) => `${face.weight} ${face.style}`).sort()).toEqual(['400 italic', '400 normal', '500 normal', '700 normal']);
     const url = /url\("?([^")]+)"?\)/.exec(atkinson.find((face) => face.weight === '500')!.src)![1];
     expect(url).toMatch(/^\/_astro\/fonts\/[0-9a-f]+\.woff2$/);
