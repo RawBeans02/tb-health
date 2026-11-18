@@ -1,10 +1,10 @@
 # JR resume — TB Health
 
-## Now (19 Nov 2026, 00:44): step 17 item 3 stopped on a Lighthouse budget, waiting on the lead
-- Committed since the pause: 818dfa2 (atmosphere.spec.ts, the atmosphere's marks as a test) and e37df69 (the stop discs' motion).
-- Built, not committed (the working tree): the Home hero (lungs, badges, the 500 preload on / and /fil) and the display titles (Learn, the dot story's opening line), with their tests.
-- The stop: Lighthouse mobile on a production build of the working tree, against the foundations: Home 95 to 98 (was 100; in English the lungs become the largest paint), Learn 99 (was 100). Options and numbers: `_local/step17/17-report.md`, top section.
-- Next, on the lead's word: settle the hero and titles, rerun the fixed tests (hero, shell and data specs in WebKit; hero in Chromium), commit them, then the prototype pairs (`_local/step17/pairs/`), the full chain, Lighthouse against 15.7, AUDIT-build.md's step 17 section and the report.
+## Paused at 01:07, 19 Nov 2026: step 17 item 3, waiting on the owner's call on the lungs
+- `build/17-design-v3` holds verified work only (HEAD after this note). The hero and the display titles are on the side branch `wip/17-hero` (6d3da45), which fails the Lighthouse budget; nothing there is verified.
+- Measured (`_local/step17/verify-lh-causes/`, three rounds against df650d7): with the lungs off, Home and /fil are back to 100 (1.66 s), the 500 preload on; so the lungs are the cause, a design call the lead takes to the owner. Preloading the 500 on Learn and Data doesn't fix them (Learn 99 in 5 of 6 runs; Data LCP 1.81 s against 1.65 to 1.73).
+- Lead's answers kept: no image-set trick; `--street` stays (an addition to call 1's list); Filipino's headline break at large text sizes is an accepted risk (B2).
+- Not done: the WebKit reruns (hero, shell, data specs), the prototype pairs, the full chain, Lighthouse against 15.7, AUDIT-build.md's step 17 section, the report.
 
 ## Before: Paused at 21:51, 18 Nov 2026: step 17 item 3 under way (the quiet window)
 - The lead's go for item 3 came at about 21:40 (the stop on Check's progress bar accepted, as option a). Committed: the foundations through 04e90a8; the lead's 505e40c on top.
