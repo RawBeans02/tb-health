@@ -1,6 +1,12 @@
 # JR resume — TB Health
 
-## Paused at 21:51, 18 Nov 2026: step 17 item 3 under way (the quiet window)
+## Now (19 Nov 2026, 00:44): step 17 item 3 stopped on a Lighthouse budget, waiting on the lead
+- Committed since the pause: 818dfa2 (atmosphere.spec.ts, the atmosphere's marks as a test) and e37df69 (the stop discs' motion).
+- Built, not committed (the working tree): the Home hero (lungs, badges, the 500 preload on / and /fil) and the display titles (Learn, the dot story's opening line), with their tests.
+- The stop: Lighthouse mobile on a production build of the working tree, against the foundations: Home 95 to 98 (was 100; in English the lungs become the largest paint), Learn 99 (was 100). Options and numbers: `_local/step17/17-report.md`, top section.
+- Next, on the lead's word: settle the hero and titles, rerun the fixed tests (hero, shell and data specs in WebKit; hero in Chromium), commit them, then the prototype pairs (`_local/step17/pairs/`), the full chain, Lighthouse against 15.7, AUDIT-build.md's step 17 section and the report.
+
+## Before: Paused at 21:51, 18 Nov 2026: step 17 item 3 under way (the quiet window)
 - The lead's go for item 3 came at about 21:40 (the stop on Check's progress bar accepted, as option a). Committed: the foundations through 04e90a8; the lead's 505e40c on top.
 - Half-done, not committed: `tests/e2e/atmosphere.spec.ts`, the atmosphere measurement as a Chromium test with named exceptions. Passed once, 10 of 10. Before committing: a negative check (remove an exception, it must fail), then `--repeat-each=10`.
 - Next: the Home hero (lungs, badges from the data, the 500 preload on / and /fil only), the display titles, the stop discs' motion, the prototype pairs, the full chain, Lighthouse against 15.7, AUDIT-build.md's step 17 section, the report (`_local/step17/17-report.md`).
