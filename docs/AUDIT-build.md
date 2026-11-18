@@ -1,8 +1,63 @@
-# TB PH: build audit (step 14, updated for the launch and step 15)
+# TB PH: build audit (step 14, updated for the launch, step 15 and step 16)
 
 The builder's release audit in the SOT format (`design/design_handoff_tb_ph/reference/ultimate-build-source-of-truth.md`). It brings the lead's interim audit (`docs/audit-2026-11-05.md`, snapshot 6f759ff) up to the current build: that audit's findings, N/A rationale and Check routing result stand unless a row below says otherwise. What waits on the owner is in `docs/owner-queue.md`; the release steps are in `docs/HANDOVER.md`.
 
-The first two sections are current: step 15, the v8 fix pass (`docs/step-15-fix-pass.md`), checked at 15.7 on 12 November 2026, and the launch of 9 November. From "Audit record" on, the document is step 14's audit of 5 November, kept as it was, except the rows step 15 changed, which say so.
+The first three sections are current: step 16, the Learn figures and Design v2's shorter copy and motion (`docs/step-16-learn-visuals.md`), checked on 18 November 2026 and not released yet; step 15, the v8 fix pass (`docs/step-15-fix-pass.md`), checked at 15.7 on 12 November 2026; and the launch of 9 November. From "Audit record" on, the document is step 14's audit of 5 November, kept as it was, except the rows step 15 changed, which say so.
+
+## Step 16: the Learn figures (v9), Design v2's shorter copy and motion (QA 18 November 2026)
+
+- **Branch / commit:** `build/16-learn-visuals`, cut from 71d1c51 (the lead's brief, `docs/step-16-learn-visuals.md`, from V30), with the owner's V31 (the planner's three shorter stop texts) at a62f712 and the review's fixes after it (24f32dc to a5dcb7c). Not released.
+- **What step 16 changed** (V24, V30, V31):
+  - **Copy on the design v3 drop:** the parity test reads the drop's pack, the v6 spec README and the prototypes at the top of `design/v8/`, every ref remapped. The v2 copy trim (Learn L1, L2, L4, L7 and L9; Check's intro) and Design v2's shorter copy (Home's lede, location note and two "I need" labels, the Places intro, the Install lead, the rule and no-X-ray notes, and the planner's three stop texts, which keep [REVIEW], V31). `install.leadNoCheck` retired: the new Install lead names no check. Every string, old and new: `docs/copy-overrides.md` › "Step 16: the drop".
+  - **The seven Learn figures (v9):** L1, L2, L3, L4, L6, L7 and L9, static HTML and CSS (`src/components/LearnFigure.astro`), each a `<figure>` named by its caption, the drawings `role="img"` with the pack's labels. L4 and L9 read `data/tb-ph-data.json` at build time. Learn loads the same two scripts as in step 15, byte for byte. The L6 figure's 7 strings join the clinical review: the release gate's [review] list is 20.
+  - **Motion, Design v2's as design v3's `theme.css` refines it:** a press keeps 0.82 and adds `scale(0.97)` on buttons, summary and the button, tab, radio, checkbox and switch roles; opacity and transform ease over 140 ms (`--tb-ease`), colour changes stay instant; in-page jumps scroll smoothly; pages cross-fade with cross-document view transitions (150 ms out, 240 ms in). Under reduced motion none of it runs and the end states show. Only transform and opacity animate; no spring (V23).
+
+### QA (step 16)
+
+On 18 November 2026, one guarded job per spec file, on the 93-row sample build unless a row says otherwise (the logs are in the builder's notes, `_local/step16/`, not in the repository).
+
+| Suite | Step 16 (at cfa8f6a) | 15.7 |
+|---|---|---|
+| unit | 2,636 passed | 2,498 |
+| `npm run check` | 0 errors, 0 warnings, 4 hints (the same 4) | 0 errors |
+| screenshots of every route, EN and FIL, at 390 and 1280px, light and dark | 16 of 40 identical to 15.7's in each scheme (404, About, Data, Offline); the other 24 differ only by the copy or the figures (Learn, Home, Check, Install, Places, Place), checked by aligning the rows. The set has no planned route, so the stop texts were shot apart, before and after | 40 of 40 identical to 15.5's |
+| chromium | 480 passed, 49 skipped | 471, 49 |
+| webkit | 311 passed, 218 skipped | 303, 217 |
+| qa.spec in dark, Chromium / WebKit | 124 passed / 84 passed, 40 skipped | the same |
+| pwa, iphone and pixel | 22 passed (10, 6, 6) | 22 |
+| worst.spec, after `npm run build:worst` (run by the lead) | 9 passed | |
+| the full build (with Check) | 4,216 pages; budgets, check-dev-only, check-links and check-dashes clean; 60 files precached (2,516 KB); JavaScript at most 35.0 KB gzip a page | 4,216; 2,495 KB |
+| without Check (`npm run test:no-check`), and the test copy | 4,214 pages, its 6 tests passed; check-links: no page or file names the check | 4,214 |
+| launch-check (with Check) | [review] 20 (6 care, 14 learn); Filipino review 405 not from the pack and 46 pack strings flagged for it (the 44 figure strings, and V10's and V11's two); register pass 291; copy overrides 8 (7 without Check), with `places.intro` from the review | [review] 13 |
+| After the review's fixes (18 November, the code of 24f32dc to a5dcb7c) | unit 2,637; check 0 errors, 4 hints; the sample build clean; bars, data, forced-colors, learn, shell and textsize, one file at a time: Chromium 153 passed, WebKit 80 passed and 73 skipped (the Chromium-only tests); Learn's screenshots, light and dark, identical to the run above | |
+
+**Lighthouse** 13.5.0, mobile, on a production build for https://tb-ph.pages.dev, as 15.7: /learn light and dark 100 / 100 / 100 / 100, LCP 1.50 s, CLS 0, TBT 0 ms, as in 15.7; 12 requests, 88.1 KB against 85.2 (the page and its CSS; the same 4.9 KB of scripts). /fil/learn, first measured: the same scores, 88.6 KB. Only Learn was measured: the other pages' changes are shorter text.
+
+### The review (step 16)
+
+The lead's independent review found nothing High. Its fixes, each with a test:
+- **Data's in-page jumps** (#charts, a chart row, #numbers) now scroll smoothly: `data.ts` scrolled with `'instant'` on `hashchange`, which cut the browser's smooth jump short. It now follows the page's `scroll-behavior` there, and aims once more, the same kind of jump, when the charts are laid out at the phone's width (a smooth jump that started before would otherwise end where the target was). data.spec records the scroll events: some between the row and the chart with motion, none with reduced motion. bars.spec's link-target checks wait until the target is in place, then check it there once the page is still.
+- **L9 at 320px with a 32px default text size:** the column floor overflowed the figure by 30px; it is now `min(100%, max(150px, 9.375rem))`. The same check found L3's two end labels, in Filipino, pushing the page 19px sideways; they may now shrink and wrap. textsize.spec checks all seven figures there. Step 15's Learn had no sideways overflow at that size.
+- **The cross-fade itself:** shell.spec records `pagereveal`'s `viewTransition` across a same-origin link: a transition with motion, none under reduced motion (Chromium).
+- **Forced colours** checked on all seven figures (L6 and L2 added).
+- **`places.intro`** is an override of the pack's longer intro (pack :449, :450), listed for the owner.
+- Comments and bookkeeping: script focus calls can scroll smoothly too (phone-feel.test.ts); the token test names the v8 copy it reads; copy-overrides.md names L6's month numbers among the figures' only other text.
+
+### Departures and calls (step 16)
+
+- `tests/unit/tokens.test.ts` reads v8's `theme.css` and `DotStory.dc.html` from `design/v8/design_handoff_tb_ph/prototype/`: the drop replaced the top-level ones with v3's themes, and V25 keeps the live palette.
+- L4's bar widths are data, and a prerendered style attribute would break the CSP, so Learn writes them as one inline `<style>` in the head and adds its hash to the CSP (`Astro.csp.insertStyleHash`, as BaseLayout does for its inline scripts). A bar shows empty, never full, if the style were ever blocked.
+- In forced colours the figures' shapes keep system colours (the marked parts CanvasText, the rest GrayText), as the browser would otherwise drop them; their text keeps the system's colours.
+- L9's grids: the prototype's 150px column floor grows with the text size and never passes the figure's width (`minmax(min(100%, max(150px, 9.375rem)), 1fr)`), so the grids stack at large text sizes and on narrow phones.
+- Check's new screen jumps to the top at once (`behavior: 'instant'`): a new screen isn't an in-page jump. The drop's prototype has a bare `scrollTo(0, 0)`, which its smooth scrolling would animate (owner queue).
+- The 0.97 scale is not on Home's and Check's choice rows (labels): they keep the 0.82 press only, as the brief's list names buttons, summary and five roles.
+- An L4 risk factor the pack has no label for fails the build. The prototype falls back to the data's own English label; this build stops rather than ship untranslated text, so a data refresh that adds a factor fails the build with that message until the pack has its label.
+
+### Accepted risks (step 16)
+
+- The e2e tests wait for a smooth scroll to settle (`scrollSettled`: five still frames). It could resolve before a scroll that starts late; every current trigger starts its scroll within a frame, so it stays as it is.
+- A language switch mid-page cross-fades, and `restoreAnchor` puts the reader back only after the new page first renders, so the cross-fade may show the new page at its top for a moment: on the owner's phone check.
+- The press scale and the cross-fade have been checked through computed styles and the built CSS in desktop Chromium and WebKit, not on a phone yet: on the owner's phone check.
 
 ## Step 15: the v8 fix pass (QA at 15.7, 12 November 2026)
 
