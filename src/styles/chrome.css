@@ -40,15 +40,11 @@ main:focus {
   color: var(--ink);
 }
 
-/* Glass sits on its own layer: backdrop-filter on the header itself would trap the
-   fixed tab bar inside it. */
+/* Glass sits on its own layer (.glass-bar, below): backdrop-filter on the header itself would
+   trap the fixed tab bar inside it. */
 .site-header-glass {
   position: absolute;
   inset: 0;
-  background: var(--header-glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  border-bottom: 1px solid var(--header-glass-edge);
 }
 
 .skip-link {
@@ -220,11 +216,6 @@ main:focus {
   max-width: 560px;
   margin: 0 auto;
   border-radius: var(--radius-sheet);
-  background: var(--tabbar-glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--tabbar-glass-edge);
-  box-shadow: var(--tabbar-shadow);
 }
 
 .tab-bar ul {
@@ -275,34 +266,52 @@ main:focus {
   flex: none;
 }
 
-/* ---------- Glass turns solid (README "Glass" fallback rule) ----------
-   In both colour schemes: the glass, surface and rule tokens carry their dark values (V7). */
+/* ---------- Glass (design v3: theme.css's .tb-glass, .tb-bar and .tb-float) ----------
+   Only on the floating layer: .glass-bar is the header's layer, .glass-float the phone tab bar,
+   .glass Home's planner panel. Never on content cards, and never glass on glass. Each turns
+   solid in CSS alone, with no script: where blur is missing, when the person asks for less
+   transparency, or for more contrast (with an Ink edge), and in forced colours. In both colour
+   schemes: the glass, surface, rule and ink tokens carry their dark values (V7). */
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .site-header-glass {
-    background: var(--surface);
-    border-bottom-color: var(--rule);
-  }
+.glass {
+  background: linear-gradient(180deg, var(--glass-sheen), rgba(255, 255, 255, 0) 42%), var(--glass-fill);
+  -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  backdrop-filter: blur(28px) saturate(1.6);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-shine), var(--float-shadow);
+}
 
-  .tab-bar {
+.glass-bar {
+  background: var(--glass-bar);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.glass-float {
+  background: var(--glass-bar);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-shine), var(--float-shadow);
+}
+
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .glass,
+  .glass-bar,
+  .glass-float {
     background: var(--surface);
     border-color: var(--rule);
   }
 }
 
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .site-header-glass,
-  .tab-bar {
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-bar,
+  .glass-float {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: var(--surface);
-  }
-
-  .site-header-glass {
-    border-bottom-color: var(--rule);
-  }
-
-  .tab-bar {
     border-color: var(--rule);
   }
 }
@@ -311,19 +320,39 @@ main:focus {
    current tab's label falls under AA: while the map shows, dark mode takes the solid fallback
    too (V18). */
 @media screen and (prefers-color-scheme: dark) {
-  :root:has(.map-block) .site-header-glass,
-  :root:has(.map-block) .tab-bar {
+  :root:has(.map-block) .glass-bar,
+  :root:has(.map-block) .glass-float {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: var(--surface);
-  }
-
-  :root:has(.map-block) .site-header-glass {
-    border-bottom-color: var(--rule);
-  }
-
-  :root:has(.map-block) .tab-bar {
     border-color: var(--rule);
+  }
+}
+
+/* More contrast: solid, with an Ink edge. It comes after V18's rule, so over the map in dark the
+   edge is Ink too. */
+@media (prefers-contrast: more) {
+  .glass,
+  .glass-bar,
+  .glass-float,
+  :root:has(.map-block) .glass-bar,
+  :root:has(.map-block) .glass-float {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface);
+    border-color: var(--ink);
+  }
+}
+
+/* Forced colours (Windows contrast themes): the browser forces the glass's colour to the system's
+   but keeps its alpha, and keeps the blur, so it takes the system Canvas, opaque, and no blur. */
+@media (forced-colors: active) {
+  .glass,
+  .glass-bar,
+  .glass-float {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: Canvas;
   }
 }
 

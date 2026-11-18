@@ -262,7 +262,7 @@ export default function Planner(props: Props) {
           <span class="map-dot map-dot--3" />
         </div>
         <div class="planner-inner">
-          <form class="planner-sheet" onSubmit={onSubmit} noValidate>
+          <form class="planner-sheet glass" onSubmit={onSubmit} noValidate>
             <div class="planner-block">
               <h1 class="h1">{t.h1}</h1>
               <p class="planner-lede">{t.lede}</p>

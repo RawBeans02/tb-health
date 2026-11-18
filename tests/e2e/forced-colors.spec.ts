@@ -101,3 +101,19 @@ test("Learn's figures keep their drawings in system colours: the marked parts Ca
   expect(await paint('#l2 .not-icon', 'stroke'), 'L2: a "Not through" icon').toBe(system.canvasText);
   expect(await paint('#l1 .fig-person.is-on', 'fill'), 'L1: the person who carries the germs').toBe(system.canvasText);
 });
+
+test('the glass is solid in forced colours: the system Canvas, opaque, with no blur (design v3, step 17)', async ({ page }) => {
+  // The browser forces the glass's colour to the system's but keeps its alpha, and keeps the blur:
+  // .glass, .glass-bar and .glass-float take Canvas and no blur instead (chrome.css).
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const system = await systemColours(page);
+  for (const selector of ['.site-header-glass', '.tab-bar', '.planner-sheet']) {
+    const look = await page.locator(selector).evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { bg: style.backgroundColor, blur: style.backdropFilter };
+    });
+    expect(look, selector).toEqual({ bg: system.canvas, blur: 'none' });
+  }
+});

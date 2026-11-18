@@ -1,7 +1,8 @@
-// Step 17, design v3's depth (docs/step-17-design-v3.md, call 8; HANDOFF.md, "Design v3";
-// design/v8/theme.css): the white groups' card shadow, read from the stylesheets.
-// tests/e2e/depth.spec.ts checks what a browser computes.
-import { readdirSync } from 'node:fs';
+// Step 17, design v3's depth (docs/step-17-design-v3.md, calls 7 and 8; HANDOFF.md, "Design v3";
+// design/v8/theme.css): the white groups' card shadow, and the glass of the floating layer, read
+// from the stylesheets. tests/e2e/depth.spec.ts, shell.spec.ts, dark.spec.ts and
+// forced-colors.spec.ts check what a browser computes.
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { styleRules, type StyleRule } from './css-tokens.ts';
@@ -31,5 +32,78 @@ describe('card depth (design v3: every white group gets --card-shadow; call 8)',
   it('print has no card shadow: a page prints flat, as before design v3', () => {
     const print = RULES.filter((r) => r.at.includes('@media print') && r.selectors.includes(':root'));
     expect(print.flatMap((r) => value(r, '--card-shadow'))).toEqual(['none']);
+  });
+});
+
+describe('glass (design v3: theme.css .tb-glass, .tb-bar, .tb-float as .glass, .glass-bar, .glass-float; call 7)', () => {
+  // theme.css's three classes, with its --tb-* names as the site's (tokens.test.ts holds the values).
+  const DROP = styleRules('design/v8/theme.css');
+  const SITE_NAMES: Record<string, string> = { 'tb-glass-sheen': 'glass-sheen', 'tb-glass-fill': 'glass-fill', 'tb-glass-bar': 'glass-bar', 'tb-glass-edge': 'glass-edge', 'tb-glass-shine': 'glass-shine', 'tb-float-shadow': 'float-shadow', 'tb-hairline': 'hairline' };
+  const site = (v: string) =>
+    v
+      .replace(/var\(--([\w-]+)\)/g, (m, name: string) => (SITE_NAMES[name] ? `var(--${SITE_NAMES[name]})` : m))
+      .replace(/rgba\(([^)]*)\)/g, (_, args: string) => `rgba(${args.split(',').map((a) => a.trim()).join(', ')})`);
+  const CLASSES = [
+    ['.glass', '.tb-glass'],
+    ['.glass-bar', '.tb-bar'],
+    ['.glass-float', '.tb-float'],
+  ] as const;
+  const top = (rules: StyleRule[], selector: string) => {
+    const found = rules.filter((r) => r.selectors.join(', ') === selector && !r.at.length);
+    if (found.length !== 1) throw new Error(`${found.length} top-level ${selector} rules`);
+    return found[0];
+  };
+  const inside = (at: RegExp) => RULES.filter((r) => r.at.length === 1 && at.test(r.at[0]));
+  const decls = (rules: StyleRule[], selector: string) => Object.fromEntries(rules.filter((r) => r.selectors.includes(selector)).flatMap((r) => r.decls));
+
+  it.each(CLASSES)("%s has theme.css's %s declarations, under the site's names", (ours, theirs) => {
+    expect(top(RULES, ours).decls).toEqual(top(DROP, theirs).decls.map(([p, v]) => [p, site(v)]));
+  });
+
+  it('turns solid without blur support: an @supports not query, with a Rule edge', () => {
+    const rules = inside(/^@supports not \(\(backdrop-filter: blur\(\dpx\)\) or \(-webkit-backdrop-filter: blur\(\dpx\)\)\)$/);
+    for (const [ours] of CLASSES) expect(decls(rules, ours), ours).toEqual({ background: 'var(--surface)', 'border-color': 'var(--rule)' });
+  });
+
+  it('turns solid when the person asks for less transparency, with a Rule edge', () => {
+    const rules = inside(/^@media \(prefers-reduced-transparency: reduce\)$/);
+    for (const [ours] of CLASSES) expect(decls(rules, ours), ours).toEqual({ '-webkit-backdrop-filter': 'none', 'backdrop-filter': 'none', background: 'var(--surface)', 'border-color': 'var(--rule)' });
+  });
+
+  it('turns solid when the person asks for more contrast, with an Ink edge, over the Places map too', () => {
+    const rules = inside(/^@media \(prefers-contrast: more\)$/);
+    for (const selector of ['.glass', '.glass-bar', '.glass-float', ':root:has(.map-block) .glass-bar', ':root:has(.map-block) .glass-float']) {
+      expect(decls(rules, selector), selector).toEqual({ '-webkit-backdrop-filter': 'none', 'backdrop-filter': 'none', background: 'var(--surface)', 'border-color': 'var(--ink)' });
+    }
+    // After V18's rule, with the same selectors, so its Ink edge wins there.
+    const chrome = RULES.filter((r) => r.file.endsWith('chrome.css'));
+    const index = (at: RegExp) => chrome.findIndex((r) => r.at.length === 1 && at.test(r.at[0]) && r.selectors.includes(':root:has(.map-block) .glass-bar'));
+    expect(index(/prefers-color-scheme: dark/)).toBeGreaterThanOrEqual(0);
+    expect(index(/prefers-contrast: more/)).toBeGreaterThan(index(/prefers-color-scheme: dark/));
+  });
+
+  it('turns solid in forced colours: the system Canvas and no blur', () => {
+    const rules = inside(/^@media \(forced-colors: active\)$/);
+    for (const [ours] of CLASSES) expect(decls(rules, ours), ours).toEqual({ '-webkit-backdrop-filter': 'none', 'backdrop-filter': 'none', background: 'Canvas' });
+  });
+
+  it('V18 stands: over the Places map in dark the header and tab bar are solid', () => {
+    const rules = inside(/^@media screen and \(prefers-color-scheme: dark\)$/);
+    for (const selector of [':root:has(.map-block) .glass-bar', ':root:has(.map-block) .glass-float']) {
+      expect(decls(rules, selector), selector).toEqual({ '-webkit-backdrop-filter': 'none', 'backdrop-filter': 'none', background: 'var(--surface)', 'border-color': 'var(--rule)' });
+    }
+  });
+
+  it("sits on the floating layer only: the header, the tab bar and Home's planner panel, which carry no glass of their own", () => {
+    const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.(astro|tsx)$/.test(e.name) ? [join(dir, e.name)] : []));
+    const users = files('src').flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/class="([^"]*\bglass(?:-bar|-float)?(?:\s[^"]*)?)"/g)].map((m) => `${file}: ${m[1]}`));
+    expect(users.sort()).toEqual([
+      join('src', 'components', 'SiteHeader.astro') + ': site-header-glass glass-bar',
+      join('src', 'components', 'SiteHeader.astro') + ': tab-bar glass-float',
+      join('src', 'islands', 'Planner.tsx') + ': planner-sheet glass',
+    ]);
+    for (const selector of ['.site-header-glass', '.tab-bar', '.planner-sheet']) {
+      expect(RULES.filter((r) => r.selectors.includes(selector)).flatMap((r) => r.decls.filter(([p]) => /backdrop-filter|^background$|^box-shadow$|^border(-bottom)?$/.test(p)).map(([p]) => `${selector} ${p}`))).toEqual([]);
+    }
   });
 });

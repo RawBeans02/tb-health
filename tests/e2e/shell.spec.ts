@@ -62,32 +62,60 @@ test.describe('header and tab bar', () => {
     await expect(page.locator('.tab-bar')).toHaveAttribute('aria-label', 'Pangunahing nabigasyon');
   });
 
-  test('glass turns solid under more contrast', async ({ page }) => {
+  // Design v3's glass (chrome.css: .glass-bar on the header's layer, .glass-float on the tab bar,
+  // .glass on Home's planner panel; theme.css's .tb-bar, .tb-float and .tb-glass). It turns solid
+  // in CSS alone: with more contrast (an Ink edge), less transparency or no blur (a Rule edge).
+  // Forced colours: forced-colors.spec.ts. Dark: dark.spec.ts.
+  test('glass: the header, tab bar and planner take design v3 fills, and turn solid with an Ink edge under more contrast', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/');
     const glass = page.locator('.site-header-glass');
     const bar = page.locator('.tab-bar');
+    const panel = page.locator('.planner-sheet');
+    const hairline = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.cssText = 'border-bottom: 1px solid var(--hairline)';
+      document.body.append(probe);
+      const colour = getComputedStyle(probe).borderBottomColor;
+      probe.remove();
+      return colour;
+    });
     await expect(glass).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.72)');
-    await expect(bar).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.68)');
+    await expect(glass).toHaveCSS('border-bottom-color', hairline);
+    await expect(bar).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.72)');
+    await expect(bar).toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.75)');
+    await expect(panel).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.64)');
+    await expect(panel).toHaveCSS('background-image', /^linear-gradient/);
+    for (const el of [glass, bar, panel]) await expect(el).not.toHaveCSS('backdrop-filter', 'none');
     await page.emulateMedia({ contrast: 'more' });
-    await expect(glass).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-    await expect(glass).toHaveCSS('border-bottom-color', 'rgb(217, 213, 203)');
-    await expect(glass).toHaveCSS('backdrop-filter', 'none');
-    await expect(bar).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-    await expect(bar).toHaveCSS('border-top-color', 'rgb(217, 213, 203)');
+    for (const el of [glass, bar, panel]) {
+      await expect(el).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+      await expect(el).toHaveCSS('backdrop-filter', 'none');
+    }
+    await expect(panel).toHaveCSS('background-image', 'none');
+    await expect(glass).toHaveCSS('border-bottom-color', 'rgb(20, 33, 43)');
+    await expect(bar).toHaveCSS('border-top-color', 'rgb(20, 33, 43)');
+    await expect(panel).toHaveCSS('border-top-color', 'rgb(20, 33, 43)');
   });
 
-  test('glass turns solid under reduced transparency', async ({ page, browserName }) => {
+  test('glass turns solid under reduced transparency, with a Rule edge', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'Only Chromium can emulate prefers-reduced-transparency (through CDP).');
+    await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/');
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
-    await expect(page.locator('.site-header-glass')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-    await expect(page.locator('.tab-bar')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    for (const selector of ['.site-header-glass', '.tab-bar', '.planner-sheet']) {
+      await expect(page.locator(selector)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+      await expect(page.locator(selector)).toHaveCSS('backdrop-filter', 'none');
+    }
+    await expect(page.locator('.site-header-glass')).toHaveCSS('border-bottom-color', 'rgb(217, 213, 203)');
+    await expect(page.locator('.tab-bar')).toHaveCSS('border-top-color', 'rgb(217, 213, 203)');
+    await expect(page.locator('.planner-sheet')).toHaveCSS('border-top-color', 'rgb(217, 213, 203)');
   });
 
-  test('glass has a solid fallback where blur is unsupported', async ({ page }) => {
-    // No browser here lacks backdrop-filter, so check the @supports rule itself.
+  test('glass has a solid fallback where blur is unsupported, with a Rule edge', async ({ page }) => {
+    // No browser here lacks backdrop-filter, so check the @supports rule itself, as the browser
+    // reads it (tests/unit/depth.test.ts reads the stylesheet).
     await page.goto('/');
     const fallback = await page.evaluate(() =>
       [...document.styleSheets]
@@ -95,8 +123,7 @@ test.describe('header and tab bar', () => {
         .filter((rule): rule is CSSSupportsRule => rule instanceof CSSSupportsRule && /^not\b/.test(rule.conditionText) && rule.conditionText.includes('backdrop-filter'))
         .flatMap((rule) => [...rule.cssRules].map((r) => r.cssText)),
     );
-    expect(fallback.join('\n')).toMatch(/\.site-header-glass \{[^}]*background: var\(--surface\)/);
-    expect(fallback.join('\n')).toMatch(/\.tab-bar \{[^}]*background: var\(--surface\)/);
+    expect(fallback.join('\n')).toMatch(/\.glass, \.glass-bar, \.glass-float \{[^}]*background: var\(--surface\);[^}]*border-color: var\(--rule\)/);
   });
 });
 

@@ -101,6 +101,18 @@ const TEXT: Pair[] = [
   ['call-911-text', 'call-911-hover'],
   ['on-film', 'film-soft', 'film'],
   ['on-film', 'film-soft-hover', 'film'],
+  // Design v3 (step 17): text on the glass classes' fills (chrome.css), over the page and over
+  // Home's backdrop; over the page's atmosphere, below.
+  ['ink', 'glass-bar', 'canvas'],
+  ['ink', 'glass-bar', 'map-ground'],
+  ['tb-red', 'glass-bar', 'map-ground'],
+  ['ink', 'glass-bar', 'surface'],
+  ['teal-deep', 'teal-tint-14', 'glass-bar', 'canvas'],
+  ['teal-deep', 'teal-tint-14', 'glass-bar', 'surface'],
+  ['ink', 'glass-fill', 'map-ground'],
+  ['secondary', 'glass-fill', 'map-ground'],
+  ['tb-red', 'glass-fill', 'map-ground'],
+  ['teal-deep', 'teal-tint-13', 'glass-fill', 'map-ground'],
 ];
 
 // Paper 2 has no dark value (theme.css has none): nothing on screen uses it, which a test
@@ -180,6 +192,18 @@ describe.each(SCHEMES)("text on design v3's atmosphere, %s", (_, T) => {
 
   it.each(ON_CANVAS)('text %s: at least 4.5:1 on every colour of the atmosphere', (fg) => {
     for (const stop of atmosphere(T)) expect(contrast(T, fg, stop), `${fg} on ${stop}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([['ink'], ['tb-red'], ['teal-deep', 'teal-tint-14']])('text %s on the header and tab bar glass (glass-bar) over every colour of the atmosphere: at least 4.5:1', (fg, tint) => {
+    for (const stop of atmosphere(T)) {
+      const layers = tint ? [tint, 'glass-bar', stop] : ['glass-bar', stop];
+      expect(contrast(T, fg, ...layers), `${fg} on ${layers.join(' over ')}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("the current language's fill on the header glass over every colour of the atmosphere: at least 3:1 (V17: Ink in dark)", () => {
+    const fill = T === DARK ? 'ink' : 'ink-fill';
+    for (const stop of atmosphere(T)) expect(contrast(T, fill, 'glass-bar', stop), `${fill} on glass-bar over ${stop}`).toBeGreaterThanOrEqual(3);
   });
 });
 

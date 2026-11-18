@@ -67,32 +67,41 @@ test.describe('pages in dark mode', () => {
 });
 
 test.describe('glass in dark mode', () => {
-  test('the header and tab bar take the dark glass, and turn solid with more contrast, less transparency or no blur', async ({ page, browserName }) => {
+  test("the header, tab bar and planner take design v3's dark glass, and turn solid with more contrast (an Ink edge), less transparency or no blur (a Rule edge)", async ({ page, browserName }) => {
     const glass = page.locator('.site-header-glass');
     const bar = page.locator('.tab-bar');
-    const solid = async () => {
-      await expect(glass).toHaveCSS('background-color', 'rgb(24, 33, 38)');
-      await expect(glass).toHaveCSS('border-bottom-color', 'rgb(54, 66, 74)');
-      await expect(glass).toHaveCSS('backdrop-filter', 'none');
-      await expect(bar).toHaveCSS('background-color', 'rgb(24, 33, 38)');
-      await expect(bar).toHaveCSS('border-top-color', 'rgb(54, 66, 74)');
-      await expect(bar).toHaveCSS('backdrop-filter', 'none');
+    const panel = page.locator('.planner-sheet');
+    const solid = async (edge: string) => {
+      for (const el of [glass, bar, panel]) {
+        await expect(el).toHaveCSS('background-color', 'rgb(24, 33, 38)');
+        await expect(el).toHaveCSS('backdrop-filter', 'none');
+      }
+      await expect(glass).toHaveCSS('border-bottom-color', edge);
+      await expect(bar).toHaveCSS('border-top-color', edge);
+      await expect(panel).toHaveCSS('border-top-color', edge);
     };
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/');
-    await expect(glass).toHaveCSS('background-color', 'rgba(24, 33, 38, 0.76)');
-    await expect(glass).toHaveCSS('border-bottom-color', 'rgba(255, 255, 255, 0.08)');
+    const hairline = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.cssText = 'border-bottom: 1px solid var(--hairline)';
+      document.body.append(probe);
+      const colour = getComputedStyle(probe).borderBottomColor;
+      probe.remove();
+      return colour;
+    });
+    await expect(glass).toHaveCSS('background-color', 'rgba(20, 29, 34, 0.74)');
+    await expect(glass).toHaveCSS('border-bottom-color', hairline);
     await expect(glass).not.toHaveCSS('backdrop-filter', 'none');
-    await expect(bar).toHaveCSS('background-color', 'rgba(24, 33, 38, 0.72)');
-    await expect(bar).toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.1)');
-    await expect(page.locator('.planner-sheet')).toHaveCSS('background-color', 'rgba(24, 33, 38, 0.7)');
+    await expect(bar).toHaveCSS('background-color', 'rgba(20, 29, 34, 0.74)');
+    await expect(bar).toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.12)');
+    await expect(panel).toHaveCSS('background-color', 'rgba(24, 33, 38, 0.66)');
 
     await page.emulateMedia({ colorScheme: 'dark', contrast: 'more' });
-    await solid();
-    await expect(page.locator('.planner-sheet')).toHaveCSS('background-color', 'rgb(24, 33, 38)');
+    await solid('rgb(231, 236, 239)');
     await page.emulateMedia({ colorScheme: 'dark', contrast: 'no-preference' });
-    await expect(glass).toHaveCSS('background-color', 'rgba(24, 33, 38, 0.76)');
+    await expect(glass).toHaveCSS('background-color', 'rgba(20, 29, 34, 0.74)');
 
     // No browser here lacks backdrop-filter: its fallback is the same solid tokens (shell.spec.ts
     // checks the rule), and they read dark.
@@ -111,7 +120,7 @@ test.describe('glass in dark mode', () => {
       // the emulated features: the scheme goes with it.
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }, { name: 'prefers-reduced-transparency', value: 'reduce' }] });
-      await solid();
+      await solid('rgb(54, 66, 74)');
     }
   });
 });
@@ -142,8 +151,8 @@ test.describe("the owner's answers of 11 November 2026 (docs/decisions.md)", () 
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('/places');
     await expect(page.locator('.places-toolbar h2')).toHaveText('93 centers');
-    await expect(glass).toHaveCSS('background-color', 'rgba(24, 33, 38, 0.76)');
-    await expect(bar).toHaveCSS('background-color', 'rgba(24, 33, 38, 0.72)');
+    await expect(glass).toHaveCSS('background-color', 'rgba(20, 29, 34, 0.74)');
+    await expect(bar).toHaveCSS('background-color', 'rgba(20, 29, 34, 0.74)');
     await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click();
     await expect(page.locator('.map')).toHaveAttribute('data-markers', '93');
     await expect(glass).toHaveCSS('background-color', 'rgb(24, 33, 38)');
@@ -152,10 +161,15 @@ test.describe("the owner's answers of 11 November 2026 (docs/decisions.md)", () 
     await expect(bar).toHaveCSS('background-color', 'rgb(24, 33, 38)');
     await expect(bar).toHaveCSS('border-top-color', 'rgb(54, 66, 74)');
     await expect(bar).toHaveCSS('backdrop-filter', 'none');
-    await page.emulateMedia({ colorScheme: 'light' });
+    // More contrast over the map: still solid, with design v3's Ink edge.
+    await page.emulateMedia({ colorScheme: 'dark', contrast: 'more' });
+    await expect(glass).toHaveCSS('border-bottom-color', 'rgb(231, 236, 239)');
+    await expect(bar).toHaveCSS('border-top-color', 'rgb(231, 236, 239)');
+    await expect(bar).toHaveCSS('background-color', 'rgb(24, 33, 38)');
+    await page.emulateMedia({ colorScheme: 'light', contrast: 'no-preference' });
     await expect(glass).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.72)');
     await expect(glass).not.toHaveCSS('backdrop-filter', 'none');
-    await expect(bar).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.68)');
+    await expect(bar).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.72)');
   });
 });
 

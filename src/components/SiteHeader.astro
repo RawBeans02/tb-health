@@ -31,7 +31,7 @@ const items = navKeys('header', features).map(item);
 const tabs = navKeys('tabs', features).map(item);
 ---
 <header class="site-header" data-chrome>
-  <span class="site-header-glass" aria-hidden="true"></span>
+  <span class="site-header-glass glass-bar" aria-hidden="true"></span>
   <a class="skip-link" href="#main" data-t="skip">{t.skip}</a>
   <div class="site-header-row">
     <a class="site-header-brand wordmark" href={href('home', lang)}><span><span class="wordmark-tb">TB</span> PH</span></a>
@@ -50,7 +50,7 @@ const tabs = navKeys('tabs', features).map(item);
     </nav>
     <LangToggle lang={lang} path={togglePath} />
   </div>
-  <nav class="tab-bar" aria-label={t.navMain} data-t-label="navMain" data-noprint>
+  <nav class="tab-bar glass-float" aria-label={t.navMain} data-t-label="navMain" data-noprint>
     <ul>
       {
         tabs.map((it) => (

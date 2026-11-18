@@ -76,33 +76,13 @@
   padding: max(84px, calc(132px - 5vw)) max(clamp(12px, 4vw, 64px), env(safe-area-inset-right)) clamp(28px, 5vw, 80px) max(clamp(12px, 4vw, 64px), env(safe-area-inset-left));
 }
 
+/* A glass panel (design v3: .glass in chrome.css, which also turns it solid). */
 .planner-sheet {
   max-width: 560px;
   display: grid;
   gap: 22px;
   padding: clamp(20px, 4vw, 30px);
   border-radius: var(--radius-sheet);
-  background: var(--sheet-glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur-sheet);
-  backdrop-filter: var(--glass-blur-sheet);
-  border: 1px solid var(--sheet-glass-edge);
-  box-shadow: var(--sheet-shadow);
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .planner-sheet {
-    background: var(--surface);
-    border-color: var(--track);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .planner-sheet {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: var(--surface);
-    border-color: var(--track);
-  }
 }
 
 .planner-block {
