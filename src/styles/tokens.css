@@ -77,7 +77,7 @@
   /* Home type roles, exact sizes as specced (default D1: consolidation is an open owner item).
      The px sizes are minimums: as rem they grow with the browser's text-size setting and are
      the same at its 16px default (audit B2). Width media queries are in em for the same reason
-     (1000px = 62.5em). */
+     (1140px = 71.25em). */
   --text-h1: clamp(2.125rem, 1.7rem + 1.8vw, 2.875rem);         /* 34→46px, 700 / 1.06 / -0.02em */
   --text-h2-route: clamp(1.5rem, 1.3rem + 0.9vw, 1.875rem);     /* 24→30px, 700 / 1.2 / -0.01em */
   --text-h2-nomatch: clamp(1.375rem, 1.25rem + 0.6vw, 1.75rem); /* 22→28px, 700 / 1.25 */

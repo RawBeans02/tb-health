@@ -2,6 +2,7 @@
 // can be tested. One dot is 1,000 people who fell ill with TB in 2024; later beats recolour
 // the same field (pack §2), then pour it into the Philippines' bar and fade it for the slope.
 // D14: missed dots are scattered through the field, and the old coral is TB red.
+import { NAV_WIDE } from './breakpoints.ts';
 
 export interface StoryData {
   /** Dots: estimated cases ÷ 1,000. */
@@ -218,9 +219,9 @@ export function hexRgb(hex: string): RGB {
   return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
 }
 
-/** Room the phone tab bar takes at the bottom (the prototype's 66px), below the desktop nav breakpoint. */
+/** Room the phone tab bar takes at the bottom (the prototype's 66px), below the desktop nav breakpoint (NAV_WIDE). */
 export function navRoom(lang: 'en' | 'fil', vw: number): number {
-  return vw < (lang === 'fil' ? 1180 : 1000) ? 66 : 0;
+  return vw < NAV_WIDE[lang] ? 66 : 0;
 }
 
 /**

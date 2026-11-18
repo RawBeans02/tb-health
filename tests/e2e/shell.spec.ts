@@ -1,6 +1,7 @@
 // Step 2: header, tab bar, footer, skip link, language links and 404s (PLAN §5).
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { NAV_WIDE } from '../../src/lib/breakpoints.ts';
 import { expect, test } from './fixtures.ts';
 import { addFifthTab, BAR_WIDTHS, barProblems, chromeSnapshot, scrollSettled } from './helpers.ts';
 
@@ -8,20 +9,41 @@ const header = (page: Page) => page.locator('.site-header');
 const langLink = (page: Page, lang: 'en' | 'fil') => page.locator(`.site-header [data-lang-link="${lang}"]`);
 
 test.describe('breakpoints', () => {
-  for (const [path, edge] of [
-    ['/', 1000],
-    ['/fil', 1180],
-  ] as const) {
-    test(`${path}: desktop nav from ${edge}px, tab bar below`, async ({ page }) => {
+  // Design v3 (HANDOFF.md, "18 Nov 2026"): the full nav from 1140px in English and 1240px in
+  // Filipino (src/lib/breakpoints.ts), and the same two numbers end the footer spacer, the page's
+  // bottom scroll padding, Check's pinned Next and the dot story's room for the tab bar.
+  for (const lang of ['en', 'fil'] as const) {
+    const edge = NAV_WIDE[lang];
+    const at = (path: string) => (lang === 'en' ? path : path === '/' ? '/fil' : `/fil${path}`);
+    test(`${at('/')}: desktop nav from ${edge}px, tab bar below; the footer spacer, scroll padding, Check's Next and the dot story's room switch there too`, async ({ page }) => {
       await page.setViewportSize({ width: edge - 1, height: 800 });
-      await page.goto(path);
+      await page.goto(at('/'));
       await expect(page.locator('.site-nav')).toBeHidden();
       await expect(page.locator('.tab-bar')).toBeVisible();
       await expect(page.locator('.site-footer-spacer')).toBeVisible();
+      await expect(page.locator('html')).not.toHaveCSS('scroll-padding-bottom', '0px');
       await page.setViewportSize({ width: edge, height: 800 });
       await expect(page.locator('.site-nav')).toBeVisible();
       await expect(page.locator('.tab-bar')).toBeHidden();
       await expect(page.locator('.site-footer-spacer')).toBeHidden();
+      await expect(page.locator('html')).toHaveCSS('scroll-padding-bottom', '0px');
+
+      // Check's Next: 14px above the tab bar below the edge, at the bottom from it.
+      await page.setViewportSize({ width: edge - 1, height: 800 });
+      await page.goto(at('/check'));
+      await page.getByRole('button', { name: lang === 'fil' ? 'Simulan' : 'Start' }).click();
+      const next = page.locator('.next-bar');
+      await expect(next).toHaveCSS('bottom', '84px');
+      await page.setViewportSize({ width: edge, height: 800 });
+      await expect(next).toHaveCSS('bottom', '0px');
+
+      // The dot story keeps the tab bar's 66px clear below the edge, and none from it.
+      const room = () => page.locator('.story').evaluate((el) => getComputedStyle(el).getPropertyValue('--nav-h').trim());
+      await page.setViewportSize({ width: edge - 1, height: 800 });
+      await page.goto(at('/data'));
+      expect(await room()).toBe('66px');
+      await page.setViewportSize({ width: edge, height: 800 });
+      expect(await room()).toBe('0px');
     });
   }
 

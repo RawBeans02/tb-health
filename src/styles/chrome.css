@@ -1,7 +1,9 @@
 /* Header, phone tab bar and footer (README:125–145; SiteHeader.dc.html, SiteFooter.dc.html).
    The prototype measures the window in JS; here the breakpoints are CSS, keyed on <html lang>
-   so an in-place language switch moves them too: desktop nav from 1000px in English and
-   1180px in Filipino (longer labels); below that, the floating tab bar. */
+   so an in-place language switch moves them too: desktop nav from 1140px in English and
+   1240px in Filipino (longer labels; HANDOFF.md, 18 Nov 2026); below that, the floating tab
+   bar. The two numbers are src/lib/breakpoints.ts's NAV_WIDE, in em (/16, audit B2), and
+   tests/unit/breakpoints.test.ts holds every place that uses them to it. */
 
 /* The page shell fills the visible height, which follows a phone's browser toolbar, so a
    short page's footer sits at the bottom instead of under the toolbar (step 15.3, as v8's
@@ -490,7 +492,7 @@ html[data-standalone='true'] .install-entry {
 
 /* ---------- Desktop layout ---------- */
 
-@media (min-width: 62.5em) {
+@media (min-width: 71.25em) {
   html[lang='en'] .site-nav {
     display: block;
   }
@@ -505,7 +507,9 @@ html[data-standalone='true'] .install-entry {
   }
 }
 
-@media (min-width: 73.75em) {
+/* Filipino's longer labels set tighter (HANDOFF.md, 18 Nov 2026): 6px side padding on the
+   links, 2px between them and a 12px row gap; from 1280px, 8px, 4px and 14px. */
+@media (min-width: 77.5em) {
   html[lang='fil'] .site-nav {
     display: block;
   }
@@ -517,6 +521,32 @@ html[data-standalone='true'] .install-entry {
   html[lang='fil'] .tab-bar,
   html[lang='fil'] .site-footer-spacer {
     display: none;
+  }
+
+  html[lang='fil'] .site-header-row {
+    gap: 12px;
+  }
+
+  html[lang='fil'] .site-nav ul {
+    gap: 2px;
+  }
+
+  html[lang='fil'] .site-nav a {
+    padding: 0 6px;
+  }
+}
+
+@media (min-width: 80em) {
+  html[lang='fil'] .site-header-row {
+    gap: 14px;
+  }
+
+  html[lang='fil'] .site-nav ul {
+    gap: 4px;
+  }
+
+  html[lang='fil'] .site-nav a {
+    padding: 0 8px;
   }
 }
 

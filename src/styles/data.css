@@ -458,13 +458,13 @@
   }
 }
 
-@media (min-width: 62.5em) {
+@media (min-width: 71.25em) {
   html[lang='en'] .story {
     --nav-h: 0px;
   }
 }
 
-@media (min-width: 73.75em) {
+@media (min-width: 77.5em) {
   html[lang='fil'] .story {
     --nav-h: 0px;
   }

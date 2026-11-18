@@ -123,8 +123,8 @@ describe('timing', () => {
 });
 
 describe('beats', () => {
-  it('reserves room for the tab bar below the desktop nav breakpoint, later in Filipino', () => {
-    expect([navRoom('en', 999), navRoom('en', 1000), navRoom('fil', 1179), navRoom('fil', 1180)]).toEqual([66, 0, 66, 0]);
+  it('reserves room for the tab bar below the desktop nav breakpoint, later in Filipino (1140 and 1240px, design v3)', () => {
+    expect([navRoom('en', 1139), navRoom('en', 1140), navRoom('fil', 1239), navRoom('fil', 1240)]).toEqual([66, 0, 66, 0]);
   });
 
   it('triggers 62% down beside a wide stage, or 60% into the room under a stacked one', () => {
