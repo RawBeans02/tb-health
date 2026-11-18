@@ -8,7 +8,8 @@ The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
 ### V30. Learn visuals and Design v2 are built first
 - **Step 16 builds v9's figures and Design v2's shorter copy and motion; step 17 builds design v3.** The lead asked "Build Learn visuals and Design v2 as step 16, then design v3 as 17?" and the owner answered "Yes, 16 then 17" on 18 Nov 2026.
-- Step 16: the seven figures on Learn (HANDOFF › v9), Design v2's "Less text" (the copy moves to the drop's pack) and its "Motion". Not Design v2's themes (V25) or its TB lab data slot (Data2Care), which needs an outside service.
+- Step 16: the seven figures on Learn (HANDOFF › v9), Design v2's "Less text" and its "Motion". Not Design v2's themes (V25) or its TB lab data slot (Data2Care), which needs an outside service. The lead's brief is `docs/step-16-learn-visuals.md`.
+  - Lead's correction: the lead's question said the shorter copy is in the drop's pack. Only the Learn and Check trims are; the rest is in the drop's prototype files, the owner's design copy, which the build cites as before. The planner's three stop texts, which are health copy under the clinical review, wait for the owner's answer.
 - Step 17: design v3 on the public pages, as the owner's 18 Nov prompt (section 3) describes.
 - The L6 figure is part of the L6 [REVIEW] and joins the clinical review's list.
 
