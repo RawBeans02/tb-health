@@ -201,6 +201,11 @@ describe.each(SCHEMES)("text on design v3's atmosphere, %s", (_, T) => {
     }
   });
 
+  it("the header's language pill: its Control-colour edge at least 3:1 against its Surface fill and the header under it, glass or solid (design v3)", () => {
+    expect(contrast(T, 'control-edge', 'surface')).toBeGreaterThanOrEqual(3);
+    for (const under of [...atmosphere(T), 'map-ground']) expect(contrast(T, 'control-edge', 'glass-bar', under), `control-edge on glass-bar over ${under}`).toBeGreaterThanOrEqual(3);
+  });
+
   it("the current language's fill on the header glass over every colour of the atmosphere: at least 3:1 (V17: Ink in dark)", () => {
     const fill = T === DARK ? 'ink' : 'ink-fill';
     for (const stop of atmosphere(T)) expect(contrast(T, fill, 'glass-bar', stop), `${fill} on glass-bar over ${stop}`).toBeGreaterThanOrEqual(3);

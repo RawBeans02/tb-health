@@ -75,6 +75,28 @@ test.describe('header and tab bar', () => {
     await expect(page.locator('.site-header [role="group"]')).toHaveAttribute('aria-label', 'Language / Wika');
   });
 
+  test("the header's language switch is design v3's pill; the footer's keeps the box", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    const pill = page.locator('.site-header .lang-toggle');
+    await expect(pill).toHaveCSS('border-top-color', 'rgb(122, 133, 140)');
+    await expect(pill).toHaveCSS('border-top-width', '1.5px');
+    await expect(pill).toHaveCSS('border-top-left-radius', '999px');
+    await expect(pill).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(pill).toHaveCSS('padding-top', '2px');
+    await expect(pill).toHaveCSS('column-gap', '2px');
+    for (const lang of ['en', 'fil'] as const) {
+      await expect(langLink(page, lang)).toHaveCSS('border-top-left-radius', '999px');
+      await expect(langLink(page, lang)).toHaveCSS('border-left-width', '0px');
+      expect((await langLink(page, lang).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(langLink(page, 'en')).toHaveCSS('color', 'rgb(242, 240, 234)');
+    const box = page.locator('.site-footer .lang-toggle');
+    await expect(box).toHaveCSS('border-top-color', 'rgb(20, 33, 43)');
+    await expect(box).toHaveCSS('border-top-left-radius', '6px');
+    await expect(box.locator('a').last()).toHaveCSS('border-left-width', '1.5px');
+  });
+
   test("tab bar: four tabs with design v3's short labels, 60px tall, current one marked; the footer keeps the full labels", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/fil');

@@ -196,6 +196,27 @@ main:focus {
   }
 }
 
+/* The header's switch is a pill (design v3's SiteHeader.dc.html:34–37): a Control-colour edge
+   round a Surface fill, 2px inside it and between the two. The footer's keeps the box, as
+   design v3's SiteFooter.dc.html does. The selected language's colours are the same (V17). */
+.site-header .lang-toggle {
+  gap: 2px;
+  padding: 2px;
+  border-color: var(--control-edge);
+  border-radius: var(--radius-capsule);
+  background: var(--surface);
+}
+
+.site-header .lang-toggle a,
+.site-header .lang-toggle a:first-child,
+.site-header .lang-toggle a:last-child {
+  border-radius: var(--radius-capsule);
+}
+
+.site-header .lang-toggle a:last-child {
+  border-left: 0;
+}
+
 @media (max-width: 23.74875em) {
   .site-header-row {
     gap: 8px;
