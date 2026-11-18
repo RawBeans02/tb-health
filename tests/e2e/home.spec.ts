@@ -141,7 +141,7 @@ test.describe('planner', () => {
     await expect.poll(() => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.route-step[data-i="3"] .rail-fill')!).transform).d), { timeout: 3000 }).toBeCloseTo(1);
   });
 
-  test("each stop disc fills by opacity alone, in the rail's teal once drawn (step 15.5)", async ({ page }) => {
+  test("each stop disc fills with opacity and a scale from 0.9 only (design v3), in the rail's teal once drawn (step 15.5)", async ({ page }) => {
     await ready(page);
     await field(page).fill('Quezon City');
     await submit(page).click();
@@ -151,12 +151,29 @@ test.describe('planner', () => {
         const el = document.querySelector(`.route-step[data-i="${i}"] .stop-disc`)!;
         const fill = getComputedStyle(el, '::after');
         const rail = getComputedStyle(document.querySelector(`.route-step[data-i="${i}"] .rail-fill`)!);
-        return { opacity: Number(fill.opacity), animates: fill.transitionProperty, railTeal: fill.backgroundColor === rail.backgroundColor, discStill: getComputedStyle(el).transitionDuration };
+        const scale = fill.transform === 'none' ? 1 : new DOMMatrix(fill.transform).a;
+        return {
+          opacity: Number(fill.opacity),
+          scale,
+          animates: fill.transitionProperty,
+          over: fill.transitionDuration,
+          curve: fill.transitionTimingFunction,
+          after: fill.transitionDelay,
+          railTeal: fill.backgroundColor === rail.backgroundColor,
+          discStill: getComputedStyle(el).transitionDuration,
+        };
       }, i);
-    // Disc 3 fills at 1,210ms, so just after the route appears it's still clear.
-    expect((await disc(3)).opacity).toBeLessThan(0.2);
+    // Disc 3 fills at 1,210ms, so just after the route appears it's still clear and at 0.9.
+    const early = await disc(3);
+    expect(early.opacity).toBeLessThan(0.2);
+    expect(early.scale).toBeLessThan(0.95);
     await expect.poll(async () => (await disc(3)).opacity, { timeout: 3000 }).toBe(1);
-    for (const i of [1, 2, 3]) expect(await disc(i), `disc ${i}`).toEqual({ opacity: 1, animates: 'opacity', railTeal: true, discStill: '0s' });
+    // Home.dc.html:420–421: opacity over 220ms, transform over 320ms, on --tb-ease, at (i + 1) × 430 − 80ms
+    // (one delay, for both).
+    const curve = 'cubic-bezier(0.23, 1, 0.32, 1)';
+    for (const [i, after] of [[1, '0.35s'], [2, '0.78s'], [3, '1.21s']] as const) {
+      expect(await disc(i), `disc ${i}`).toEqual({ opacity: 1, scale: 1, animates: 'opacity, transform', over: '0.22s, 0.32s', curve: `${curve}, ${curve}`, after, railTeal: true, discStill: '0s' });
+    }
   });
 
   test('a new route draws in, and appears drawn at once under reduced motion', async ({ page }) => {

@@ -380,10 +380,11 @@
   font-weight: 700;
 }
 
-/* The drawn fill, with the number again (data-n; the disc is aria-hidden). It fades in over the
-   undrawn disc by opacity (step 15.5, the animation-performance skill): the draw-in composites
-   instead of repainting the disc and its number each frame, as background-color and color did.
-   Inside the ring, so the ring stays in forced colours. */
+/* The drawn fill, with the number again (data-n; the disc is aria-hidden). It fills over the
+   undrawn disc with opacity and transform only (design v3's motion: Home.dc.html:420–421, opacity
+   over 220ms and a 0.9 to 1 scale over 320ms, both on --tb-ease), so the draw-in composites
+   instead of repainting the disc and its number each frame (step 15.5, the animation-performance
+   skill). Inside the ring, so the ring stays in forced colours. */
 .stop-disc::after {
   content: attr(data-n);
   position: absolute;
@@ -393,11 +394,12 @@
   border-radius: 50%;
   background: var(--teal);
   color: var(--on-teal);
-  transition: opacity 260ms ease;
+  transition: opacity 220ms var(--tb-ease), transform 320ms var(--tb-ease);
 }
 
 .route[data-drawn='false'] .stop-disc::after {
   opacity: 0;
+  transform: scale(0.9);
   transition: none;
 }
 
