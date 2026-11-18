@@ -120,6 +120,10 @@ test.describe('focus stays visible when zoomed (B10, WCAG 2.4.11)', () => {
       await page.setViewportSize({ width, height });
       await page.goto('/places', { waitUntil: 'networkidle' });
       await page.locator('.site-footer a').last().focus();
+      // That focus scrolls smoothly to the footer (V30): let it end before the first Shift+Tab.
+      // WebKit moves focus during an in-flight smooth scroll without scrolling to it, so the
+      // field 6,800px up stayed off screen in about half of the step 17 baseline's runs.
+      await scrollSettled(page);
       const hidden: string[] = [];
       const check = async () => {
         const { top, bottom } = await band(page);
@@ -144,6 +148,35 @@ test.describe('focus stays visible when zoomed (B10, WCAG 2.4.11)', () => {
         if (seen) hidden.push(seen);
       }
       expect(hidden).toEqual([]);
+    });
+  }
+
+  // A reader who presses Tab, or Shift+Tab, ten times without pausing moves focus while the last
+  // focus is still scrolling smoothly into view (V30). In WebKit a focus change during an in-flight
+  // smooth scroll can be left off screen (step 17's baseline; the lead's real-reader check). Once
+  // the page is still, the focused element must be on screen. WebKit's Tab reaches only text
+  // fields unless Option is held, so it presses Option+Tab there, as Safari's keyboard users do
+  // to reach links and buttons (and as the skip link test does).
+  for (const back of [false, true]) {
+    test(`${back ? 'Shift+Tab' : 'Tab'} ten times without a pause, through Places at 200%`, async ({ page, browserName }) => {
+      await page.setViewportSize({ width: 640, height: 450 });
+      await page.goto('/places', { waitUntil: 'networkidle' });
+      if (back) {
+        await page.locator('.site-footer a').last().focus();
+        await scrollSettled(page);
+      }
+      const key = `${browserName === 'webkit' ? 'Alt+' : ''}${back ? 'Shift+' : ''}Tab`;
+      for (let i = 0; i < 10; i++) await page.keyboard.press(key);
+      await scrollSettled(page);
+      const { top, bottom } = await band(page);
+      const where = await page.evaluate(({ top, bottom }) => {
+        const el = document.activeElement as HTMLElement | null;
+        if (!el || el === document.body) return 'nothing focused';
+        if (el.closest('.site-header, .tab-bar')) return null;
+        const r = el.getBoundingClientRect();
+        return Math.min(r.bottom, bottom) - Math.max(r.top, top) > 0 ? null : `${el.localName} "${(el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(r.top)}..${Math.round(r.bottom)}`;
+      }, { top, bottom });
+      expect(where).toBeNull();
     });
   }
 });
