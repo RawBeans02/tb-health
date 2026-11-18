@@ -5,7 +5,7 @@
 // didn't replace (V25: the live palette stays).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { readTokens } from './css-tokens.ts';
+import { readRules, readTokens } from './css-tokens.ts';
 
 const tokens = readTokens('src/styles/tokens.css');
 // theme.css's tokens, by their names after --tb-.
@@ -122,6 +122,46 @@ const MOTION: Record<string, string> = {
   'tb-ease': 'cubic-bezier(0.23, 1, 0.32, 1)',
 };
 
+// Design v3 (step 17, V24, V25, docs/step-17-design-v3.md call 1): the tokens the drop's
+// theme.css (design/v8/theme.css) adds to its default theme, v1, the live palette, under the
+// site's names: the atmosphere, the browser bar's colour, the hairline, the card and float
+// shadows, the glass fills, the lungs' colours and the two other motion curves. By the name each
+// has in theme.css, after --tb-.
+const V3: Record<string, string> = {
+  'canvas-bg': 'canvas-bg',
+  'map-bg': 'map-bg',
+  chrome: 'chrome',
+  hairline: 'hairline',
+  'card-shadow': 'card-shadow',
+  'float-shadow': 'float-shadow',
+  'glass-fill': 'glass-fill',
+  'glass-bar': 'glass-bar',
+  'glass-edge': 'glass-edge',
+  'glass-shine': 'glass-shine',
+  'glass-sheen': 'glass-sheen',
+  'lung-lo': 'lung-lo',
+  'lung-hi': 'lung-hi',
+  'lung-spec': 'lung-spec',
+  'lung-shadow': 'lung-shadow',
+  'tb-ease-sheet': 'ease-sheet',
+  'tb-ease-move': 'ease-move',
+};
+// One value in both schemes: the hairline is Ink at 8%, so it follows the scheme by itself, and
+// the curves aren't colours. theme.css gives them no dark value either.
+const V3_ONE_VALUE = ['hairline', 'tb-ease-sheet', 'tb-ease-move'];
+// v1's rules in the drop's theme.css: the light one after the rules every theme shares, and the
+// dark one in its dark @media.
+const DROP = readRules('design/v8/theme.css');
+const V1 = ':root, :root[data-theme="v1"], [data-theme-scope="v1"]';
+const DARK_MEDIA = '@media (prefers-color-scheme: dark)';
+const dropLight = unprefixed({ ...DROP.get(':root'), ...DROP.get(':root, [data-theme-scope]'), ...DROP.get(V1) });
+const drop = {
+  light: dropLight,
+  dark: { ...dropLight, ...unprefixed({ ...DROP.get(`${DARK_MEDIA} :root, [data-theme-scope]`), ...DROP.get(`${DARK_MEDIA} ${V1}`) }) },
+};
+/** A theme.css value with its var(--tb-…) references renamed as the site names them (only Ink is referred to). */
+const siteVars = (value: string) => value.replace(/var\(--tb-ink\)/g, 'var(--ink)');
+
 // Each token with a dark value, and the theme.css token with the same light value and role.
 const THEME: Record<string, string> = {
   canvas: 'canvas',
@@ -181,8 +221,38 @@ describe('light values (step 15.2)', () => {
 
   it('the tokens dark mode added have the light values of the ones they split from', () => {
     expect(Object.fromEntries(Object.keys(ADDED).map((name) => [name, tokens.light[name]]))).toEqual(ADDED);
-    expect(Object.keys(tokens.light).sort()).toEqual([...Object.keys(AT_9075DEF), ...Object.keys(ADDED), ...Object.keys(MOTION)].sort());
+    expect(Object.keys(tokens.light).sort()).toEqual([...Object.keys(AT_9075DEF), ...Object.keys(ADDED), ...Object.keys(MOTION), ...Object.keys(V3)].sort());
     expect(Object.fromEntries(Object.keys(MOTION).map((name) => [name, tokens.light[name]]))).toEqual(MOTION);
+  });
+});
+
+describe("design v3's tokens (step 17): theme.css's default theme, v1 (design/v8/theme.css, V24, V25)", () => {
+  it('the drop gives v1 each of them, in light and in dark', () => {
+    expect(Object.values(V3).filter((tb) => !drop.light[tb])).toEqual([]);
+    expect(Object.values(V3).filter((tb) => !drop.dark[tb])).toEqual([]);
+  });
+
+  it.each(Object.entries(V3))("--%s is v1's --tb-%s in light", (name, tb) => {
+    expect(norm(tokens.light[name])).toBe(norm(siteVars(drop.light[tb])));
+  });
+
+  it.each(Object.entries(V3).filter(([name]) => !V3_ONE_VALUE.includes(name)))("--%s takes v1's dark --tb-%s, on screen only", (name, tb) => {
+    expect(norm(tokens.dark[name])).toBe(norm(siteVars(drop.dark[tb])));
+    expect(norm(tokens.dark[name])).not.toBe(norm(tokens.light[name]));
+  });
+
+  it.each(V3_ONE_VALUE)('--%s has one value in both schemes, as in theme.css', (name) => {
+    expect(tokens.dark[name]).toBeUndefined();
+    expect(drop.dark[V3[name]]).toBe(drop.light[V3[name]]);
+  });
+
+  it("the light atmosphere starts at Map ground and reaches Canvas by 960px; the dark one ends on the dark Canvas", () => {
+    expect(tokens.light['canvas-bg']).toMatch(new RegExp(`linear-gradient\\(180deg, ${tokens.light['map-ground']} 0px, .*, ${tokens.light.canvas} 960px\\)$`));
+    expect(tokens.dark['canvas-bg']).toMatch(new RegExp(`linear-gradient\\(180deg, ${tokens.dark['map-ground']} 0px, .*, ${tokens.dark.canvas} 800px\\)$`));
+  });
+
+  it('the browser bar takes the top of the page: Map ground in each scheme', () => {
+    expect([tokens.light.chrome, tokens.dark.chrome]).toEqual([tokens.light['map-ground'], tokens.dark['map-ground']]);
   });
 });
 
@@ -214,8 +284,9 @@ describe("dark values from v8's theme.css (design/v8/design_handoff_tb_ph/protot
     expect(norm(tokens.dark[name])).toBe(light);
   });
 
-  it('only those tokens change in dark mode: the Film screen, the map popups and the rest keep theirs', () => {
-    expect(Object.keys(tokens.dark).sort()).toEqual([...Object.keys(THEME), ...Object.keys(OWNER), ...Object.keys(SHADOWS)].sort());
+  it("only those tokens and design v3's change in dark mode: the Film screen, the map popups and the rest keep theirs", () => {
+    const v3Dark = Object.keys(V3).filter((name) => !V3_ONE_VALUE.includes(name));
+    expect(Object.keys(tokens.dark).sort()).toEqual([...Object.keys(THEME), ...Object.keys(OWNER), ...Object.keys(SHADOWS), ...v3Dark].sort());
   });
 
   it('the dot story canvas gets the applyScheme palette (DotStory.dc.html)', () => {

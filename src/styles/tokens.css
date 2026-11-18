@@ -128,6 +128,37 @@
   /* Motion (Design v2 as design v3's theme.css refines it, V30): the curve for anything that
      responds or enters, a press among them (global.css). */
   --tb-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Design v3's other two curves (theme.css): sheets, and things that travel on screen. */
+  --tb-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --tb-ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* Design v3 (V24, V25; docs/step-17-design-v3.md): the tokens design/v8/theme.css adds to its
+     default theme, v1, the live palette, under the site's names, with v1's values
+     (tests/unit/tokens.test.ts holds the map). Every token above keeps its value.
+     The page's atmosphere (chrome.css, .page): Map ground at the top, Canvas by 960px, under a
+     soft white bloom; text-safe at its least favourable stop (tests/unit/contrast.test.ts).
+     Home's backdrop has its own. */
+  --canvas-bg: radial-gradient(1000px 560px at 86% -120px, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 64%), linear-gradient(180deg, #DCE6E5 0px, #E4EBEB 280px, #ECF0F0 600px, #F1F3F4 960px);
+  --map-bg: radial-gradient(680px 560px at 78% 330px, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0) 68%), linear-gradient(172deg, #D6E2E1 0%, #DCE6E5 44%, #E8EEEE 100%);
+  /* The browser bar's colour, the top of the page: the theme-color metas (BaseLayout) take it. */
+  --chrome: #DCE6E5;
+  /* Depth: a hairline (Ink at 8%, so it follows the scheme), the white groups' card shadow and
+     the floating layer's shadow. */
+  --hairline: color-mix(in srgb, var(--ink) 8%, transparent);
+  --card-shadow: 0 0 0 1px rgba(20, 33, 43, 0.05), 0 1px 2px rgba(20, 33, 43, 0.05), 0 18px 36px -22px rgba(20, 33, 43, 0.26);
+  --float-shadow: 0 2px 6px rgba(20, 33, 43, 0.06), 0 28px 64px -24px rgba(20, 33, 43, 0.32);
+  /* Glass (chrome.css: .glass, .glass-bar, .glass-float): the panel and bar fills, the edge,
+     the top shine and the panel's sheen. */
+  --glass-fill: rgba(255, 255, 255, 0.64);
+  --glass-bar: rgba(255, 255, 255, 0.72);
+  --glass-edge: rgba(255, 255, 255, 0.75);
+  --glass-shine: rgba(255, 255, 255, 0.9);
+  --glass-sheen: rgba(255, 255, 255, 0.28);
+  /* Home's lungs (icons/lungs-v3.webp, three alpha masks), coloured by these. */
+  --lung-lo: #86A9AA;
+  --lung-hi: #FFFFFF;
+  --lung-spec: #FFFFFF;
+  --lung-shadow: rgba(20, 33, 43, 0.2);
 }
 
 /* Dark mode (V7): design/v8/theme.css's dark values, each on the token with the same light
@@ -173,5 +204,21 @@
     --sheet-glass-bg: rgba(24, 33, 38, 0.7);
     --sheet-glass-edge: rgba(255, 255, 255, 0.12);
     --sheet-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 20px 50px rgba(0, 0, 0, 0.45);
+
+    /* Design v3: theme.css's v1 dark values. The hairline follows the dark Ink by itself. */
+    --canvas-bg: radial-gradient(1000px 600px at 20% -140px, #1A3037, rgba(26, 48, 55, 0) 70%), linear-gradient(180deg, #13272C 0px, #101C20 320px, #0E1417 800px);
+    --map-bg: radial-gradient(660px 540px at 78% 330px, rgba(108, 199, 195, 0.14), rgba(108, 199, 195, 0) 68%), linear-gradient(172deg, #17343A 0%, #13272C 50%, #0F1B1F 100%);
+    --chrome: #13272C;
+    --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 18px 36px -22px rgba(0, 0, 0, 0.7);
+    --float-shadow: 0 2px 6px rgba(0, 0, 0, 0.25), 0 28px 64px -24px rgba(0, 0, 0, 0.75);
+    --glass-fill: rgba(24, 33, 38, 0.66);
+    --glass-bar: rgba(20, 29, 34, 0.74);
+    --glass-edge: rgba(255, 255, 255, 0.12);
+    --glass-shine: rgba(255, 255, 255, 0.14);
+    --glass-sheen: rgba(255, 255, 255, 0.05);
+    --lung-lo: rgba(108, 199, 195, 0.2);
+    --lung-hi: rgba(231, 240, 240, 0.42);
+    --lung-spec: rgba(255, 255, 255, 0.8);
+    --lung-shadow: rgba(0, 0, 0, 0.35);
   }
 }

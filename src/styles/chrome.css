@@ -10,6 +10,16 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  /* Design v3's atmosphere (tokens.css --canvas-bg): Map ground at the top, Canvas by 960px. The
+     body keeps the flat canvas, which shows past the page's ends. */
+  background: var(--canvas-bg);
+}
+
+/* A page prints flat, as before design v3: Check's summary on white (check.css). */
+@media print {
+  .page {
+    background: none;
+  }
 }
 
 .page > main {

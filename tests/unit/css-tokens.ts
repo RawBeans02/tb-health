@@ -1,7 +1,7 @@
 // Reads a stylesheet's custom properties: the :root rule outside any @media (the light values)
 // and the :root rule inside its prefers-color-scheme: dark @media (the dark ones). Used for
 // tokens.css and v8's theme.css: design/v8/design_handoff_tb_ph/prototype/theme.css since the
-// design v3 drop (step 15.2, V7, V25).
+// design v3 drop (step 15.2, V7, V25). readRules reads design v3's own theme.css (step 17).
 import { readFileSync } from 'node:fs';
 
 export type Tokens = Record<string, string>;
@@ -15,6 +15,36 @@ function root(css: string, where: string): Tokens {
   const rules = [...css.matchAll(/:root\s*\{([^}]*)\}/g)];
   if (rules.length !== 1) throw new Error(`${where}: ${rules.length} :root rules, expected 1`);
   return declarations(rules[0][1]);
+}
+
+/**
+ * Every style rule's custom properties, by its selector (whitespace collapsed), prefixed with the
+ * at-rules around it when it sits in any (`@media (prefers-color-scheme: dark) :root`). Rules
+ * with the same key merge in source order, later over earlier, as the cascade would. For design
+ * v3's theme.css (design/v8/theme.css), which has a :root rule a theme, so readTokens can't read
+ * it (step 17).
+ */
+export function readRules(file: string): Map<string, Tokens> {
+  const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = new Map<string, Tokens>();
+  const open: string[] = [];
+  let from = 0;
+  for (let i = 0; i < css.length; i++) {
+    if (css[i] === '{') {
+      open.push(css.slice(from, i).trim().replace(/\s+/g, ' '));
+      from = i + 1;
+    } else if (css[i] === '}') {
+      const prelude = open.pop();
+      if (prelude === undefined) throw new Error(`${file}: an unmatched }`);
+      if (!prelude.startsWith('@')) {
+        const key = [...open, prelude].join(' ');
+        rules.set(key, { ...rules.get(key), ...declarations(`${css.slice(from, i)};`) });
+      }
+      from = i + 1;
+    }
+  }
+  if (open.length) throw new Error(`${file}: ${open.length} unclosed blocks`);
+  return rules;
 }
 
 export function readTokens(file: string): { light: Tokens; dark: Tokens; darkQuery: string } {

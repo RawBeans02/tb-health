@@ -159,6 +159,47 @@ describe('token contrast, light only', () => {
   });
 });
 
+// Design v3's atmosphere (step 17; tokens.css --canvas-bg, on every page's .page): Map ground at
+// the top, Canvas by 960px (by 800px in dark), under a bloom: translucent white in light, #1A3037
+// in dark. Text on the page sits on it, so every text pair on the canvas is checked on every
+// colour the gradients name. The least favourable is the top stop in light (#DCE6E5) and the
+// dark bloom's centre (#1A3037); the light bloom only lightens what's under it. axe can't measure
+// text on a gradient, so these carry the check. HANDOFF.md › "Design v3 (17 Nov 2026)" › "New
+// colour pairs" lists four, and the brief (docs/step-17-design-v3.md, call 6) the site's numbers.
+/** The opaque colours the atmosphere's gradients name: its stops, and the dark bloom's centre. */
+function atmosphere(T: Tokens): string[] {
+  return [...new Set(T['canvas-bg'].match(/#[0-9A-Fa-f]{6}\b/g) ?? [])];
+}
+const ON_CANVAS = TEXT.filter(([, bg, ...under]) => bg === 'canvas' && !under.length).map(([fg]) => fg);
+
+describe.each(SCHEMES)("text on design v3's atmosphere, %s", (_, T) => {
+  it('the atmosphere names its stops', () => {
+    expect(atmosphere(T).length).toBeGreaterThanOrEqual(3);
+    expect(ON_CANVAS.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it.each(ON_CANVAS)('text %s: at least 4.5:1 on every colour of the atmosphere', (fg) => {
+    for (const stop of atmosphere(T)) expect(contrast(T, fg, stop), `${fg} on ${stop}`).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("design v3's new colour pairs (HANDOFF.md, the brief's numbers)", () => {
+  it('the least favourable stops are #DCE6E5 in light and the bloom, #1A3037, in dark', () => {
+    const worst = (T: Tokens, fg: string) => atmosphere(T).reduce((a, b) => (contrast(T, fg, a) <= contrast(T, fg, b) ? a : b));
+    expect(worst(LIGHT, 'tb-red')).toBe('#DCE6E5');
+    expect(worst(LIGHT, 'muted')).toBe('#DCE6E5');
+    expect(worst(DARK, 'muted')).toBe('#1A3037');
+    expect(worst(DARK, 'tb-red')).toBe('#1A3037');
+  });
+
+  it('TB red on #DCE6E5 is 4.58:1, Muted on #DCE6E5 4.92:1, dark Muted on #1A3037 5.40:1 and dark red on #1A3037 4.65:1', () => {
+    expect(contrast(LIGHT, 'tb-red', '#DCE6E5').toFixed(2)).toBe('4.58');
+    expect(contrast(LIGHT, 'muted', '#DCE6E5').toFixed(2)).toBe('4.92');
+    expect(contrast(DARK, 'muted', '#1A3037').toFixed(2)).toBe('5.40');
+    expect(contrast(DARK, 'tb-red', '#1A3037').toFixed(2)).toBe('4.65');
+  });
+});
+
 /** `T` with the 16% TB red that fills d2's gap (panels.ts gap, primitives.ts ts(): fo 0.16) as --gap. */
 function withGap(T: Tokens): Tokens {
   const [r, g, b] = color(T, 'tb-red');
