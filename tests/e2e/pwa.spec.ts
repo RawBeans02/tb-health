@@ -135,7 +135,8 @@ test.describe('phone app', () => {
       expect(new URL(url).search, url).toMatch(/^(\?__WB_REVISION__=[0-9a-f]+)?$/);
     }
     const precache = entries.filter((e) => e.cache.startsWith('workbox-precache'));
-    expect(precache.length).toBeLessThanOrEqual(60);
+    // 62 entries since step 17 (docs/step-17-design-v3.md, call 6: the 500 font and the lungs).
+    expect(precache.length).toBeLessThanOrEqual(62);
     expect(precache.reduce((sum, e) => sum + e.bytes, 0)).toBeLessThanOrEqual(3 * 1024 * 1024);
     expect(entries.some((e) => e.url.endsWith(`/place/${VISITED}`))).toBe(true);
   });

@@ -63,6 +63,9 @@ export default defineConfig({
       options: {
         variants: [
           { weight: 400, style: 'normal', src: [fontsource('atkinson-hyperlegible-next', 'atkinson-hyperlegible-next-latin-400-normal.woff2')] },
+          // Design v3's display weight (Home's headline, step 17), from the same package: nothing
+          // downloaded. Preloaded only where a first screen uses it, not with 400 and 700.
+          { weight: 500, style: 'normal', src: [fontsource('atkinson-hyperlegible-next', 'atkinson-hyperlegible-next-latin-500-normal.woff2')] },
           { weight: 700, style: 'normal', src: [fontsource('atkinson-hyperlegible-next', 'atkinson-hyperlegible-next-latin-700-normal.woff2')] },
           { weight: 400, style: 'italic', src: [fontsource('atkinson-hyperlegible-next', 'atkinson-hyperlegible-next-latin-400-italic.woff2')] },
         ],

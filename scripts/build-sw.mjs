@@ -16,7 +16,9 @@ import { precachePages } from '../src/lib/offline.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(root, 'dist');
-const BUDGET = { entries: 60, bytes: 3 * 1024 * 1024 };
+// 62 entries since step 17 (the lead's call in docs/step-17-design-v3.md, call 6): design v3 adds
+// two, the Atkinson 500 font and Home's lungs. The 3 MB stays.
+const BUDGET = { entries: 62, bytes: 3 * 1024 * 1024 };
 
 // Same switch as the pages (Q9): a build without Check saves no /check.
 const features = { check: process.env.TBPH_CHECK !== 'false' };

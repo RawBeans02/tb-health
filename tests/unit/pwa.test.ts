@@ -44,6 +44,13 @@ describe('webManifest', () => {
   });
 });
 
+describe('the precache budget (PLAN §4.6)', () => {
+  it("is 62 entries and 3 MB since step 17 (the lead's call: design v3's 500 font and the lungs), in the build and in PLAN.md", () => {
+    expect(/const BUDGET = \{ entries: (\d+), bytes: 3 \* 1024 \* 1024 \};/.exec(readFileSync('scripts/build-sw.mjs', 'utf8'))?.[1]).toBe('62');
+    expect(readFileSync('docs/PLAN.md', 'utf8')).toContain('- Precache ≤ 62 entries and ≤ 3 MB stored on a first visit');
+  });
+});
+
 describe('precachePages', () => {
   it('saves the core routes and both stand-ins in both languages', () => {
     expect(precachePages({ check: true })).toEqual([

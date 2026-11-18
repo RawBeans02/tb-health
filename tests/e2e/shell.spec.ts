@@ -1,4 +1,5 @@
 // Step 2: header, tab bar, footer, skip link, language links and 404s (PLAN §5).
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
 import { chromeSnapshot, scrollSettled } from './helpers.ts';
@@ -124,6 +125,27 @@ test.describe('header and tab bar', () => {
         .flatMap((rule) => [...rule.cssRules].map((r) => r.cssText)),
     );
     expect(fallback.join('\n')).toMatch(/\.glass, \.glass-bar, \.glass-float \{[^}]*background: var\(--surface\);[^}]*border-color: var\(--rule\)/);
+  });
+});
+
+test.describe('fonts (step 17)', () => {
+  test("Atkinson Hyperlegible Next comes at 400, 400 italic, 500 (design v3) and 700 from this site, the 500 the Fontsource file; every page preloads only 400 and 700", async ({ page, request }) => {
+    await page.goto('/');
+    const faces = await page.evaluate(() =>
+      [...document.styleSheets]
+        .flatMap((sheet) => [...sheet.cssRules])
+        .filter((rule): rule is CSSFontFaceRule => rule instanceof CSSFontFaceRule)
+        .map((rule) => ({ family: rule.style.getPropertyValue('font-family').replace(/["']/g, ''), weight: rule.style.getPropertyValue('font-weight'), style: rule.style.getPropertyValue('font-style'), src: rule.style.getPropertyValue('src') })),
+    );
+    const atkinson = faces.filter((face) => face.family === 'Atkinson Hyperlegible Next');
+    expect(atkinson.map((face) => `${face.weight} ${face.style}`).sort()).toEqual(['400 italic', '400 normal', '500 normal', '700 normal']);
+    const url = /url\("?([^")]+)"?\)/.exec(atkinson.find((face) => face.weight === '500')!.src)![1];
+    expect(url).toMatch(/^\/_astro\/fonts\/[0-9a-f]+\.woff2$/);
+    const file = await (await request.get(url)).body();
+    expect(file.equals(readFileSync('node_modules/@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-500-normal.woff2'))).toBe(true);
+    const preloads = await page.locator('link[rel="preload"][as="font"]').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+    expect(preloads).toHaveLength(2);
+    expect(preloads).not.toContain(url);
   });
 });
 
