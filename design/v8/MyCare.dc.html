@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F1F3F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1417" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="theme.css">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TB PH">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<script src="pwa.js" defer></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My care | TB PH</title>
+  <meta name="description" content="Record your TB consultations, medicines and results, and share them with your health worker.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,400&family=Newsreader:opsz,wght@6..72,600&display=swap">
+  <style>*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{margin:0;background:var(--tb-canvas, #F1F3F4);color:var(--tb-ink, #14212B);font-family:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:18px;line-height:1.5}a{color:var(--tb-accent-text, #175458);text-decoration-thickness:1.5px;text-underline-offset:3px}a:hover{color:var(--tb-ink, #14212B)}:focus-visible{outline:3px solid var(--tb-ink, #14212B);outline-offset:3px}h1,h2,h3,p,ul,ol{margin:0}button,input,select,textarea{font:inherit;color:inherit}</style>
+  <script src="tbph-care.js"></script>
+  <script src="tbph-sheet.js"></script>
+  <script src="tbph-qr.js"></script>
+</helmet>
+<div lang="{{ lang }}" style="min-height:100dvh; display:flex; flex-direction:column; background:var(--tb-canvas-bg, var(--tb-canvas, #F1F3F4));">
+  <div style="position:sticky; top:0; z-index:40;">
+    <dc-import name="SiteHeader" lang="{{ lang }}" current="care" on-lang="{{ setLang }}" hint-size="100%,65px"></dc-import>
+  </div>
+  <p class="tb-banner" role="note"><i aria-hidden="true">!</i><span>{{ t.banner }}</span></p>
+  <main id="main" tabindex="-1" style="flex:1; outline:none;">
+    <div class="c-wrap" style="max-width:760px;">
+      <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+        <div role="status" aria-label="{{ t.loading }}" style="display:grid; gap:24px;">
+          <h1 class="tb-vh">{{ t.h1 }}</h1>
+          <span class="tb-skel" style="width:46%; height:44px;"></span>
+          <span class="tb-skel" style="height:236px; border-radius:28px;"></span>
+          <span class="tb-skel" style="height:168px; border-radius:22px;"></span>
+          <span class="tb-skel" style="height:300px; border-radius:22px;"></span>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+        <div role="alert" style="display:grid; gap:14px; justify-items:start; max-width:34rem;">
+          <h1 class="c-h1">{{ t.h1 }}</h1>
+          <p class="c-lede">{{ t.errText }}</p>
+          <button type="button" class="c-cap" onClick="{{ retry }}">{{ t.retry }}</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}">
+        <div class="c-enter" style="display:grid; gap:20px; max-width:34rem;">
+          <h1 class="c-h1">{{ t.h1 }}</h1>
+          <p class="c-lede">{{ t.outLede }}</p>
+          <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center;">
+            <a class="c-btn" href="Account.dc.html">{{ t.create }}</a>
+            <a class="c-cap" href="Account.dc.html">{{ t.login }}</a>
+          </div>
+          <p class="c-muted">{{ t.demo }}</p>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isDoctor }}" hint-placeholder-val="{{ false }}">
+        <div class="c-enter" style="display:grid; gap:16px; max-width:34rem; justify-items:start;">
+          <h1 class="c-h1">{{ t.h1 }}</h1>
+          <p class="c-lede">{{ t.docLede }}</p>
+          <a class="c-btn" href="Doctor.dc.html">{{ t.goDoctor }}</a>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isPatient }}" hint-placeholder-val="{{ true }}">
+        <div style="display:grid; gap:24px;">
+          <div style="display:grid; gap:2px;">
+            <p class="c-eyebrow">{{ hello }}</p>
+            <h1 class="c-h1">{{ t.h1 }}</h1>
+          </div>
+
+          <section class="c-hero" aria-labelledby="today-h">
+            <div style="display:flex; align-items:baseline; justify-content:space-between; gap:4px 12px; flex-wrap:wrap;">
+              <h2 id="today-h" class="c-h2">{{ t.todayH }}</h2>
+              <span class="c-muted">{{ todayLine }}</span>
+            </div>
+            <sc-if value="{{ hasDoses }}" hint-placeholder-val="{{ true }}">
+              <ul class="c-plain">
+                <sc-for list="{{ doses }}" as="d" hint-placeholder-count="1">
+                  <li class="c-dose">
+                    <div class="c-dose-top">
+                      <div style="min-width:0; display:grid; gap:6px;">
+                        <span class="c-time">{{ d.time }}</span>
+                        <span style="font-size:18px; font-weight:700; line-height:1.3;">{{ d.name }}</span>
+                        <span class="c-muted">{{ d.meta }}</span>
+                      </div>
+                      <span class="c-mark" data-on="{{ d.on }}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+                    </div>
+                    <div class="c-swap">
+                      <button type="button" class="c-btn c-btn-block" data-show="{{ d.showTake }}" onClick="{{ d.toggle }}">{{ t.take }}</button>
+                      <div class="c-taken" data-show="{{ d.showDone }}"><span role="status" style="font-size:18px; font-weight:700; color:var(--tb-accent-text, #175458);">{{ d.at }}</span><button type="button" class="c-link" onClick="{{ d.toggle }}">{{ t.undo }}</button></div>
+                    </div>
+                  </li>
+                </sc-for>
+              </ul>
+              <div style="display:grid; gap:10px; padding-top:12px; border-top:1px solid var(--tb-separator, #E3E6E8);">
+                <button type="button" role="switch" aria-checked="{{ remOn }}" onClick="{{ toggleRem }}" class="c-opt" style="display:flex; align-items:center; gap:12px; min-height:48px; padding:0; border:0;">
+                  <span style="flex:1; min-width:0; font-size:17px; line-height:1.35;">{{ t.remind }}</span>
+                  <span class="c-switch" aria-hidden="true"></span>
+                </button>
+                <sc-if value="{{ remShow }}" hint-placeholder-val="{{ false }}">
+                  <label class="c-enter" style="display:flex; align-items:center; justify-content:space-between; gap:8px 12px; flex-wrap:wrap;"><span class="c-label">{{ t.remTime }}</span><input class="c-field" type="time" value="{{ remTime }}" onChange="{{ onRemTime }}" style="width:auto; min-width:150px;"></label>
+                </sc-if>
+              </div>
+            </sc-if>
+            <sc-if value="{{ noDoses }}" hint-placeholder-val="{{ false }}">
+              <div style="display:grid; gap:12px; justify-items:start; padding:8px 0 4px;">
+                <p style="font-size:18px; line-height:1.45; color:var(--tb-secondary, #3F4B53);">{{ t.noMeds }}</p>
+                <button type="button" class="c-cap" onClick="{{ addMed }}">{{ t.addM }}</button>
+              </div>
+            </sc-if>
+          </section>
+
+          <section class="c-card" aria-labelledby="feel-h">
+            <div style="display:flex; justify-content:space-between; gap:12px; align-items:baseline;"><h2 id="feel-h" class="c-h2">{{ t.feelH }}</h2><span class="c-muted">{{ feelWhen }}</span></div>
+            <p style="font-size:18px; line-height:1.45; overflow-wrap:anywhere;">{{ feelText }}</p>
+            <sc-if value="{{ hasFeelLast }}" hint-placeholder-val="{{ false }}"><p class="c-muted" style="overflow-wrap:anywhere;">{{ feelLast }}</p></sc-if>
+            <sc-if value="{{ feelFlag }}" hint-placeholder-val="{{ false }}"><p class="c-err">{{ t.feelToday2 }}</p></sc-if>
+            <sc-if value="{{ feelTell }}" hint-placeholder-val="{{ false }}"><p class="c-muted" style="font-size:16px;">{{ t.feelTellHw }}</p></sc-if>
+            <button type="button" class="c-cap" onClick="{{ openFeel }}" style="justify-self:start;">{{ feelBtn }}</button>
+          </section>
+          <sc-if value="{{ hasMissed }}" hint-placeholder-val="{{ false }}">
+            <section class="c-card" aria-labelledby="why-h">
+              <h2 id="why-h" class="c-h2">{{ whyTitle }}</h2>
+              <p class="c-muted" style="font-size:17px;">{{ t.whyNote }}</p>
+              <button type="button" class="c-cap" onClick="{{ openWhy }}" style="justify-self:start;">{{ t.whyBtn }}</button>
+            </section>
+          </sc-if>
+          <section class="c-card" aria-labelledby="stage-h">
+            <div style="display:flex; justify-content:space-between; gap:12px; align-items:baseline;"><h2 id="stage-h" class="c-h2">{{ t.stageH }}</h2><span class="c-muted">{{ stepOf }}</span></div>
+            <div class="c-strip" role="img" aria-label="{{ stageAria }}">
+              <sc-for list="{{ steps }}" as="s" hint-placeholder-count="5"><span class="l" data-on="{{ s.line }}" style="display:{{ s.lineDisplay }};"></span><span class="s" data-state="{{ s.state }}">{{ s.n }}</span></sc-for>
+            </div>
+            <p style="font-size:19px; font-weight:700; line-height:1.3;">{{ stageLabel }}</p>
+            <sc-if value="{{ hasProgress }}" hint-placeholder-val="{{ true }}">
+              <div style="display:grid; gap:6px;"><span class="c-bar" aria-hidden="true"><span style="width:{{ pct }};"></span></span><span class="c-muted">{{ dayOf }}</span></div>
+            </sc-if>
+            <button type="button" class="c-cap" onClick="{{ openStage }}" style="justify-self:start;">{{ t.changeStage }}</button>
+          </section>
+
+          <section class="c-card" aria-labelledby="month-h">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <h2 id="month-h" class="c-h2" style="flex:1; min-width:0;">{{ monthTitle }}</h2>
+              <button type="button" class="c-iconbtn" aria-label="{{ t.prevM }}" disabled="{{ noPrev }}" onClick="{{ prevM }}"><span aria-hidden="true">‹</span></button>
+              <button type="button" class="c-iconbtn" aria-label="{{ t.nextM }}" disabled="{{ noNextM }}" onClick="{{ nextM }}"><span aria-hidden="true">›</span></button>
+            </div>
+            <div class="c-cal" role="img" aria-label="{{ monthSum }}">
+              <sc-for list="{{ dow }}" as="w" hint-placeholder-count="7"><span class="c-cal-h">{{ w.label }}</span></sc-for>
+              <sc-for list="{{ cells }}" as="c" hint-placeholder-count="30"><span class="c-day" data-s="{{ c.s }}" data-today="{{ c.today }}"><span>{{ c.n }}</span></span></sc-for>
+            </div>
+            <p style="font-size:17px; line-height:1.45;">{{ monthSum }}</p>
+            <p class="c-key"><span><i data-s="1"></i>{{ t.kTaken }}</span><span><i data-s="0"></i>{{ t.kMissed }}</span><span><i data-s="t"></i>{{ t.kToday }}</span></p>
+          </section>
+
+          <section class="c-card" aria-labelledby="next-h">
+            <h2 id="next-h" class="c-h2">{{ t.nextH }}</h2>
+            <sc-if value="{{ hasNext }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; align-items:center; gap:14px;">
+                <span class="c-date" aria-hidden="true"><b>{{ nextDay }}</b><span>{{ nextMon }}</span></span>
+                <div style="flex:1; min-width:0; display:grid; gap:2px;"><p style="font-size:18px; font-weight:700; line-height:1.3;">{{ nextLong }}</p><p style="font-size:17px; line-height:1.4; color:var(--tb-secondary, #3F4B53); overflow-wrap:anywhere;">{{ nextPlace }}</p></div>
+              </div>
+              <sc-if value="{{ hasNextLink }}" hint-placeholder-val="{{ true }}"><a class="c-cap" href="{{ nextHref }}" style="justify-self:start;">{{ t.seePlace }}</a></sc-if>
+            </sc-if>
+            <sc-if value="{{ noNext }}" hint-placeholder-val="{{ false }}"><p class="c-muted" style="font-size:17px;">{{ t.noNext }}</p></sc-if>
+          </section>
+
+          <section class="c-card" aria-labelledby="wt-h">
+            <h2 id="wt-h" class="c-h2">{{ t.wtH }}</h2>
+            <sc-if value="{{ hasWt }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:12px;">
+                <div style="min-width:0; display:grid; gap:4px;"><span class="c-time">{{ wtNow }}</span><span style="font-size:17px; line-height:1.4;">{{ wtChange }}</span><span class="c-muted">{{ wtWhen }}</span></div>
+                <sc-if value="{{ hasWtBars }}" hint-placeholder-val="{{ true }}"><span class="c-spark" aria-hidden="true"><sc-for list="{{ wtBars }}" as="b" hint-placeholder-count="3"><span style="height:{{ b.h }};"></span></sc-for></span></sc-if>
+              </div>
+            </sc-if>
+            <sc-if value="{{ noWt }}" hint-placeholder-val="{{ false }}"><p class="c-muted" style="font-size:17px;">{{ t.wtNone }}</p></sc-if>
+            <button type="button" class="c-cap" onClick="{{ openWt }}" style="justify-self:start;">{{ t.wtAdd }}</button>
+          </section>
+          <section style="display:grid; gap:14px;" aria-labelledby="rec-h">
+            <h2 id="rec-h" class="c-h2">{{ t.recH }}</h2>
+            <div class="c-seg" role="group" aria-label="{{ t.recH }}" style="grid-template-columns:repeat(3,minmax(0,1fr));"><sc-for list="{{ tabs }}" as="b" hint-placeholder-count="3"><button type="button" aria-pressed="{{ b.on }}" onClick="{{ b.pick }}">{{ b.label }}</button></sc-for></div>
+            <sc-if value="{{ hasItems }}" hint-placeholder-val="{{ true }}">
+              <ul class="c-list">
+                <sc-for list="{{ items }}" as="it" hint-placeholder-count="2">
+                  <li><div class="c-row" style="align-items:flex-start;"><div style="flex:1; min-width:0; display:grid; gap:3px;"><span style="font-size:15px; color:var(--tb-muted, #56626A); font-variant-numeric:tabular-nums;">{{ it.meta }}</span><span style="font-size:18px; font-weight:700; line-height:1.3; overflow-wrap:anywhere;">{{ it.title }}</span><span style="font-size:17px; line-height:1.45; overflow-wrap:anywhere;">{{ it.body }}</span></div><sc-if value="{{ it.canRemove }}" hint-placeholder-val="{{ false }}"><button type="button" class="c-link" onClick="{{ it.remove }}" style="flex:none;">{{ t.remove }}</button></sc-if></div></li>
+                </sc-for>
+              </ul>
+            </sc-if>
+            <sc-if value="{{ noItems }}" hint-placeholder-val="{{ false }}"><p class="c-muted" style="font-size:17px;">{{ t.empty }}</p></sc-if>
+            <button type="button" class="c-cap" onClick="{{ openAdd }}" style="justify-self:start;">{{ addLabel }}</button>
+          </section>
+
+          <section class="c-card" aria-labelledby="q-h">
+            <h2 id="q-h" class="c-h2">{{ t.qH }}</h2>
+            <sc-if value="{{ hasQ }}" hint-placeholder-val="{{ true }}">
+              <ul class="c-plain">
+                <sc-for list="{{ qs }}" as="q" hint-placeholder-count="2">
+                  <li style="display:grid; gap:4px; padding:10px 0; border-top:1px solid var(--tb-separator, #E3E6E8);"><span style="font-size:17px; font-weight:700; line-height:1.4; overflow-wrap:anywhere;">{{ q.text }}</span><sc-if value="{{ q.hasAns }}" hint-placeholder-val="{{ false }}"><span style="font-size:17px; line-height:1.45; overflow-wrap:anywhere;">{{ q.answer }}</span></sc-if><span class="c-muted">{{ q.meta }}</span></li>
+                </sc-for>
+              </ul>
+            </sc-if>
+            <sc-if value="{{ noQ }}" hint-placeholder-val="{{ false }}"><p class="c-muted" style="font-size:17px;">{{ t.qNote }}</p></sc-if>
+            <button type="button" class="c-cap" onClick="{{ openQ }}" style="justify-self:start;">{{ t.qAdd }}</button>
+          </section>
+          <section class="c-card" aria-labelledby="home-h">
+            <h2 id="home-h" class="c-h2">{{ t.homeH }}</h2>
+            <p style="font-size:18px; line-height:1.45;">{{ homeText }}</p>
+            <p class="c-muted">{{ t.homeNote }}</p>
+            <button type="button" class="c-cap" onClick="{{ openHome }}" style="justify-self:start;">{{ homeBtn }}</button>
+          </section>
+          <section class="c-card" aria-labelledby="share-h">
+            <h2 id="share-h" class="c-h2">{{ t.shareH }}</h2>
+            <p class="c-muted">{{ t.shareNote }}</p>
+            <ul class="c-plain">
+              <sc-for list="{{ shares }}" as="x" hint-placeholder-count="1">
+                <li style="display:flex; align-items:center; gap:4px 12px; flex-wrap:wrap; padding:8px 0; border-top:1px solid var(--tb-separator, #E3E6E8);"><div style="flex:1 1 200px; min-width:0; display:grid; gap:2px;"><span style="font-size:17px; font-weight:700; line-height:1.35; overflow-wrap:anywhere;">{{ x.name }}</span><span class="c-muted">{{ x.since }}</span></div><button type="button" class="c-link" onClick="{{ x.stop }}">{{ t.stop }}</button></li>
+              </sc-for>
+            </ul>
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+              <button type="button" class="c-cap" onClick="{{ openCode }}">{{ t.shareCode }}</button>
+              <button type="button" class="c-cap" onClick="{{ openQr }}">{{ t.showQr }}</button>
+            </div>
+          </section>
+
+          <div style="display:grid; gap:10px;">
+            <p style="font-size:17px; line-height:1.5; color:var(--tb-secondary, #3F4B53); text-wrap:pretty;">{{ t.safety }}</p>
+            <p class="c-muted">{{ t.demo }}</p>
+            <button type="button" class="c-link" onClick="{{ logout }}" style="justify-self:start;">{{ t.logout }}</button>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </main>
+  <dc-import name="SiteFooter" lang="{{ lang }}" current="care" on-lang="{{ setLang }}" hint-size="100%,340px"></dc-import>
+
+  <sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="tb-sheet-root" ref="{{ sheetRef }}">
+      <div class="tb-scrim"></div>
+      <div class="tb-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t" tabindex="-1">
+        <form onSubmit="{{ onSheetSave }}" novalidate="" style="display:contents;">
+          <div class="tb-sheet-head">
+            <button type="button" class="tb-sheet-act" onClick="{{ closeSheet }}">{{ sheetCancel }}</button>
+            <h2 id="sheet-t" class="tb-sheet-title">{{ sheetTitle }}</h2>
+            <sc-if value="{{ sheetHasSave }}" hint-placeholder-val="{{ true }}"><button type="submit" class="tb-sheet-act" data-primary="">{{ t.save }}</button></sc-if>
+          </div>
+          <div class="tb-sheet-body">
+            <sc-if value="{{ isPickSheet }}" hint-placeholder-val="{{ false }}">
+              <ul class="c-list" role="{{ pickRole }}" aria-labelledby="sheet-t">
+                <sc-for list="{{ pickOpts }}" as="o" hint-placeholder-count="5">
+                  <li role="none"><button type="button" role="{{ o.role }}" aria-checked="{{ o.checked }}" onClick="{{ o.pick }}" class="c-row c-opt"><span aria-hidden="true" class="c-pickbox" data-box="{{ o.box }}" data-on="{{ o.on }}">{{ o.mark }}</span><span style="flex:1; min-width:0; font-size:18px; line-height:1.3; font-weight:{{ o.weight }};">{{ o.label }}</span><span aria-hidden="true" class="c-tick">{{ o.tick }}</span></button></li>
+                </sc-for>
+              </ul>
+            </sc-if>
+            <sc-for list="{{ fields }}" as="f" hint-placeholder-count="3">
+              <label style="display:grid; gap:8px;"><span class="c-label">{{ f.label }}</span>
+                <sc-if value="{{ f.isInput }}" hint-placeholder-val="{{ true }}"><input class="c-field" type="{{ f.type }}" value="{{ f.value }}" onChange="{{ f.on }}" autocomplete="off"></sc-if>
+                <sc-if value="{{ f.isArea }}" hint-placeholder-val="{{ false }}"><textarea class="c-field" value="{{ f.value }}" onChange="{{ f.on }}"></textarea></sc-if>
+                <sc-if value="{{ f.isSelect }}" hint-placeholder-val="{{ false }}"><select class="c-field" value="{{ f.value }}" onChange="{{ f.on }}"><sc-for list="{{ f.opts }}" as="o" hint-placeholder-count="4"><option value="{{ o.key }}">{{ o.label }}</option></sc-for></select></sc-if>
+              </label>
+            </sc-for>
+            <sc-if value="{{ isStageSheet }}" hint-placeholder-val="{{ false }}">
+              <ul class="c-list" role="radiogroup" aria-labelledby="sheet-t">
+                <sc-for list="{{ stageOpts }}" as="o" hint-placeholder-count="5">
+                  <li role="none"><button type="button" role="radio" aria-checked="{{ o.checked }}" onClick="{{ o.pick }}" class="c-row c-opt"><span style="flex:1; min-width:0; font-size:18px; line-height:1.3; font-weight:{{ o.weight }};">{{ o.label }}</span><span aria-hidden="true" class="c-tick">{{ o.tick }}</span></button></li>
+                </sc-for>
+              </ul>
+            </sc-if>
+            <sc-if value="{{ isQrSheet }}" hint-placeholder-val="{{ false }}">
+              <div style="display:grid; gap:16px; justify-items:center; text-align:center;">
+                <div class="c-qr" role="img" aria-label="{{ t.qrAria }}"><svg viewBox="-3 -3 27 27" aria-hidden="true"><path d="{{ qrPath }}"></path></svg></div>
+                <p class="c-codebig">{{ myCode }}</p>
+                <p class="c-muted" style="max-width:22rem;">{{ t.qrNote }}</p>
+              </div>
+            </sc-if>
+            <sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}"><p class="c-err" role="alert">{{ err }}</p></sc-if>
+          </div>
+        </form>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;view&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;live&quot;,&quot;loading&quot;,&quot;error&quot;,&quot;empty&quot;],&quot;default&quot;:&quot;live&quot;,&quot;tsType&quot;:&quot;'live'|'loading'|'error'|'empty'&quot;,&quot;section&quot;:&quot;Review states&quot;}}">
+class Component extends DCLogic {
+  state = {
+    lang: (() => { try { return localStorage.getItem('tbph-lang') === 'fil' ? 'fil' : 'en'; } catch (e) { return 'en'; } })(),
+    session: null, ready: false, failed: false, tick: 0, tab: 'consults', sheet: null, f: {}, err: '', ym: null
+  };
+  sheetRef = React.createRef();
+  COPY = {
+    en: { banner: "Test version: don't enter real health information.", h1: 'My care',
+      outLede: 'Record your consultations, medicines and results, and let your health worker see how you are doing.', create: 'Create account', login: 'Log in',
+      docLede: 'You are signed in as a health worker.', goDoctor: 'Open My patients', hello: 'Hello, {name}',
+      loading: 'Loading your record', errText: "Your record didn't load. Check your connection and try again.", retry: 'Try again',
+      todayH: "Today's medicines", take: 'Mark as taken', takenAt: 'Taken at {t}', undo: 'Undo', noMeds: 'Add the medicines your doctor prescribed.',
+      remind: 'Remind me every day', remTime: 'Reminder time',
+      stageH: 'My stage', stepOf: 'Step {n} of 5', dayOf: 'Day {d} of {t}', changeStage: 'Update my stage',
+      prevM: 'Previous month', nextM: 'Next month', monthSum: '{n} of {m} days complete, {x} missed.', monthNone: 'No doses were due this month.',
+      kTaken: 'All taken', kMissed: 'Missed a dose', kToday: 'Today',
+      nextH: 'Next visit', noNext: 'No visit scheduled yet.', seePlace: 'See this place',
+      recH: 'My records', tabC: 'Visits', tabR: 'Results', tabM: 'Medicines', empty: 'Nothing recorded yet.',
+      addC: 'Add a consultation', addR: 'Add a result', addM: 'Add a medicine', consult: 'Consultation', nextLabel: 'Next visit: {d}.',
+      fDate: 'Date', fPlace: 'Where', fWho: 'Who you saw', fNotes: 'What was said', fNext: 'Next visit (if any)', fKind: 'Test', fResult: 'Result', fMed: 'Medicine', fAmount: 'How much, as prescribed', fTime: 'Time', fNote: 'Note',
+      save: 'Save', cancel: 'Cancel', close: 'Close', remove: 'Remove', eConsult: 'Add the date and what was said.', eResult: 'Add the date and the result.', eMed: 'Add the medicine name and the time.',
+      shareH: 'Who can see my record', shareNote: 'Only you and the health workers you add here.', since: 'Sharing since {d}', stop: 'Stop sharing',
+      shareCode: 'Enter a code', showQr: 'Show my QR code', codeLabel: "Health worker's code", eCode: 'Enter the code your health worker gave you.',
+      qrTitle: 'My sharing code', qrAria: 'QR code for my sharing code', qrNote: 'Show this to your health worker. They scan it or type the code.',
+      safety: "This record does not replace your doctor's advice. If you feel very unwell, call 911 or go to the nearest emergency room.",
+      demo: 'Preview only: these are sample records kept on this device.', logout: 'Log out', feelH: 'How I feel', feelAsk: 'How do you feel today?', feelAdd: 'Add how I feel', feelEdit: 'Change', feelToday: 'Today', feelLast: 'Last time, {d}: {x}', feelTellHw: 'Tell your health worker about this.', feelToday2: 'Tell your health worker today.', fFeelNote: 'Anything to add? (optional)', eFeel: 'Choose at least one.', whyTitle: 'You missed a dose on {d}', whyNote: 'Knowing why helps your health worker help you.', whyBtn: 'Say what happened', whySheet: 'What happened?', eWhy: 'Choose one.', wtH: 'My weight', wtAdd: 'Add my weight', wtNone: 'No weight recorded yet.', wtUp: 'Up {n} kg since {d}', wtDown: 'Down {n} kg since {d}', wtSame: 'Same as on {d}', wtWhen: 'Weighed on {d}', fKg: 'Weight in kilograms', eKg: 'Enter a weight between 2 and 300 kg.', qH: 'Questions for my health worker', qNote: 'Write them down so you remember at your next visit.', qAdd: 'Add a question', fQ: 'Your question', eQ: 'Write your question first.', qAsked: 'Asked {d}.', qWait: 'Not answered yet.', qAns: 'Answered by {who} on {d}.', hw: 'a health worker', homeH: 'People I live with', homeNone: 'Not added yet.', homeText: '{n} people, {k} under 5 years old. Checked for TB: {c}.', homeAdd: 'Add the people I live with', homeEdit: 'Update', homeNote: 'If someone at home has TB, everyone in the household should be screened, and some may be offered TB preventive treatment (TPT).', fHomeN: 'How many people live with you?', fHome5: 'How many are under 5 years old?', fHomeC: 'Have they been checked for TB?', hAll: 'Yes, all of them', hSome: 'Some of them', hNone: 'Not yet', eHome: 'Enter how many people live with you.', eHome5: "The number under 5 can't be more than the number of people." },
+    fil: { banner: 'Test version: huwag maglagay ng totoong impormasyon sa kalusugan.', h1: 'Aking gamutan',
+      outLede: 'Itala ang iyong mga konsultasyon, gamot at resulta, at ipakita sa iyong health worker ang lagay mo.', create: 'Gumawa ng account', login: 'Mag-log in',
+      docLede: 'Naka-sign in ka bilang health worker.', goDoctor: 'Buksan ang Aking mga pasyente', hello: 'Kumusta, {name}',
+      loading: 'Kinukuha ang iyong record', errText: 'Hindi nakuha ang iyong record. Tingnan ang inyong koneksiyon at subukang muli.', retry: 'Subukang muli',
+      todayH: 'Mga gamot ngayong araw', take: 'Markahang nainom', takenAt: 'Nainom nang {t}', undo: 'Ibalik', noMeds: 'Idagdag ang mga gamot na inireseta ng iyong doktor.',
+      remind: 'Paalalahanan ako araw-araw', remTime: 'Oras ng paalala',
+      stageH: 'Aking yugto', stepOf: 'Hakbang {n} sa 5', dayOf: 'Araw {d} sa {t}', changeStage: 'I-update ang aking yugto',
+      prevM: 'Nakaraang buwan', nextM: 'Susunod na buwan', monthSum: '{n} sa {m} araw ang kumpleto, {x} ang may hindi nainom.', monthNone: 'Walang dapat inumin ngayong buwan.',
+      kTaken: 'Nainom lahat', kMissed: 'May hindi nainom', kToday: 'Ngayong araw',
+      nextH: 'Susunod na pagbisita', noNext: 'Wala pang nakatakdang pagbisita.', seePlace: 'Tingnan ang lugar',
+      recH: 'Aking mga record', tabC: 'Konsulta', tabR: 'Resulta', tabM: 'Gamot', empty: 'Wala pang naitatala.',
+      addC: 'Magdagdag ng konsultasyon', addR: 'Magdagdag ng resulta', addM: 'Magdagdag ng gamot', consult: 'Konsultasyon', nextLabel: 'Susunod na pagbisita: {d}.',
+      fDate: 'Petsa', fPlace: 'Saan', fWho: 'Sino ang nakausap mo', fNotes: 'Ano ang sinabi', fNext: 'Susunod na pagbisita (kung mayroon)', fKind: 'Pagsusuri', fResult: 'Resulta', fMed: 'Gamot', fAmount: 'Gaano karami, ayon sa reseta', fTime: 'Oras', fNote: 'Paalala',
+      save: 'I-save', cancel: 'Kanselahin', close: 'Isara', remove: 'Alisin', eConsult: 'Ilagay ang petsa at ang sinabi.', eResult: 'Ilagay ang petsa at ang resulta.', eMed: 'Ilagay ang pangalan ng gamot at ang oras.',
+      shareH: 'Sino ang nakakakita ng aking record', shareNote: 'Ikaw lang at ang mga health worker na idaragdag mo rito.', since: 'Ibinabahagi mula {d}', stop: 'Itigil ang pagbabahagi',
+      shareCode: 'Maglagay ng code', showQr: 'Ipakita ang aking QR code', codeLabel: 'Code ng health worker', eCode: 'Ilagay ang code na ibinigay ng iyong health worker.',
+      qrTitle: 'Aking code sa pagbabahagi', qrAria: 'QR code ng aking code sa pagbabahagi', qrNote: 'Ipakita ito sa iyong health worker. Iso-scan nila ito o ita-type ang code.',
+      safety: 'Hindi nito pinapalitan ang payo ng iyong doktor. Kung malubha ang nararamdaman mo, tumawag sa 911 o pumunta sa pinakamalapit na emergency room.',
+      demo: 'Preview lang ito: mga sample na record ito na nasa device na ito lang.', logout: 'Mag-log out', feelH: 'Ang pakiramdam ko', feelAsk: 'Kumusta ang pakiramdam mo ngayong araw?', feelAdd: 'Ilagay ang pakiramdam ko', feelEdit: 'Palitan', feelToday: 'Ngayong araw', feelLast: 'Huling beses, {d}: {x}', feelTellHw: 'Sabihin ito sa iyong health worker.', feelToday2: 'Sabihin ito sa iyong health worker ngayong araw.', fFeelNote: 'May idaragdag ka pa? (opsiyonal)', eFeel: 'Pumili ng kahit isa.', whyTitle: 'May hindi ka nainom noong {d}', whyNote: 'Makakatulong sa iyong health worker kung alam nila ang dahilan.', whyBtn: 'Sabihin ang nangyari', whySheet: 'Ano ang nangyari?', eWhy: 'Pumili ng isa.', wtH: 'Aking timbang', wtAdd: 'Idagdag ang aking timbang', wtNone: 'Wala pang naitalang timbang.', wtUp: 'Tumaas nang {n} kg mula {d}', wtDown: 'Bumaba nang {n} kg mula {d}', wtSame: 'Katulad noong {d}', wtWhen: 'Tinimbang noong {d}', fKg: 'Timbang sa kilo', eKg: 'Maglagay ng timbang mula 2 hanggang 300 kg.', qH: 'Mga tanong para sa aking health worker', qNote: 'Isulat para hindi makalimutan sa susunod na pagbisita.', qAdd: 'Magdagdag ng tanong', fQ: 'Ang iyong tanong', eQ: 'Isulat muna ang iyong tanong.', qAsked: 'Itinanong noong {d}.', qWait: 'Hindi pa nasasagot.', qAns: 'Sinagot ni {who} noong {d}.', hw: 'isang health worker', homeH: 'Mga kasama ko sa bahay', homeNone: 'Hindi pa nailalagay.', homeText: '{n} katao, {k} ang wala pang 5 taong gulang. Nasuri na sa TB: {c}.', homeAdd: 'Idagdag ang mga kasama ko sa bahay', homeEdit: 'I-update', homeNote: 'Kung may TB ang isang kasama sa bahay, dapat ipa-screen ang lahat ng nasa bahay, at maaaring bigyan ang ilan ng TB preventive treatment (TPT).', fHomeN: 'Ilan ang kasama mo sa bahay?', fHome5: 'Ilan ang wala pang 5 taong gulang?', fHomeC: 'Nasuri na ba sila sa TB?', hAll: 'Oo, lahat', hSome: 'Ilan pa lang', hNone: 'Hindi pa', eHome: 'Ilagay kung ilan ang kasama mo sa bahay.', eHome5: 'Hindi puwedeng mas marami ang wala pang 5 taong gulang kaysa sa bilang ng mga kasama mo.' }
+  };
+  STAGE = {
+    en: { screening: 'Checking symptoms', testing: 'Getting tested', intensive: 'Treatment: first 2 months', continuation: 'Treatment: months 3 to 6', done: 'Treatment completed' },
+    fil: { screening: 'Sinusuri ang sintomas', testing: 'Nagpapasuri', intensive: 'Gamutan: unang 2 buwan', continuation: 'Gamutan: buwan 3 hanggang 6', done: 'Tapos na ang gamutan' }
+  };
+  KIND = {
+    en: { xpert: 'Sputum test (Xpert)', smear: 'Sputum smear', xray: 'Chest X-ray', other: 'Other test' },
+    fil: { xpert: 'Pagsusuri ng plema (Xpert)', smear: 'Sputum smear', xray: 'Chest X-ray', other: 'Ibang pagsusuri' }
+  };
+  DOW = { en: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], fil: ['Li', 'Lu', 'Ma', 'Mi', 'Hu', 'Bi', 'Sa'] };
+  care() { return window.TBPH_CARE; }
+  componentDidMount() { document.documentElement.lang = this.state.lang; this.boot(); }
+  // Here the record comes from this browser. In the real app it comes from the server, with the same three states: loading, failed, ready.
+  boot = () => {
+    clearInterval(this.bt); this.setState({ failed: false });
+    let n = 0;
+    const tryNow = () => { const C = this.care(); if (C) { clearInterval(this.bt); this.setState({ session: C.session(), ready: true }); return true; } if (++n > 60) { clearInterval(this.bt); this.setState({ failed: true }); } return false; };
+    if (!tryNow()) this.bt = setInterval(tryNow, 50);
+  };
+  // A sheet that has just been drawn gets its behaviour (grabber, swipe, Escape, focus) from tbph-sheet.js. One sheet at a time.
+  componentDidUpdate() {
+    if (this.state.sheet && !this.ctl && this.sheetRef.current && window.TBPH_SHEET) this.ctl = window.TBPH_SHEET.open(this.sheetRef.current, { onClose: () => { this.ctl = null; this.setState({ sheet: null, err: '' }); } });
+  }
+  componentWillUnmount() { clearInterval(this.bt); if (this.ctl) this.ctl.destroy(); }
+  setLang = (l) => { try { localStorage.setItem('tbph-lang', l); } catch (e) {} document.documentElement.lang = l; this.setState({ lang: l }); };
+  loc() { return this.state.lang === 'en' ? 'en-PH' : 'fil-PH'; }
+  pd(s) { const p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  fmt(d, o) { try { return d.toLocaleDateString(this.loc(), o); } catch (e) { return d.toDateString(); } }
+  fmtDate(s) { return s ? this.fmt(this.pd(s), { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
+  fmtTime(t) { const p = String(t || '').split(':'); if (p.length < 2) return t || ''; let h = +p[0]; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + p[1] + ' ' + ap; }
+  bump = () => this.setState({ tick: this.state.tick + 1 });
+  live() { return (this.props.view || 'live') !== 'empty'; }
+  open = (kind, f) => { if (this.ctl) return; this.setState({ sheet: kind, f: f || {}, err: '' }); };
+  closeSheet = () => { if (this.ctl) this.ctl.close(); else this.setState({ sheet: null, err: '' }); };
+  openAdd = (tab) => {
+    const t = this.care().today(), k = tab || this.state.tab;
+    const init = { consults: { date: t, place: '', who: '', notes: '', next: '' }, results: { date: t, kind: 'xpert', text: '' }, meds: { name: '', amount: '', time: '07:00', note: '' } };
+    this.open(k, init[k]);
+  };
+  setF = (k) => (e) => this.setState({ f: Object.assign({}, this.state.f, { [k]: e.target.value }) });
+  saveSheet = (e) => {
+    e.preventDefault();
+    const C = this.care(), s = this.state, f = s.f, t = this.COPY[s.lang], k = s.sheet, live = this.live(), v = x => String(x || '').trim();
+    if (k === 'consults') { if (!f.date || !v(f.notes)) return this.setState({ err: t.eConsult }); if (live) C.addConsult(null, { date: f.date, place: v(f.place), who: v(f.who), notes: v(f.notes), next: f.next, by: 'patient' }); }
+    else if (k === 'results') { if (!f.date || !v(f.text)) return this.setState({ err: t.eResult }); if (live) C.addResult(null, { date: f.date, kind: f.kind, text: v(f.text) }); }
+    else if (k === 'meds') { if (!v(f.name) || !f.time) return this.setState({ err: t.eMed }); if (live) C.addMed(null, { name: v(f.name), amount: v(f.amount), time: f.time, note: v(f.note), by: 'patient' }); }
+    else if (k === 'stage') { if (live) C.setStage(null, f.stage); }
+    else if (k === 'code') { if (!v(f.code)) return this.setState({ err: t.eCode }); if (live) C.share(null, f.code); }
+    else if (k === 'feel') { if (!(f.items || []).length) return this.setState({ err: t.eFeel }); if (live) C.setFeel(null, { date: C.today(), items: f.items, note: v(f.note) }); }
+    else if (k === 'why') { if (!f.why) return this.setState({ err: t.eWhy }); if (live) C.setWhy(null, f.date, f.why); }
+    else if (k === 'weight') { const kg = parseFloat(f.kg); if (!(kg >= 2 && kg <= 300) || !f.date) return this.setState({ err: t.eKg }); if (live) C.addWeight(null, { date: f.date, kg: kg }); }
+    else if (k === 'question') { if (!v(f.text)) return this.setState({ err: t.eQ }); if (live) C.addQuestion(null, v(f.text)); }
+    else if (k === 'home') { if (v(f.total) === '') return this.setState({ err: t.eHome }); if ((parseInt(f.under5, 10) || 0) > (parseInt(f.total, 10) || 0)) return this.setState({ err: t.eHome5 }); if (live) C.setHome(null, f); }
+    else return;
+    this.setState({ tick: s.tick + 1, err: '' });
+    this.closeSheet();
+  };
+  renderVals() {
+    const s = this.state, lang = s.lang, t = this.COPY[lang], C = this.care(), ses = s.session, view = this.props.view || 'live';
+    const loading = view === 'loading' || (!s.ready && !s.failed), failed = !loading && (view === 'error' || s.failed), ok = !loading && !failed;
+    const isPatient = ok && !!(C && ses && ses.role === 'patient'), isDoctor = ok && !!(ses && ses.role === 'doctor');
+    const base = { lang, t, setLang: this.setLang, isLoading: loading, isError: failed, retry: this.boot, signedOut: ok && !ses, isDoctor, isPatient,
+      steps: [], doses: [], dow: [], cells: [], tabs: [], items: [], fields: [], shares: [], stageOpts: [], pickOpts: [], wtBars: [], qs: [], sheetOpen: false };
+    if (!isPatient) return base;
+    const empty = view === 'empty', today = C.today(), join = a => a.filter(Boolean).join(', ');
+    const r = empty ? { name: (C.patient() || {}).name || '', stage: 'testing', started: '', meds: [], consults: [], results: [], shared: [], next: null } : C.patient();
+    const pr = empty ? null : C.progress(), idx = C.STAGES.indexOf(r.stage), stageLabel = this.STAGE[lang][r.stage];
+
+    const doses = (empty ? [] : C.doses(null, today)).map(d => ({ time: this.fmtTime(d.time), name: d.name, meta: join([d.amount, d.note]), on: d.at ? '1' : '0', showTake: d.at ? '0' : '1', showDone: d.at ? '1' : '0',
+      at: d.at ? t.takenAt.replace('{t}', this.fmtTime(d.at)) : '', toggle: () => { C.toggle(null, today, d.medId, d.time); this.bump(); } }));
+    const rem = empty || !C.reminder ? { on: false, time: '' } : C.reminder(null), remTime = rem.time || (r.meds[0] && r.meds[0].times[0]) || '07:00';
+
+    // Month view: from the month treatment started to this month.
+    const now = this.pd(today), cur = { y: now.getFullYear(), m: now.getMonth() }, ym = s.ym || cur, at = v => v.y * 12 + v.m;
+    const first = r.started ? { y: +r.started.slice(0, 4), m: +r.started.slice(5, 7) - 1 } : cur;
+    const move = n => () => { const k = at(ym) + n; this.setState({ ym: { y: Math.floor(k / 12), m: k % 12 } }); };
+    const count = new Date(ym.y, ym.m + 1, 0).getDate();
+    const days = !empty && C.month ? C.month(null, ym.y, ym.m) : Array.from({ length: count }, (x, i) => ({ day: i + 1, state: 'x', date: '' }));
+    const cells = Array.from({ length: new Date(ym.y, ym.m, 1).getDay() }, () => ({ n: '', s: 'b', today: '0' }))
+      .concat(days.map(d => ({ n: d.day, s: d.state, today: d.date === today ? '1' : '0' })));
+    const full = days.filter(d => d.state === '1').length, missed = days.filter(d => d.state === '0').length;
+
+    const nx = r.next && r.next.date ? r.next : null, nd = nx ? this.pd(nx.date) : null;
+    const tabs = [['consults', t.tabC], ['results', t.tabR], ['meds', t.tabM]].map(([k, label]) => ({ label, on: s.tab === k ? 'true' : 'false', pick: () => this.setState({ tab: k }) }));
+    let items;
+    if (s.tab === 'consults') items = r.consults.map(c => ({ meta: join([this.fmtDate(c.date), c.place]), title: c.who || t.consult, body: c.notes + (c.next ? ' ' + t.nextLabel.replace('{d}', this.fmtDate(c.next)) : ''), canRemove: false }));
+    else if (s.tab === 'results') items = r.results.map(x => ({ meta: this.fmtDate(x.date), title: this.KIND[lang][x.kind] || x.kind, body: x.text, canRemove: false }));
+    else items = r.meds.map(m => ({ meta: m.times.map(x => this.fmtTime(x)).join(', '), title: m.name, body: join([m.amount, m.note]), canRemove: true, remove: () => { C.removeMed(null, m.id); this.bump(); } }));
+
+    const k = s.sheet, F = s.f || {};
+    const inp = (key, label, type) => ({ label, type, value: F[key] || '', on: this.setF(key), isInput: true, isArea: false, isSelect: false, opts: [] });
+    const fields = k === 'consults' ? [inp('date', t.fDate, 'date'), inp('place', t.fPlace, 'text'), inp('who', t.fWho, 'text'), Object.assign(inp('notes', t.fNotes, 'text'), { isInput: false, isArea: true }), inp('next', t.fNext, 'date')]
+      : k === 'results' ? [inp('date', t.fDate, 'date'), Object.assign(inp('kind', t.fKind, 'text'), { isInput: false, isSelect: true, opts: Object.keys(this.KIND[lang]).map(x => ({ key: x, label: this.KIND[lang][x] })) }), inp('text', t.fResult, 'text')]
+      : k === 'meds' ? [inp('name', t.fMed, 'text'), inp('amount', t.fAmount, 'text'), inp('time', t.fTime, 'time'), inp('note', t.fNote, 'text')]
+      : k === 'code' ? [inp('code', t.codeLabel, 'text')]
+      : k === 'feel' ? [Object.assign(inp('note', t.fFeelNote, 'text'), { isInput: false, isArea: true })]
+      : k === 'weight' ? [inp('kg', t.fKg, 'number'), inp('date', t.fDate, 'date')]
+      : k === 'question' ? [Object.assign(inp('text', t.fQ, 'text'), { isInput: false, isArea: true })]
+      : k === 'home' ? [inp('total', t.fHomeN, 'number'), inp('under5', t.fHome5, 'number'), Object.assign(inp('checked', t.fHomeC, 'text'), { isInput: false, isSelect: true, opts: [{ key: 'all', label: t.hAll }, { key: 'some', label: t.hSome }, { key: 'none', label: t.hNone }] })]
+      : [];
+    // Added 18 Nov 2026: how I feel, why a dose was missed, weight, questions, household.
+    const L = (C.LABELS || {})[lang] || { feel: {}, why: {}, how: {}, checked: {} };
+    const feelT = empty || !C.feelOn ? null : C.feelOn(null, today), feelPrev = empty || !C.feels ? null : (C.feels(null).filter(x => x.date !== today)[0] || null);
+    const feelNames = x => x.items.map(i => L.feel[i] || i).join(', ') + (x.note ? '. ' + x.note : '');
+    const feelBad = !!(feelT && feelT.items.some(i => i !== 'fine')), feelFlagged = !!(feelT && feelT.items.some(i => C.FEEL_FLAG.indexOf(i) >= 0));
+    const miss = empty || !C.missed ? null : (C.missed(null, 7).filter(x => !x.why)[0] || null);
+    const wts = empty || !C.weights ? [] : C.weights(null), w0 = wts[0], wFirst = wts[wts.length - 1], wd = w0 && wts.length > 1 ? Math.round((w0.kg - wFirst.kg) * 10) / 10 : 0;
+    const wAsc = wts.slice(0, 6).reverse(), wMin = Math.min.apply(null, wAsc.map(x => x.kg)), wMax = Math.max.apply(null, wAsc.map(x => x.kg));
+    const wtBars = wAsc.map(x => ({ h: (wMax > wMin ? 35 + 65 * (x.kg - wMin) / (wMax - wMin) : 70).toFixed(0) + '%' }));
+    const qs = (empty || !C.questions ? [] : C.questions(null)).map(q => ({ text: q.text, hasAns: !!q.answer, answer: q.answer, meta: t.qAsked.replace('{d}', this.fmtDate(q.date)) + ' ' + (q.answer ? t.qAns.replace('{who}', q.by || t.hw).replace('{d}', this.fmtDate(q.on)) : t.qWait) }));
+    const hm = empty || !C.home ? null : C.home(null);
+    const myCode = !empty && C.code ? C.code(null) : 'TBPH-0000-0000';
+    return Object.assign(base, {
+      hello: t.hello.replace('{name}', r.name || ''), todayLine: this.fmt(now, { weekday: 'long', day: 'numeric', month: 'long' }),
+      doses, hasDoses: doses.length > 0, noDoses: doses.length === 0, addMed: () => this.openAdd('meds'),
+      remOn: rem.on ? 'true' : 'false', remShow: !!rem.on, remTime, toggleRem: () => { if (C.setReminder) C.setReminder(null, !rem.on, remTime); this.bump(); }, onRemTime: e => { if (C.setReminder) C.setReminder(null, true, e.target.value); this.bump(); },
+      stageLabel, steps: C.STAGES.map((x, n) => ({ n: n + 1, state: n < idx ? 'done' : (n === idx ? 'cur' : 'todo'), line: n <= idx ? '1' : '0', lineDisplay: n === 0 ? 'none' : 'block' })),
+      stepOf: t.stepOf.replace('{n}', idx + 1), stageAria: t.stepOf.replace('{n}', idx + 1) + ': ' + stageLabel,
+      hasProgress: !!pr && r.stage !== 'done', pct: pr ? pr.pct + '%' : '0%', dayOf: pr ? t.dayOf.replace('{d}', pr.day).replace('{t}', pr.total) : '',
+      openStage: () => this.open('stage', { stage: r.stage }),
+      monthTitle: this.fmt(new Date(ym.y, ym.m, 1), { month: 'long', year: 'numeric' }), dow: this.DOW[lang].map(label => ({ label })), cells,
+      monthSum: full + missed ? t.monthSum.replace('{n}', full).replace('{m}', full + missed).replace('{x}', missed) : t.monthNone,
+      noPrev: at(ym) <= at(first), noNextM: at(ym) >= at(cur), prevM: move(-1), nextM: move(1),
+      hasNext: !!nx, noNext: !nx, nextDay: nd ? nd.getDate() : '', nextMon: nd ? this.fmt(nd, { month: 'short' }) : '', nextLong: nd ? this.fmt(nd, { weekday: 'long', day: 'numeric', month: 'long' }) : '', nextPlace: nx ? nx.place : '',
+      hasNextLink: !!(nx && nx.placeId), nextHref: nx && nx.placeId ? 'Place.dc.html?id=' + nx.placeId : 'Places.dc.html',
+      tabs, items, hasItems: items.length > 0, noItems: items.length === 0, openAdd: () => this.openAdd(), addLabel: { consults: t.addC, results: t.addR, meds: t.addM }[s.tab],
+      shares: r.shared.map(x => ({ name: x.name, since: t.since.replace('{d}', this.fmtDate(x.since)), stop: () => { C.unshare(null, x.code); this.bump(); } })),
+      openCode: () => this.open('code', { code: '' }), openQr: () => this.open('qr'),
+      sheetOpen: !!k, sheetRef: this.sheetRef, closeSheet: this.closeSheet, onSheetSave: this.saveSheet, sheetHasSave: !!k && k !== 'qr', sheetCancel: k === 'qr' ? t.close : t.cancel,
+      sheetTitle: { consults: t.addC, results: t.addR, meds: t.addM, stage: t.changeStage, code: t.shareCode, qr: t.qrTitle, feel: t.feelH, why: t.whySheet, weight: t.wtAdd, question: t.qAdd, home: t.homeH }[k] || '', fields,
+      isStageSheet: k === 'stage', stageOpts: C.STAGES.map(x => ({ label: this.STAGE[lang][x], checked: F.stage === x ? 'true' : 'false', weight: F.stage === x ? 700 : 400, tick: F.stage === x ? '✓' : '', pick: () => this.setState({ f: { stage: x } }) })),
+      isQrSheet: k === 'qr', myCode, qrPath: k === 'qr' && window.TBPH_QR ? (window.TBPH_QR.path(myCode) || '') : '',
+      feelWhen: feelT ? t.feelToday : '', feelText: feelT ? feelNames(feelT) : t.feelAsk, hasFeelLast: !feelT && !!feelPrev, feelLast: !feelT && feelPrev ? t.feelLast.replace('{d}', this.fmtDate(feelPrev.date)).replace('{x}', feelNames(feelPrev)) : '',
+      feelFlag: feelFlagged, feelTell: feelBad && !feelFlagged, feelBtn: feelT ? t.feelEdit : t.feelAdd, openFeel: () => this.open('feel', { items: feelT ? feelT.items.slice() : [], note: feelT ? feelT.note : '' }),
+      hasMissed: !!miss, whyTitle: miss ? t.whyTitle.replace('{d}', this.fmt(this.pd(miss.date), { weekday: 'long', day: 'numeric', month: 'long' })) : '', openWhy: () => this.open('why', { date: miss ? miss.date : '', why: '' }),
+      hasWt: !!w0, noWt: !w0, wtNow: w0 ? w0.kg.toFixed(1) + ' kg' : '', wtWhen: w0 ? t.wtWhen.replace('{d}', this.fmtDate(w0.date)) : '',
+      wtChange: !w0 || wts.length < 2 ? '' : (wd > 0 ? t.wtUp : (wd < 0 ? t.wtDown : t.wtSame)).replace('{n}', Math.abs(wd).toFixed(1)).replace('{d}', this.fmtDate(wFirst.date)),
+      wtBars, hasWtBars: wtBars.length > 1, openWt: () => this.open('weight', { kg: '', date: today }),
+      qs, hasQ: qs.length > 0, noQ: qs.length === 0, openQ: () => this.open('question', { text: '' }),
+      homeText: hm ? t.homeText.replace('{n}', hm.total).replace('{k}', hm.under5).replace('{c}', L.checked[hm.checked] || '') : t.homeNone, homeBtn: hm ? t.homeEdit : t.homeAdd,
+      openHome: () => this.open('home', hm ? { total: String(hm.total), under5: String(hm.under5), checked: hm.checked } : { total: '', under5: '', checked: 'none' }),
+      isPickSheet: k === 'feel' || k === 'why', pickRole: k === 'why' ? 'radiogroup' : 'group',
+      pickOpts: k === 'feel' ? C.FEEL.map(x => { const on = (F.items || []).indexOf(x) >= 0; return { role: 'checkbox', label: L.feel[x] || x, checked: on ? 'true' : 'false', weight: on ? 700 : 400, tick: '', box: '1', on: on ? '1' : '0', mark: on ? '✓' : '',
+          pick: () => { const cur = (F.items || []).filter(i => i !== 'fine'); const next = x === 'fine' ? (on ? [] : ['fine']) : (on ? cur.filter(i => i !== x) : cur.concat([x])); this.setState({ f: Object.assign({}, F, { items: next }), err: '' }); } }; })
+        : k === 'why' ? C.WHY.map(x => ({ role: 'radio', label: L.why[x] || x, checked: F.why === x ? 'true' : 'false', weight: F.why === x ? 700 : 400, tick: F.why === x ? '✓' : '', box: '0', on: '0', mark: '', pick: () => this.setState({ f: Object.assign({}, F, { why: x }), err: '' }) })) : [],
+      hasErr: !!s.err, err: s.err,
+      logout: () => { C.signOut(); this.setState({ session: null }); }
+    });
+  }
+}
+</script>
+</body>
+</html>

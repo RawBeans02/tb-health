@@ -143,6 +143,17 @@
     var q = Object.keys(obj || {}).filter(function (k) { return obj[k] != null && obj[k] !== ''; }).map(function (k) { return k + '=' + encodeURIComponent(obj[k]); }).join('&');
     return page + (q ? '?' + q : '');
   }
+  // Optional TB lab data, for example synced from the Data2Care API into data/tb-labs.json.
+  // Shape: { "source": "...", "updated": "YYYY-MM-DD", "labs": [{ "facility_id": "PH-DOTS-00817", "on_site": true, "tests": ["xpert"], "turnaround_days": 2 }] }
+  // A lab confirmed on site turns that place's TB test from "Collects your sample or refers you" into "Offers this".
+  function mergeLabs(list, j) {
+    var by = new Map(list.map(function (p) { return [p.id, p]; }));
+    ((j && j.labs) || []).forEach(function (l) {
+      var p = by.get(l.facility_id); if (!p) return;
+      if (l.on_site === true) p.svc.test = 'yes';
+      p.lab = { tests: l.tests || [], days: l.turnaround_days == null ? null : l.turnaround_days, updated: j.updated || '', source: j.source || '' };
+    });
+  }
   var facP = null;
   function facilities() {
     if (!facP) {
@@ -151,7 +162,9 @@
         return get('data/tb-dots-facilities-SAMPLE.json').then(function (j) { return { j: j, sample: true }; });
       }).then(function (r) {
         var list = (r.j.facilities || []).map(prep);
-        return { list: list, sample: r.sample, gaz: gazetteer(list), byId: new Map(list.map(function (p) { return [p.id, p]; })), regions: new Set(list.map(function (p) { return p.code; })).size };
+        return get('data/tb-labs.json').then(function (labs) { mergeLabs(list, labs); }, function () {}).then(function () {
+          return { list: list, sample: r.sample, gaz: gazetteer(list), byId: new Map(list.map(function (p) { return [p.id, p]; })), regions: new Set(list.map(function (p) { return p.code; })).size };
+        });
       });
       facP.catch(function () { facP = null; });
     }
@@ -162,17 +175,17 @@
       svc: { xray: 'Chest X-ray', test: 'TB test (sputum)', meds: 'Free TB medicines' },
       stopTitle: { xray: 'Get a chest X-ray', test: 'Give a sputum sample for a TB test', meds: 'Start free TB medicines' },
       stopText: {
-        xray: 'An X-ray shows whether your lungs need a closer look. PhilHealth members registered at a YAKAP clinic (formerly Konsulta) can get it covered. DOH also runs free X-ray screening in communities. Ask about fees anywhere else.',
-        test: "A rapid test such as Xpert checks for TB and for drug resistance, and testing is free in the National TB Program. You usually don't have to go to the lab yourself: many health centers collect your sample and send it to a lab by courier. Ask when your result will be ready.",
-        meds: "If you have TB, a TB-DOTS center gives you free medicines and checks on you until you finish, usually in 6 months. Pick one near your home or work, because you'll go back often."
+        xray: 'An X-ray shows whether your lungs need a closer look. PhilHealth YAKAP covers it for registered members.',
+        test: "A rapid test checks for TB. It's free, and many health centers send your sample to the lab for you.",
+        meds: 'A TB-DOTS center gives you free medicines and checks on you until you finish, usually in 6 months.'
       },
       offers: 'Offers this', confirm: 'Call to confirm', referral: 'Collects your sample or refers you',
       commute: 'Commute directions', walkDrive: 'Walk / Drive', walk: 'Walk', drive: 'Drive', sakay: 'Copy address for Sakay.ph', call: 'Call before you go',
       gov: 'Government (free TB care)', priv: 'Private (fees may apply)',
       hours: function (h) { return 'Hours: ' + h; }, noHours: 'Hours not listed. Call first.',
-      rule: 'We mark a service as available only when an official list or the facility confirms it.',
+      rule: 'A service shows as available only when it is confirmed.',
       far: 'Nothing within 10 km. Showing the nearest places in your province.',
-      noXray: "We don't have confirmed X-ray sites near you yet. Ask your nearest TB-DOTS center; they can refer you.",
+      noXray: 'No confirmed X-ray site near you yet. Your nearest TB-DOTS center can refer you.',
       dataNote: "Facility details come from PhilHealth. If a number doesn't work, contact your city or municipal health office.",
       copied: 'Copied. Paste it into Sakay.ph.', copyFail: 'Copy this address into Sakay.ph:',
       seeMore: 'See more places', backRoute: 'Back to your route', myLoc: 'My location',
@@ -183,17 +196,17 @@
       svc: { xray: 'Chest X-ray', test: 'TB test (plema)', meds: 'Libreng gamot sa TB' },
       stopTitle: { xray: 'Magpa-chest X-ray', test: 'Magbigay ng plema para sa TB test', meds: 'Simulan ang libreng gamot sa TB' },
       stopText: {
-        xray: 'Ipinapakita ng X-ray kung kailangang suriing mabuti ang iyong baga. Sakop ito para sa mga miyembro ng PhilHealth na rehistrado sa isang YAKAP clinic (dating Konsulta). Nagsasagawa rin ang DOH ng libreng X-ray screening sa mga komunidad. Sa ibang lugar, itanong muna ang bayad.',
-        test: 'Tinitingnan ng mabilis na test gaya ng Xpert kung may TB at kung drug-resistant ito, at libre ang pagsusuri sa National TB Program. Kadalasan, hindi mo na kailangang pumunta mismo sa laboratoryo: maraming health center ang kumukuha ng iyong sample at ipinapadala ito sa laboratoryo sa pamamagitan ng courier. Itanong kung kailan lalabas ang resulta.',
-        meds: 'Kung may TB ka, bibigyan ka ng TB-DOTS center ng libreng gamot at susubaybayan ka hanggang matapos, karaniwang sa loob ng 6 na buwan. Pumili ng malapit sa bahay o trabaho, dahil madalas kang babalik doon.'
+        xray: 'Ipinapakita ng X-ray kung kailangang suriing mabuti ang iyong baga. Sakop ito ng PhilHealth YAKAP para sa mga rehistradong miyembro.',
+        test: 'Tinitingnan ng mabilis na test kung may TB. Libre ito, at maraming health center ang nagpapadala ng iyong sample sa laboratoryo.',
+        meds: 'Bibigyan ka ng TB-DOTS center ng libreng gamot at susubaybayan ka hanggang matapos, karaniwang sa loob ng 6 na buwan.'
       },
       offers: 'Mayroon nito', confirm: 'Tumawag para kumpirmahin', referral: 'Kumukuha ng sample o nagre-refer',
       commute: 'Paano mag-commute', walkDrive: 'Lakad / Sasakyan', walk: 'Lakad', drive: 'Sasakyan', sakay: 'Kopyahin ang address para sa Sakay.ph', call: 'Tumawag bago pumunta',
       gov: 'Pampubliko (libreng gamutan sa TB)', priv: 'Pribado (maaaring may bayad)',
       hours: function (h) { return 'Oras: ' + h; }, noHours: 'Walang nakalistang oras. Tumawag muna.',
-      rule: 'Minamarkahan lang naming mayroon ang isang serbisyo kapag kinumpirma ito ng opisyal na listahan o ng mismong pasilidad.',
+      rule: 'Lumalabas lang na mayroon ang serbisyo kapag kumpirmado ito.',
       far: 'Walang malapit sa loob ng 10 km. Ipinapakita ang pinakamalapit sa inyong probinsiya.',
-      noXray: 'Wala pa kaming kumpirmadong X-ray site malapit sa iyo. Magtanong sa pinakamalapit na TB-DOTS center; maaari ka nilang i-refer.',
+      noXray: 'Wala pang kumpirmadong X-ray site malapit sa iyo. Maaari kang i-refer ng pinakamalapit na TB-DOTS center.',
       dataNote: 'Galing sa PhilHealth ang detalye ng mga pasilidad. Kung hindi gumagana ang numero, makipag-ugnayan sa inyong city o municipal health office.',
       copied: 'Nakopya na. I-paste ito sa Sakay.ph.', copyFail: 'Kopyahin ang address na ito sa Sakay.ph:',
       seeMore: 'Tingnan ang iba pang lugar', backRoute: 'Bumalik sa iyong daan', myLoc: 'Ang aking lokasyon',
@@ -203,7 +216,7 @@
   };
   function chip(status, lang) {
     var s = STR[lang === 'fil' ? 'fil' : 'en'];
-    if (status === 'yes') return { label: s.offers, bg: 'var(--tb-accent, #1E6B70)', fg: '#F2F0EA', border: '1.5px solid var(--tb-accent, #1E6B70)', mark: '✓', ring: 'none', ringBorder: '0' };
+    if (status === 'yes') return { label: s.offers, bg: 'var(--tb-accent, #1E6B70)', fg: 'var(--tb-on-accent, #F2F0EA)', border: '1.5px solid var(--tb-accent, #1E6B70)', mark: '✓', ring: 'none', ringBorder: '0' };
     if (status === 'referral') return { label: s.referral, bg: 'transparent', fg: 'var(--tb-accent-text, #175458)', border: '1.5px solid var(--tb-accent, #1E6B70)', mark: '', ring: 'inline-block', ringBorder: '2.5px solid var(--tb-accent, #1E6B70)' };
     return { label: s.confirm, bg: 'transparent', fg: 'var(--tb-ink, #14212B)', border: '1.5px dashed var(--tb-muted, #56626A)', mark: '', ring: 'inline-block', ringBorder: '2px dashed var(--tb-muted, #56626A)' };
   }

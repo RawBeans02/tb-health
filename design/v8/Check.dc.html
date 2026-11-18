@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&family=Newsreader:opsz,wght@6..72,600&display=swap">
   <style>*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{margin:0;background:var(--tb-canvas, #F1F3F4);color:var(--tb-ink, #14212B);font-family:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:18px;line-height:1.5}a{color:var(--tb-accent-text, #175458);text-decoration-thickness:1.5px;text-underline-offset:3px}a:hover{color:var(--tb-ink, #14212B)}:focus-visible{outline:3px solid var(--tb-ink, #14212B);outline-offset:3px}[data-dark="true"] :focus-visible{outline-color:#FFFFFF}[data-choice]:focus-within{outline:3px solid var(--tb-ink, #14212B);outline-offset:-3px}h1,h2,h3,p,ul,ol,dl,dd{margin:0}button,input,select{font:inherit;color:inherit}@media print{body{background:#fff!important}[data-noprint]{display:none!important}main{background:#fff!important;color:#000!important}[data-print-card]{background:#fff!important;break-inside:avoid}}</style>
 </helmet>
-<div lang="{{ lang }}" style="background:var(--tb-canvas, #F1F3F4); color:var(--tb-ink, #14212B); min-height:100dvh; display:flex; flex-direction:column; font-family:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif;">
+<div lang="{{ lang }}" style="background:var(--tb-canvas-bg, var(--tb-canvas, #F1F3F4)); color:var(--tb-ink, #14212B); min-height:100dvh; display:flex; flex-direction:column; font-family:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif;">
   <div data-noprint="" style="position:sticky; top:0; z-index:40;">
     <dc-import name="SiteHeader" lang="{{ lang }}" current="check" on-lang="{{ setLang }}" hint-size="100%,65px"></dc-import>
   </div>
@@ -41,21 +41,21 @@
           <div style="display:grid; gap:24px; padding-top:clamp(16px,4vw,48px);">
             <div style="display:grid; gap:12px;">
               <sc-if value="{{ en }}" hint-placeholder-val="{{ true }}">
-                <h1 ref="{{ iRef }}" tabindex="-1" style="font-weight:700; font-size:clamp(2.125rem,1.7rem + 1.8vw,2.875rem); line-height:1.06; letter-spacing:-0.02em; color:var(--tb-red, #C42032); outline:none; text-wrap:balance;">Check your symptoms</h1>
-                <p style="font-size:19px; line-height:1.5; color:var(--tb-secondary, #3F4B53); text-wrap:pretty;">Answer a few questions to see whether you should get tested for TB. It takes about 2 minutes. This is not a diagnosis. Only a test can tell whether you have TB.</p>
+                <h1 ref="{{ iRef }}" tabindex="-1" style="font-weight:700; font-size:clamp(2.125rem,1.7rem + 1.8vw,2.875rem); line-height:1.06; letter-spacing:-0.02em; color:var(--tb-title, #C42032); outline:none; text-wrap:balance;">Check your symptoms</h1>
+                <p style="font-size:19px; line-height:1.5; color:var(--tb-secondary, #3F4B53); text-wrap:pretty;">A few questions, about 2 minutes. This is not a diagnosis. Only a test can tell whether you have TB.</p>
               </sc-if>
               <sc-if value="{{ fil }}" hint-placeholder-val="{{ false }}">
-                <h1 ref="{{ iRef }}" tabindex="-1" style="font-weight:700; font-size:clamp(2.125rem,1.7rem + 1.8vw,2.875rem); line-height:1.06; letter-spacing:-0.02em; color:var(--tb-red, #C42032); outline:none; text-wrap:balance;">Suriin ang iyong sintomas</h1>
-                <p style="font-size:19px; line-height:1.5; color:var(--tb-secondary, #3F4B53); text-wrap:pretty;">Sagutin ang ilang tanong para malaman kung dapat kang magpasuri para sa TB. Mga 2 minuto lang ito. Hindi ito diyagnosis. Pagsusuri lang ang makapagsasabi kung may TB ka.</p>
+                <h1 ref="{{ iRef }}" tabindex="-1" style="font-weight:700; font-size:clamp(2.125rem,1.7rem + 1.8vw,2.875rem); line-height:1.06; letter-spacing:-0.02em; color:var(--tb-title, #C42032); outline:none; text-wrap:balance;">Suriin ang iyong sintomas</h1>
+                <p style="font-size:19px; line-height:1.5; color:var(--tb-secondary, #3F4B53); text-wrap:pretty;">Ilang tanong lang, mga 2 minuto. Hindi ito diyagnosis. Pagsusuri lang ang makapagsasabi kung may TB ka.</p>
               </sc-if>
             </div>
-            <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+            <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
               <li style="display:grid; grid-template-columns:56px minmax(0,1fr); align-items:center; min-height:56px;">
                 <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#1E6B70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="justify-self:center;"><rect x="6" y="10.5" width="12" height="9" rx="2"></rect><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path></svg>
                 <span style="padding:14px 16px 14px 0; font-size:18px; line-height:1.45; font-weight:700;">{{ t.privacyLine }}</span>
               </li>
             </ul>
-            <button type="button" onClick="{{ start }}" style="display:flex; align-items:center; justify-content:center; width:100%; max-width:560px; min-height:58px; padding:0 24px; border:0; border-radius:999px; background:var(--tb-accent, #1E6B70); color:#FFFFFF; font-size:20px; font-weight:700; text-decoration:none; cursor:pointer;" style-hover="background:var(--tb-accent-hover, #175458);">{{ t.start }}</button>
+            <button type="button" onClick="{{ start }}" style="display:flex; align-items:center; justify-content:center; width:100%; max-width:560px; min-height:58px; padding:0 24px; border:0; border-radius:999px; background:var(--tb-accent, #1E6B70); color:var(--tb-on-accent, #FFFFFF); font-size:20px; font-weight:700; text-decoration:none; cursor:pointer;" style-hover="background:var(--tb-accent-hover, #175458);">{{ t.start }}</button>
           </div>
         </sc-if>
 
@@ -71,12 +71,12 @@
               </div>
             </div>
             <div style="display:grid; gap:10px;">
-              <h1 id="q-title" ref="{{ qRef }}" tabindex="-1" style="font-weight:700; font-size:clamp(1.625rem,1.5rem + 0.5vw,1.875rem); line-height:1.25; letter-spacing:-0.02em; color:var(--tb-red, #C42032); outline:none; text-wrap:pretty;">{{ q.title }}</h1>
+              <h1 id="q-title" ref="{{ qRef }}" tabindex="-1" style="font-weight:700; font-size:clamp(1.625rem,1.5rem + 0.5vw,1.875rem); line-height:1.25; letter-spacing:-0.02em; color:var(--tb-title, #C42032); outline:none; text-wrap:pretty;">{{ q.title }}</h1>
               <sc-if value="{{ q.forOther }}" hint-placeholder-val="{{ false }}"><p style="font-size:18px; line-height:1.45; color:var(--tb-secondary, #3F4B53);">{{ q.otherLine }}</p></sc-if>
               <p id="q-hint" style="font-size:17px; line-height:1.45; color:var(--tb-secondary, #3F4B53);">{{ q.hint }}</p>
             </div>
             <div role="{{ q.groupRole }}" aria-labelledby="q-title" aria-describedby="q-hint" style="display:grid; gap:12px;">
-              <div style="border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+              <div style="border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
                 <sc-for list="{{ q.options }}" as="o" hint-placeholder-count="4">
                 <label data-choice="" style="position:relative; display:grid; grid-template-columns:56px minmax(0,1fr); cursor:pointer;">
                   <input type="{{ q.inputType }}" name="{{ q.name }}" value="{{ o.k }}" checked="{{ o.on }}" onChange="{{ o.toggle }}" style="position:absolute; left:28px; top:50%; width:1px; height:1px; margin:0; opacity:0;">
@@ -89,7 +89,7 @@
                 </sc-for>
               </div>
               <sc-if value="{{ q.hasNone }}" hint-placeholder-val="{{ false }}">
-                <div style="border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+                <div style="border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
                 <label data-choice="" style="position:relative; display:grid; grid-template-columns:56px minmax(0,1fr); cursor:pointer;">
                   <input type="checkbox" name="{{ q.name }}" value="none" checked="{{ q.none.on }}" onChange="{{ q.toggleNone }}" style="position:absolute; left:28px; top:50%; width:1px; height:1px; margin:0; opacity:0;">
                   <span aria-hidden="true" style="display:flex; align-items:center; justify-content:center; padding-left:0px;"><span style="width:24px; height:24px; border-radius:6px; border:2px solid {{ q.none.ring }}; background:{{ q.none.fill }}; display:grid; place-items:center;"><span style="width:10px; height:10px; border-radius:50%; background:{{ q.none.dot }};"></span></span></span>
@@ -103,7 +103,7 @@
             </div>
             <sc-if value="{{ err }}" hint-placeholder-val="{{ false }}"><p role="alert" style="font-size:17px; line-height:1.45; font-weight:700; color:var(--tb-red, #C42032);">{{ q.errText }}</p></sc-if>
             <div style="position:sticky; bottom:{{ pinBottom }}; z-index:5; margin:0 -4px; padding:10px 4px; background:var(--tb-canvas, #F1F3F4);">
-              <button type="button" onClick="{{ next }}" style="display:flex; align-items:center; justify-content:center; width:100%; max-width:560px; min-height:58px; padding:0 24px; border:0; border-radius:999px; background:var(--tb-accent, #1E6B70); color:#FFFFFF; font-size:20px; font-weight:700; text-decoration:none; cursor:pointer;" style-hover="background:var(--tb-accent-hover, #175458);">{{ q.nextLabel }}</button>
+              <button type="button" onClick="{{ next }}" style="display:flex; align-items:center; justify-content:center; width:100%; max-width:560px; min-height:58px; padding:0 24px; border:0; border-radius:999px; background:var(--tb-accent, #1E6B70); color:var(--tb-on-accent, #FFFFFF); font-size:20px; font-weight:700; text-decoration:none; cursor:pointer;" style-hover="background:var(--tb-accent-hover, #175458);">{{ q.nextLabel }}</button>
             </div>
           </div>
         </sc-if>
@@ -125,20 +125,20 @@
         <sc-if value="{{ isResult }}" hint-placeholder-val="{{ false }}">
           <div style="display:grid; gap:28px; padding-top:clamp(8px,2vw,24px);">
             <div data-noprint="" style="display:grid; gap:20px;">
-              <h1 ref="{{ rRef }}" tabindex="-1" style="font-weight:700; font-size:clamp(2.125rem,1.7rem + 1.8vw,2.875rem); line-height:1.06; letter-spacing:-0.02em; color:var(--tb-red, #C42032); outline:none; text-wrap:balance;">{{ r.title }}</h1>
+              <h1 ref="{{ rRef }}" tabindex="-1" style="font-weight:700; font-size:clamp(2.125rem,1.7rem + 1.8vw,2.875rem); line-height:1.06; letter-spacing:-0.02em; color:var(--tb-title, #C42032); outline:none; text-wrap:balance;">{{ r.title }}</h1>
               <p style="font-size:19px; line-height:1.55; text-wrap:pretty;">{{ r.body }}</p>
               <sc-if value="{{ r.hasSteps }}" hint-placeholder-val="{{ false }}">
-                <ol style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+                <ol style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
                   <sc-for list="{{ r.steps }}" as="s" hint-placeholder-count="3">
                     <li style="display:grid; grid-template-columns:56px minmax(0,1fr); align-items:center; min-height:60px;">
-                      <span aria-hidden="true" style="justify-self:center; width:30px; height:30px; border-radius:50%; background:var(--tb-accent, #1E6B70); color:#FFFFFF; display:grid; place-items:center; font-size:15px; font-weight:700;">{{ s.n }}</span>
+                      <span aria-hidden="true" style="justify-self:center; width:30px; height:30px; border-radius:50%; background:var(--tb-accent, #1E6B70); color:var(--tb-on-accent, #FFFFFF); display:grid; place-items:center; font-size:15px; font-weight:700;">{{ s.n }}</span>
                       <span style="padding:14px 16px 14px 0; border-top:{{ s.sep }}; font-size:18px; line-height:1.45;"><span style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;">{{ s.n }}. </span>{{ s.text }}</span>
                     </li>
                   </sc-for>
                 </ol>
               </sc-if>
               <sc-if value="{{ r.hasNotes }}" hint-placeholder-val="{{ false }}">
-                <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+                <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
                   <sc-for list="{{ r.notes }}" as="n" hint-placeholder-count="1">
                     <li style="display:grid; grid-template-columns:56px minmax(0,1fr);">
                       <span aria-hidden="true" style="justify-self:center; margin-top:15px; width:22px; height:22px; border-radius:50%; background:var(--tb-ink-fill, #14212B); color:#FFFFFF; display:grid; place-items:center; font-size:14px; font-weight:700;">i</span>
@@ -149,7 +149,7 @@
               </sc-if>
               <sc-if value="{{ r.handoff }}" hint-placeholder-val="{{ false }}">
                 <div style="display:grid; gap:12px; justify-items:start;">
-                  <a href="Home.dc.html?need=all" style="display:flex; align-items:center; justify-content:center; width:100%; max-width:560px; min-height:58px; padding:0 24px; border:0; border-radius:999px; background:var(--tb-accent, #1E6B70); color:#FFFFFF; font-size:20px; font-weight:700; text-decoration:none; cursor:pointer;" style-hover="background:var(--tb-accent-hover, #175458); color:#FFFFFF;">{{ r.find }}</a>
+                  <a href="Home.dc.html?need=all" style="display:flex; align-items:center; justify-content:center; width:100%; max-width:560px; min-height:58px; padding:0 24px; border:0; border-radius:999px; background:var(--tb-accent, #1E6B70); color:var(--tb-on-accent, #FFFFFF); font-size:20px; font-weight:700; text-decoration:none; cursor:pointer;" style-hover="background:var(--tb-accent-hover, #175458); color:var(--tb-on-accent, #FFFFFF);">{{ r.find }}</a>
                   <sc-if value="{{ r.isA }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ saveImage }}" style="display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 20px; border:0; border-radius:999px; background:var(--tb-tint-13, rgba(30,107,112,0.13)); color:var(--tb-accent-text, #175458); font-size:17px; font-weight:700; text-decoration:none; cursor:pointer;" style-hover="background:var(--tb-tint-22, rgba(30,107,112,0.22)); color:var(--tb-ink, #14212B);">{{ r.save }}</button></sc-if>
                 </div>
               </sc-if>
@@ -179,7 +179,7 @@
             </div>
             <p role="status" data-noprint="" style="font-size:17px; font-weight:700; color:var(--tb-accent-text, #175458);">{{ savedMsg }}</p>
             <sc-if value="{{ showInstall }}" hint-placeholder-val="{{ false }}">
-              <ul role="list" data-noprint="" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+              <ul role="list" data-noprint="" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
                 <li><a href="Install.dc.html" style="display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:56px; padding:12px 16px; color:var(--tb-ink, #14212B); font-size:17px; line-height:1.4; text-decoration:none;" style-hover="background:var(--tb-row-hover, #F6F8F8);"><span>{{ t.install }}</span><span aria-hidden="true" style="flex:none; font-size:26px; line-height:1; color:var(--tb-chevron, #8A949A);">›</span></a></li>
               </ul>
             </sc-if>
@@ -489,8 +489,8 @@ class Component extends DCLogic {
       en, fil: !en, lang, setLang: this.setLang, t: T,
       isIntro, isQ: !isIntro && !isRes, isUrgent: urgent, isResult: isRes && !urgent,
       q, r, err, card: isRes && !urgent ? this.cardRows() : [], savedMsg: saved ? T.saved : '',
-      mainBg: urgent ? '#0E1A22' : 'var(--tb-canvas, #F1F3F4)', mainFg: urgent ? '#FFFFFF' : 'var(--tb-ink, #14212B)', darkAttr: urgent ? 'true' : 'false',
-      pinBottom: this.state.vw < (lang === 'fil' ? 1180 : 1000) ? 'calc(84px + env(safe-area-inset-bottom))' : '0px',
+      mainBg: urgent ? '#0E1A22' : 'transparent', mainFg: urgent ? '#FFFFFF' : 'var(--tb-ink, #14212B)', darkAttr: urgent ? 'true' : 'false',
+      pinBottom: this.state.vw < (lang === 'fil' ? 1240 : 1140) ? 'calc(84px + env(safe-area-inset-bottom))' : '0px',
       showInstall: !this.state.standalone && (res === 'A' || res === 'B' || res === 'C'),
       iRef: this.iRef, qRef: this.qRef, rRef: this.rRef,
       start: this.start, next: this.next, back: this.back, restart: this.restart, saveImage: this.saveImage, print: this.print

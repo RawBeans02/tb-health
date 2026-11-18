@@ -92,15 +92,13 @@ Ten short sections. Keep paragraphs short; the audience includes patients, famil
 
 ### L1. What is TB? / Ano ang TB?
 - EN: Tuberculosis (TB) is an infection caused by bacteria called *Mycobacterium tuberculosis*. It most often affects the lungs, but it can also affect other parts of the body, such as the lymph nodes, bones or brain. TB is preventable and curable. [S2]
-- EN: Being infected is not the same as being sick. About a quarter of the world's people carry TB germs without being ill, and they can't spread it. Only about 5–10% of them will get sick in their lifetime. The risk is higher when the immune system is weak. [S2]
+- EN: Carrying TB germs is not the same as being sick. Most people who carry them stay well and can't spread TB. The risk of getting sick is higher when the immune system is weak. [S2]
 - FIL: Ang tuberkulosis (TB) ay impeksiyong dulot ng bacteria na tinatawag na *Mycobacterium tuberculosis*. Kadalasang tinatamaan nito ang baga, pero maaari rin nitong tamaan ang ibang bahagi ng katawan gaya ng kulani, buto o utak. Naiiwasan at nagagamot ang TB.
-- FIL: Magkaiba ang pagkakaroon ng impeksiyon at ang pagkakasakit. Tinatayang isa sa bawat apat na tao sa mundo ang may dalang mikrobyo ng TB nang hindi nagkakasakit, at hindi sila nakakahawa. Mga 5–10% lang sa kanila ang magkakasakit sa buong buhay nila. Mas mataas ang panganib kapag mahina ang resistensya.
+- FIL: Iba ang may dalang mikrobyo ng TB sa may sakit na TB. Karamihan sa may dala nito ay hindi nagkakasakit at hindi nakakahawa. Mas mataas ang panganib na magkasakit kapag mahina ang resistensya.
 
 ### L2. How it spreads / Paano ito kumakalat
 - EN: TB spreads through the air. When someone with TB in the lungs coughs, sneezes or spits, tiny droplets carry the germs, and people nearby breathe them in. Inhaling just a few germs is enough to get infected. That's why TB passes most easily between people who share a room for a long time: at home, at work and in crowded places. [S2]
-- EN: TB does not spread through handshakes, shared plates or utensils, or by letting sweat dry on your back. [S7][S11]
 - FIL: Kumakalat ang TB sa hangin. Kapag umubo, bumahing o dumura ang taong may TB sa baga, napupunta sa hangin ang maliliit na patak na may dalang mikrobyo, at nalalanghap ito ng mga taong malapit. Kaunting mikrobyo lang ang kailangang malanghap para mahawa. Kaya pinakamadaling magkahawaan ang mga taong matagal na magkasama sa iisang kuwarto: sa bahay, sa trabaho at sa mataong lugar.
-- FIL: Hindi naipapasa ang TB sa pakikipagkamay, sa paghiram ng plato o kubyertos, o sa pagpapatuyo ng pawis sa likod.
 
 ### L3. Signs and symptoms / Mga senyales at sintomas
 - EN: The most common sign is a cough that lasts 2 weeks or more, with or without phlegm. Other signs are fever with no clear cause, night sweats, weight loss without trying, coughing up blood, chest pain, feeling weak or tired, and loss of appetite. [S2][S5]
@@ -112,9 +110,7 @@ Ten short sections. Keep paragraphs short; the audience includes patients, famil
 
 ### L4. Who's at higher risk / Sino ang mas nanganganib
 - EN: Anyone can get TB. The risk is higher for people who live with or care for someone with TB; people living with HIV; people with diabetes; people who are undernourished; people who smoke or drink heavily; people treated for TB before; older adults; young children, especially under 5, who live with someone with TB; people whose immunity is weakened by medicines such as steroids or cancer treatment; and people in crowded places such as jails, as well as health workers. [S2][S6][S10]
-- EN: WHO estimates that in 2024, about 71,000 TB cases in the Philippines were linked to alcohol use disorders, 67,000 to smoking, 61,000 to undernutrition, 53,000 to diabetes and 4,600 to HIV. These overlap, so they don't add up to a total. [S1]
 - FIL: Kahit sino ay maaaring magka-TB. Mas mataas ang panganib para sa mga nakatira o nag-aalaga ng taong may TB; mga taong may HIV; mga may diabetes; mga kulang sa nutrisyon; mga naninigarilyo o malakas uminom ng alak; mga dati nang nagamot sa TB; matatanda; maliliit na bata, lalo na ang wala pang 5 taong gulang, na kasama sa bahay ang taong may TB; mga humina ang resistensya dahil sa gamot gaya ng steroids o gamutan sa kanser; at mga nasa mataong lugar gaya ng kulungan, pati na ang mga health worker.
-- FIL: Tantiya ng WHO para sa Pilipinas noong 2024: mga 71,000 kaso ng TB ang may kaugnayan sa labis na pag-inom ng alak, 67,000 sa paninigarilyo, 61,000 sa kakulangan sa nutrisyon, 53,000 sa diabetes at 4,600 sa HIV. Nagsasapawan ang mga ito, kaya hindi sila dapat pagsamahin.
 
 ### L5. Getting tested: it's free / Magpasuri: libre ito
 - EN: If you've had a cough for 2 weeks or more, or any of the signs above, go to your barangay health station, rural health unit, city health center or a TB-DOTS center. Testing is free at public facilities. [S11][S15]
@@ -144,8 +140,8 @@ Ten short sections. Keep paragraphs short; the audience includes patients, famil
 - FIL: Sabihin agad sa health worker kung naninilaw ang mata o balat, may malalang pantal, nagbabago ang paningin, namamanhid, o paulit-ulit na nagsusuka. Karaniwan at hindi delikado ang pagiging kulay kahel o mamula-mula ng ihi dahil sa rifampicin.
 
 ### L7. Drug-resistant TB / Drug-resistant TB
-- EN: Drug-resistant TB (DR-TB) doesn't respond to rifampicin, one of the main TB medicines. It can develop when treatment is stopped early or taken incorrectly, or it can be caught from someone who has DR-TB. In 2024, an estimated 27,900 Filipinos developed it, but only about 7,500 were confirmed by a laboratory. The Philippines now uses an all-oral regimen that shortens DR-TB treatment from 2 years to 6 months. [S1][S12]
-- FIL: Ang drug-resistant TB (DR-TB) ay hindi tinatablan ng rifampicin, isa sa mga pangunahing gamot sa TB. Maaari itong mangyari kapag itinigil nang maaga o mali ang pag-inom ng gamot, o maaari itong makuha sa taong may DR-TB. Noong 2024, tinatayang 27,900 Pilipino ang nagkaroon nito, pero mga 7,500 lang ang nakumpirma ng laboratoryo. Gumagamit na ang Pilipinas ng gamutang puro iniinom (all-oral) na nagpapaikli sa gamutan ng DR-TB mula 2 taon tungo sa 6 na buwan.
+- EN: Drug-resistant TB (DR-TB) doesn't respond to rifampicin, one of the main TB medicines. It can develop when treatment is stopped early or taken incorrectly, or it can be caught from someone who has DR-TB. [S1][S12]
+- FIL: Ang drug-resistant TB (DR-TB) ay hindi tinatablan ng rifampicin, isa sa mga pangunahing gamot sa TB. Maaari itong mangyari kapag itinigil nang maaga o mali ang pag-inom ng gamot, o maaari itong makuha sa taong may DR-TB.
 
 ### L8. Preventing TB / Pag-iwas sa TB
 - EN: Finding and treating TB early is the most effective way to stop it from spreading.
@@ -161,9 +157,9 @@ Ten short sections. Keep paragraphs short; the audience includes patients, famil
 
 ### L9. Living with TB / Pamumuhay nang may TB
 - EN: Having TB is not your fault, and it doesn't define you. With treatment, people go back to school, work and family life. TB doesn't choose between rich and poor. [S11]
-- EN: TB can still cost families a lot even when the medicines are free: fares, lost income, food. In the first national patient cost survey, 42% of TB-affected households faced catastrophic costs, meaning TB costs above 20% of yearly household income. For drug-resistant TB, it was 90%. Ask your health center what support is available in your area. [S17]
+- EN: TB can still cost families a lot even when the medicines are free: fares, lost income, food. Ask your health center what support is available in your area. [S17]
 - FIL: Hindi mo kasalanan ang pagkakaroon ng TB, at hindi ito ang buong pagkatao mo. Sa tulong ng gamutan, nakababalik ang mga tao sa pag-aaral, trabaho at buhay-pamilya. Walang pinipili ang TB, mayaman man o mahirap.
-- FIL: Malaki pa rin ang gastos ng TB sa mga pamilya kahit libre ang gamot: pamasahe, nawawalang kita, pagkain. Sa unang pambansang survey ng gastos ng mga pasyente, 42% ng mga sambahayang may TB ang nakaranas ng "catastrophic" na gastos, ibig sabihin ay lumampas sa 20% ng taunang kita ng sambahayan ang gastos sa TB. Sa drug-resistant TB, 90% ito. Itanong sa inyong health center kung anong tulong ang mayroon sa inyong lugar.
+- FIL: Malaki pa rin ang gastos ng TB sa mga pamilya kahit libre ang gamot: pamasahe, nawawalang kita, pagkain. Itanong sa inyong health center kung anong tulong ang mayroon sa inyong lugar.
 
 ### L10. Myths and facts / Mga maling akala at ang totoo
 
@@ -179,6 +175,64 @@ Ten short sections. Keep paragraphs short; the audience includes patients, famil
 | 8 | Once you feel better, you can stop the medicines. | Finish the full course. Stopping early can bring TB back stronger and resistant to medicines. | Kapag maganda na ang pakiramdam, puwede nang itigil ang gamot. | Tapusin ang buong gamutan. Kapag itinigil nang maaga, maaaring bumalik ang TB nang mas malala at hindi na tablan ng gamot. | [S11][S12] |
 | 9 | TB can't be cured, and treatment is expensive. | TB is curable, and testing and medicines are free at public health centers and TB-DOTS centers. | Hindi na gumagaling ang TB, at mahal ang gamutan. | Nagagamot ang TB, at libre ang pagsusuri at gamot sa mga pampublikong health center at TB-DOTS center. | [S11][S15] |
 
+### Learn visuals (v9). FIL strings flagged FIL-REVIEW; the L6 visual is part of the L6 [REVIEW]
+
+Each visual restates only its section's text or data. Numbers for L4 and L9 come from `tb-ph-data.json` (`risk_factor_attributable_cases_2024`, `patient_costs`).
+
+| Visual | Key | EN | FIL |
+|---|---|---|---|
+| L1 | title | Carrying TB germs isn't the same as being sick | Iba ang may dalang mikrobyo ng TB sa may sakit na TB |
+| L1 | a | About 1 in 4 people carry TB germs. | Mga 1 sa bawat 4 na tao ang may dalang mikrobyo ng TB. |
+| L1 | b | Of every 20 people who carry the germs, 1 or 2 will get sick in their lifetime. | Sa bawat 20 taong may dalang mikrobyo, 1 o 2 ang magkakasakit sa buong buhay nila. |
+| L1 | keySick | Will get sick (1 or 2) | Magkakasakit (1 o 2) |
+| L1 | keyWell | Carry the germs but stay well, and can't spread TB | May dalang mikrobyo pero hindi nagkakasakit, at hindi nakakahawa |
+| L1 | ariaA | 4 people. 1 of them carries TB germs. | 4 na tao. 1 sa kanila ang may dalang mikrobyo ng TB. |
+| L1 | ariaB | 20 people who carry TB germs. 1 or 2 of them get sick. | 20 taong may dalang mikrobyo ng TB. 1 o 2 sa kanila ang nagkakasakit. |
+| L2 | title | How TB spreads, and how it doesn't | Paano kumakalat ang TB, at paano hindi |
+| L2 | air | Through the air, when people share a room for a long time. | Sa hangin, kapag matagal na magkasama ang mga tao sa iisang kuwarto. |
+| L2 | notH | Not through | Hindi sa |
+| L2 | not | Handshakes, Shared plates and utensils, Sweat drying on your back | Pakikipagkamay, Paghiram ng plato at kubyertos, Pawis na natuyo sa likod |
+| L2 | ariaAir | Two people in a room. Droplets from a cough travel through the air between them. | Dalawang tao sa isang kuwarto. Dumadaan sa hangin sa pagitan nila ang mga patak mula sa ubo. |
+| L3 | title | The 2-week rule | Tandaan ang 2 linggo |
+| L3 | w1 | Week 1 | Linggo 1 |
+| L3 | w2 | Week 2 | Linggo 2 |
+| L3 | start | Day 1: the cough starts | Araw 1: nagsimula ang ubo |
+| L3 | end | Day 14: get tested. It's free. | Araw 14: magpasuri. Libre ito. |
+| L3 | kids | The same rule applies to a child's cough or wheezing. | Ganito rin sa ubo o paghuni sa paghinga ng mga bata. |
+| L3 | aria | A 14-day timeline. If a cough lasts until day 14, get tested. | Isang 14 na araw na timeline. Kung umabot ang ubo sa ika-14 na araw, magpasuri. |
+| L4 | title | TB cases linked to each risk factor, 2024 | Mga kaso ng TB na kaugnay ng bawat panganib, 2024 |
+| L4 | note | WHO estimates. They overlap, so they don't add up to a total. | Tantiya ng WHO. Nagsasapawan ang mga ito, kaya hindi sila dapat pagsamahin. |
+| L4 | alcohol | Alcohol use disorders | Labis na pag-inom ng alak |
+| L4 | smoking | Smoking | Paninigarilyo |
+| L4 | undernutrition | Undernutrition | Kakulangan sa nutrisyon |
+| L4 | diabetes | Diabetes | Diabetes |
+| L4 | hiv | HIV infection | Impeksiyon sa HIV |
+| L4 | label.alcohol | Alcohol use disorders | Labis na pag-inom ng alak |
+| L4 | label.smoking | Smoking | Paninigarilyo |
+| L4 | label.undernutrition | Undernutrition | Kakulangan sa nutrisyon |
+| L4 | label.diabetes | Diabetes | Diabetes |
+| L4 | label.hiv | HIV infection | Impeksiyon sa HIV |
+| L6 | title | Feeling better isn't the finish line | Hindi pa tapos kahit gumaan na ang pakiramdam |
+| L6 | main | Daily medicines for 6 months | Araw-araw na gamot sa loob ng 6 na buwan |
+| L6 | better | Most people feel better within a few weeks | Karamihan ay bumubuti ang pakiramdam sa loob ng ilang linggo |
+| L6 | monthsH | Months | Mga buwan |
+| L6 | finish | Finish here | Dito ang tapos |
+| L6 | kids | Children with non-severe TB: 4 months | Mga batang may hindi malubhang TB: 4 na buwan |
+| L6 | aria | A 6-month treatment timeline. Most people feel better within a few weeks, but treatment continues to the end of month 6. Children with non-severe TB are treated for 4 months. | Isang 6 na buwang timeline ng gamutan. Karamihan ay bumubuti ang pakiramdam sa loob ng ilang linggo, pero tuloy ang gamutan hanggang matapos ang ika-6 na buwan. 4 na buwan ang gamutan ng mga batang may hindi malubhang TB. |
+| L7 | title | Drug-resistant TB treatment is now much shorter | Mas maikli na ang gamutan sa drug-resistant TB |
+| L7 | before | Before: 2 years | Dati: 2 taon |
+| L7 | now | Now: 6 months (all-oral) | Ngayon: 6 na buwan (puro iniinom) |
+| L7 | months | months | buwan |
+| L7 | aria | Before, drug-resistant TB treatment took 2 years. Now it takes 6 months. | Dati, 2 taon ang gamutan sa drug-resistant TB. Ngayon, 6 na buwan na lang. |
+| L9 | title | Families facing catastrophic costs | Mga pamilyang nakaranas ng catastrophic na gastos |
+| L9 | all | All TB: {n} in 100 households | Lahat ng TB: {n} sa bawat 100 sambahayan |
+| L9 | dr | Drug-resistant TB: {n} in 100 households | Drug-resistant TB: {n} sa bawat 100 sambahayan |
+| L9 | note | Catastrophic costs means TB costs above 20% of a household's yearly income (2016 to 2017 survey). | Ang catastrophic na gastos ay gastos sa TB na lampas sa 20% ng taunang kita ng sambahayan (survey noong 2016 hanggang 2017). |
+
+### v2 copy trim (16 Nov 2026)
+
+Learn loses text that its figures now show: the 1-in-4 and 5 to 10% numbers (L1 figure), how TB does not spread (L2 figure), the risk-factor case counts (L4 figure), the drug-resistant TB treatment length (L7 figure) and the catastrophic-cost percentages (L9 figure). The matching "By the numbers" rows for L4 and L9 are removed. Check's intro is shorter and keeps "This is not a diagnosis."
+
 ## 4. Check symptoms: the guided screening flow  [REVIEW]
 
 **Basis.** The DOH definition of presumptive pulmonary TB: two weeks or longer of any of cough, unexplained fever, unexplained weight loss or night sweats, or a chest X-ray finding suggestive of TB [S5]. The child criteria follow the NTP list [S6]. Danger signs are standard triage. Partner-hospital clinicians must review this section before launch.
@@ -191,11 +245,11 @@ Ten short sections. Keep paragraphs short; the audience includes patients, famil
 
 ### Screen 0: Intro
 - EN title: Check your symptoms
-- EN body: Answer a few questions to see whether you should get tested for TB. It takes about 2 minutes. This is not a diagnosis. Only a test can tell whether you have TB.
+- EN body: A few questions, about 2 minutes. This is not a diagnosis. Only a test can tell whether you have TB.
 - EN privacy line: Your answers stay on your device. We don't save or send them.
 - EN button: Start
 - FIL title: Suriin ang iyong sintomas
-- FIL body: Sagutin ang ilang tanong para malaman kung dapat kang magpasuri para sa TB. Mga 2 minuto lang ito. Hindi ito diyagnosis. Pagsusuri lang ang makapagsasabi kung may TB ka.
+- FIL body: Ilang tanong lang, mga 2 minuto. Hindi ito diyagnosis. Pagsusuri lang ang makapagsasabi kung may TB ka.
 - FIL privacy line: Mananatili lang sa iyong device ang mga sagot mo. Hindi namin ito sine-save o ipinapadala.
 - FIL button: Simulan
 

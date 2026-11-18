@@ -1,5 +1,7 @@
 # Handoff: TB PH — find TB care in the Philippines
 
+> **This file is the v6 spec (30 October 2026) for the public pages.** For design v3 and My care (18 November 2026), start at `../README.md`, then `../HANDOFF.md`. Where the two differ (tab bar, breakpoints, accounts, glass, card shadows, file paths), `HANDOFF.md` wins.
+
 ## Overview
 TB PH is a bilingual (English / Filipino) TB awareness and care-finding website for the Philippines. Its main job is a **care route planner**: a person types where they are (or uses their location), picks what they need, and gets a three-stop route — 1 chest X-ray, 2 sputum TB test, 3 free TB medicines — with the nearest PhilHealth-accredited TB-DOTS centers for each stop. Supporting pages: a full facility list with filters and an optional map, a shareable place page, a guided symptom check, a long-form "Learn about TB" article, a data story with 15 charts, and About.
 

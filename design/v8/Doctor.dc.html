@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F1F3F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1417" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="theme.css">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TB PH">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<script src="pwa.js" defer></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My patients | TB PH</title>
+  <meta name="description" content="For health workers: the patients who shared their TB care record with you.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,400&family=Newsreader:opsz,wght@6..72,600&display=swap">
+  <style>*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{margin:0;background:var(--tb-canvas, #F1F3F4);color:var(--tb-ink, #14212B);font-family:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:18px;line-height:1.5}a{color:var(--tb-accent-text, #175458);text-decoration-thickness:1.5px;text-underline-offset:3px}a:hover{color:var(--tb-ink, #14212B)}:focus-visible{outline:3px solid var(--tb-ink, #14212B);outline-offset:3px}h1,h2,h3,p,ul,ol{margin:0}button,input,select,textarea{font:inherit;color:inherit}</style>
+  <script src="tbph-care.js"></script>
+  <script src="tbph-sheet.js"></script>
+  <script src="tbph-qr.js"></script>
+</helmet>
+<div lang="{{ lang }}" style="min-height:100dvh; display:flex; flex-direction:column; background:var(--tb-canvas-bg, var(--tb-canvas, #F1F3F4));">
+  <div style="position:sticky; top:0; z-index:40;">
+    <dc-import name="SiteHeader" lang="{{ lang }}" current="care" on-lang="{{ setLang }}" hint-size="100%,65px"></dc-import>
+  </div>
+  <p class="tb-banner" role="note"><i aria-hidden="true">!</i><span>{{ t.banner }}</span></p>
+  <main id="main" tabindex="-1" style="flex:1; outline:none;">
+    <div class="c-wrap" style="max-width:1180px;">
+      <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+        <div role="status" aria-label="{{ t.loading }}" style="display:grid; gap:16px; max-width:392px;">
+          <h1 class="tb-vh">{{ t.h1 }}</h1>
+          <span class="tb-skel" style="width:70%; height:44px;"></span>
+          <span class="tb-skel" style="height:44px; border-radius:999px;"></span>
+          <span class="tb-skel" style="height:380px; border-radius:22px;"></span>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+        <div role="alert" style="display:grid; gap:14px; justify-items:start; max-width:34rem;">
+          <h1 class="c-h1">{{ t.h1 }}</h1>
+          <p class="c-lede">{{ t.errText }}</p>
+          <button type="button" class="c-cap" onClick="{{ retry }}">{{ t.retry }}</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ notDoctor }}" hint-placeholder-val="{{ false }}">
+        <div class="c-enter" style="display:grid; gap:16px; max-width:34rem; justify-items:start;">
+          <h1 class="c-h1">{{ t.h1 }}</h1>
+          <p class="c-lede">{{ t.gate }}</p>
+          <a class="c-btn" href="Account.dc.html">{{ t.login }}</a>
+          <p class="c-muted">{{ t.demo }}</p>
+        </div>
+      </sc-if>
+      <sc-if value="{{ showApp }}" hint-placeholder-val="{{ true }}">
+        <div class="c-split" data-open="{{ open }}">
+          <div class="c-pane">
+            <div style="display:grid; gap:14px;">
+              <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:10px 12px; flex-wrap:wrap;">
+                <h1 class="c-h1">{{ t.h1 }}</h1>
+                <button type="button" class="c-cap" onClick="{{ openAdd }}">{{ t.addPatient }}</button>
+              </div>
+              <div class="c-chips" role="group" aria-label="{{ t.filterAria }}">
+                <sc-for list="{{ chips }}" as="c" hint-placeholder-count="3"><button type="button" class="c-chip" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}"><span>{{ c.label }}</span><span class="c-count">{{ c.n }}</span></button></sc-for>
+              </div>
+              <sc-if value="{{ hasRows }}" hint-placeholder-val="{{ true }}">
+                <ul class="c-list c-plist">
+                  <sc-for list="{{ rows }}" as="p" hint-placeholder-count="5">
+                    <li><button type="button" class="c-prow" aria-current="{{ p.current }}" onClick="{{ p.open }}">
+                      <span class="c-pname">{{ p.name }}</span>
+                      <span class="c-status" data-s="{{ p.status }}">{{ p.statusLabel }}</span>
+                      <span class="c-pmeta"><span>{{ p.stage }}</span><span class="c-dots" aria-hidden="true"><sc-for list="{{ p.dots }}" as="w" hint-placeholder-count="7"><span class="c-dot" data-on="{{ w.state }}"></span></sc-for></span><span class="c-count">{{ p.adh }}</span></span>
+                      <sc-if value="{{ p.hasWhy }}" hint-placeholder-val="{{ false }}"><span class="c-pwhy" style="grid-column:1 / -1;">{{ p.why }}</span></sc-if>
+                    </button></li>
+                  </sc-for>
+                </ul>
+              </sc-if>
+              <sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}"><p class="c-muted" style="font-size:17px;">{{ t.none }}</p></sc-if>
+              <p class="c-muted">{{ t.key }}</p>
+              <p class="c-muted">{{ t.demo }}</p>
+              <button type="button" class="c-link" onClick="{{ logout }}" style="justify-self:start;">{{ t.logout }}</button>
+            </div>
+          </div>
+          <div class="c-detail">
+            <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="c-back c-only-narrow" onClick="{{ back }}"><span aria-hidden="true" style="font-size:26px; line-height:1;">‹</span>{{ t.h1 }}</button>
+              <div style="display:grid; gap:8px; justify-items:start;">
+                <h2 class="c-h1" ref="{{ headRef }}" tabindex="-1" style="outline:none; overflow-wrap:anywhere;">{{ d.name }}</h2>
+                <span class="c-status" data-s="{{ d.status }}">{{ d.statusLabel }}</span>
+                <p class="c-muted">{{ d.updated }}</p>
+                <sc-if value="{{ d.hasWhy }}" hint-placeholder-val="{{ false }}"><p class="c-pwhy" style="font-size:17px;">{{ d.why }}</p></sc-if>
+                <sc-if value="{{ d.hasFollow }}" hint-placeholder-val="{{ false }}"><p class="c-muted" style="overflow-wrap:anywhere;">{{ d.lastFollow }}</p></sc-if>
+                <button type="button" class="c-cap" onClick="{{ openFollow }}">{{ t.followBtn }}</button>
+              </div>
+              <div class="c-grid2">
+                <section class="c-card" aria-labelledby="stage-h">
+                  <div style="display:flex; justify-content:space-between; gap:12px; align-items:baseline;"><h3 id="stage-h" class="c-h2">{{ t.stageH }}</h3><span class="c-muted">{{ stepOf }}</span></div>
+                  <div class="c-strip" role="img" aria-label="{{ stageAria }}">
+                    <sc-for list="{{ steps }}" as="s" hint-placeholder-count="5"><span class="l" data-on="{{ s.line }}" style="display:{{ s.lineDisplay }};"></span><span class="s" data-state="{{ s.state }}">{{ s.n }}</span></sc-for>
+                  </div>
+                  <p style="font-size:18px; font-weight:700; line-height:1.3;">{{ stageLabel }}</p>
+                  <sc-if value="{{ hasProgress }}" hint-placeholder-val="{{ true }}">
+                    <div style="display:grid; gap:6px;"><span class="c-bar" aria-hidden="true"><span style="width:{{ pct }};"></span></span><span class="c-muted">{{ dayOf }}</span></div>
+                  </sc-if>
+                  <button type="button" class="c-cap" onClick="{{ openStage }}" style="justify-self:start; align-self:end;">{{ t.changeStage }}</button>
+                </section>
+                <section class="c-card" aria-labelledby="adh-h" style="align-content:start;">
+                  <h3 id="adh-h" class="c-h2">{{ t.adhH }}</h3>
+                  <span class="c-dots" role="img" aria-label="{{ d.adh14 }}"><sc-for list="{{ d.dots14 }}" as="w" hint-placeholder-count="14"><span class="c-dot" data-on="{{ w.state }}"></span></sc-for></span>
+                  <p style="font-size:17px; line-height:1.45;">{{ d.adh14 }}</p>
+                  <p class="c-muted">{{ d.todayText }}</p>
+                </section>
+              </div>
+              <sc-for list="{{ d.groups }}" as="g" hint-placeholder-count="3">
+                <section style="display:grid; gap:12px;">
+                  <h3 class="c-h2">{{ g.title }}</h3>
+                  <sc-if value="{{ g.has }}" hint-placeholder-val="{{ true }}">
+                    <ul class="c-list">
+                      <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="2">
+                        <li><div class="c-row" style="align-items:flex-start;"><div style="flex:1; min-width:0; display:grid; gap:3px;"><span style="font-size:15px; color:var(--tb-muted, #56626A); font-variant-numeric:tabular-nums;">{{ it.meta }}</span><span style="font-size:18px; font-weight:700; line-height:1.3; overflow-wrap:anywhere;">{{ it.title }}</span><span style="font-size:17px; line-height:1.45; overflow-wrap:anywhere;">{{ it.body }}</span></div><sc-if value="{{ it.hasAct }}" hint-placeholder-val="{{ false }}"><button type="button" class="c-link" onClick="{{ it.act }}">{{ it.actLabel }}</button></sc-if></div></li>
+                      </sc-for>
+                    </ul>
+                  </sc-if>
+                  <sc-if value="{{ g.none }}" hint-placeholder-val="{{ false }}"><p class="c-muted" style="font-size:17px;">{{ t.empty }}</p></sc-if>
+                </section>
+              </sc-for>
+              <button type="button" class="c-btn c-btn-sm" onClick="{{ openNote }}" style="justify-self:start;">{{ t.noteH }}</button>
+            </sc-if>
+            <sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}"><p class="c-lede c-only-wide">{{ t.choose }}</p></sc-if>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </main>
+  <dc-import name="SiteFooter" lang="{{ lang }}" current="care" on-lang="{{ setLang }}" hint-size="100%,340px"></dc-import>
+
+  <sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="tb-sheet-root" ref="{{ sheetRef }}">
+      <div class="tb-scrim"></div>
+      <div class="tb-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t" tabindex="-1">
+        <form onSubmit="{{ onSheetSave }}" novalidate="" style="display:contents;">
+          <div class="tb-sheet-head">
+            <button type="button" class="tb-sheet-act" onClick="{{ closeSheet }}">{{ sheetCancel }}</button>
+            <h2 id="sheet-t" class="tb-sheet-title">{{ sheetTitle }}</h2>
+            <sc-if value="{{ sheetHasSave }}" hint-placeholder-val="{{ true }}"><button type="submit" class="tb-sheet-act" data-primary="">{{ sheetSave }}</button></sc-if>
+          </div>
+          <div class="tb-sheet-body">
+            <sc-if value="{{ isNoteSheet }}" hint-placeholder-val="{{ false }}">
+              <label style="display:grid; gap:8px;"><span class="c-label">{{ t.fNotes }}</span><textarea class="c-field" value="{{ fNote }}" onChange="{{ onFNote }}"></textarea></label>
+              <label style="display:grid; gap:8px;"><span class="c-label">{{ t.fNext }}</span><input class="c-field" type="date" value="{{ fNext }}" onChange="{{ onFNext }}"></label>
+            </sc-if>
+            <sc-if value="{{ isFollowSheet }}" hint-placeholder-val="{{ false }}">
+              <label style="display:grid; gap:8px;"><span class="c-label">{{ t.fHow }}</span><select class="c-field" value="{{ fHow }}" onChange="{{ onFHow }}"><sc-for list="{{ howOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.key }}">{{ o.label }}</option></sc-for></select></label>
+              <label style="display:grid; gap:8px;"><span class="c-label">{{ t.fFollowNote }}</span><textarea class="c-field" value="{{ fNote }}" onChange="{{ onFNote }}"></textarea></label>
+            </sc-if>
+            <sc-if value="{{ isAnswerSheet }}" hint-placeholder-val="{{ false }}">
+              <p style="font-size:18px; font-weight:700; line-height:1.4; overflow-wrap:anywhere;">{{ ansQ }}</p>
+              <label style="display:grid; gap:8px;"><span class="c-label">{{ t.fAns }}</span><textarea class="c-field" value="{{ fNote }}" onChange="{{ onFNote }}"></textarea></label>
+            </sc-if>
+            <sc-if value="{{ isStageSheet }}" hint-placeholder-val="{{ false }}">
+              <ul class="c-list" role="radiogroup" aria-labelledby="sheet-t">
+                <sc-for list="{{ stageOpts }}" as="o" hint-placeholder-count="5">
+                  <li role="none"><button type="button" role="radio" aria-checked="{{ o.checked }}" onClick="{{ o.pick }}" class="c-row c-opt"><span style="flex:1; min-width:0; font-size:18px; line-height:1.3; font-weight:{{ o.weight }};">{{ o.label }}</span><span aria-hidden="true" class="c-tick">{{ o.tick }}</span></button></li>
+                </sc-for>
+              </ul>
+            </sc-if>
+            <sc-if value="{{ isAddSheet }}" hint-placeholder-val="{{ false }}">
+              <div class="c-seg" role="group" aria-label="{{ t.addPatient }}" style="grid-template-columns:1fr 1fr;"><sc-for list="{{ addTabs }}" as="b" hint-placeholder-count="2"><button type="button" aria-pressed="{{ b.on }}" onClick="{{ b.pick }}">{{ b.label }}</button></sc-for></div>
+              <sc-if value="{{ addMine }}" hint-placeholder-val="{{ true }}">
+                <div style="display:grid; gap:16px; justify-items:center; text-align:center;">
+                  <div class="c-qr" role="img" aria-label="{{ t.qrAria }}"><svg viewBox="-3 -3 27 27" aria-hidden="true"><path d="{{ qrPath }}"></path></svg></div>
+                  <p class="c-codebig">{{ myCode }}</p>
+                  <p class="c-muted" style="max-width:22rem;">{{ t.codeNote }}</p>
+                </div>
+              </sc-if>
+              <sc-if value="{{ addScan }}" hint-placeholder-val="{{ false }}">
+                <div class="c-finder" aria-hidden="true">{{ t.finder }}</div>
+                <label style="display:grid; gap:8px;"><span class="c-label">{{ t.orType }}</span><input class="c-field" type="text" value="{{ fCode }}" onChange="{{ onFCode }}" autocomplete="off"></label>
+                <p role="status" class="c-muted" style="font-size:16px;">{{ scanNote }}</p>
+              </sc-if>
+            </sc-if>
+            <sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}"><p class="c-err" role="alert">{{ err }}</p></sc-if>
+          </div>
+        </form>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;view&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;live&quot;,&quot;loading&quot;,&quot;error&quot;,&quot;empty&quot;],&quot;default&quot;:&quot;live&quot;,&quot;tsType&quot;:&quot;'live'|'loading'|'error'|'empty'&quot;,&quot;section&quot;:&quot;Review states&quot;}}">
+class Component extends DCLogic {
+  state = {
+    lang: (() => { try { return localStorage.getItem('tbph-lang') === 'fil' ? 'fil' : 'en'; } catch (e) { return 'en'; } })(),
+    session: null, ready: false, failed: false, tick: 0, filter: 'all', sel: '', wide: !!(window.matchMedia && window.matchMedia('(min-width: 1024px)').matches),
+    sheet: null, f: {}, err: '', scanNote: ''
+  };
+  sheetRef = React.createRef();
+  headRef = React.createRef();
+  COPY = {
+    en: { banner: "Test version: don't enter real health information.", h1: 'My patients',
+      gate: 'This page is for health workers. Log in with a health worker account to see the patients who shared their record with you.', login: 'Log in',
+      loading: 'Loading your patients', errText: "The list didn't load. Check your connection and try again.", retry: 'Try again',
+      filterAria: 'Show', fAll: 'All', none: 'No patients here.', choose: 'Choose a patient to see their record.',
+      monthOf: 'month {m} of {t}', weekSum: '{n} of {m} days', noDoses: 'No doses due',
+      st: { check: 'Needs a check-in', ok: 'On track', new: 'Not on treatment yet', done: 'Completed' },
+      key: 'A filled dot is a day with every dose taken. A ring is a day with a missed dose.',
+      updated: 'Last updated {d}', stageH: 'Stage', stepOf: 'Step {n} of 5', dayOf: 'Day {d} of {t}', changeStage: 'Update stage',
+      adhH: 'Last 14 days', adh14: '{n} of {m} days complete, {x} missed.', adhNone: 'No doses were due in the last 14 days.', todayDone: "Today's doses are marked as taken.", todayOpen: "Today's doses are not marked yet.", todayNone: 'No doses are due today.',
+      gMeds: 'Medicines', gResults: 'Results', gConsults: 'Consultations', empty: 'Nothing recorded yet.', consult: 'Consultation', nextLabel: 'Next visit: {d}.', byYou: 'Note from a health worker',
+      noteH: 'Add a note', fNotes: 'Note for this visit', fNext: 'Next visit (if any)', eNote: 'Write a note first.',
+      addPatient: 'Add a patient', tabMine: 'Show my code', tabScan: 'Scan their code', qrAria: 'QR code for my health worker code',
+      codeNote: 'Patients scan this, or type the code, to share their record with you.', finder: 'Camera preview', orType: "Or type the patient's code", add: 'Add',
+      eScan: "Enter the patient's code.", scanDemo: "Test version: adding by code isn't connected yet.",
+      save: 'Save', cancel: 'Cancel', close: 'Close',
+      demo: 'Preview only: these are sample patients, not real people.', logout: 'Log out', fFeel: 'Reported a problem', whyMissed: 'Missed {n} of the last 7 days', whyFeel: 'Reported: {x}', lastFollow: 'Last check-in: {d}, {how}. {note}', followBtn: 'Log a check-in', fHow: 'How did you reach them?', fFollowNote: 'What was agreed', eFollow: 'Write what was agreed.', gFeel: 'How they feel', gMissed: 'Missed doses', noWhy: 'No reason given yet', gFollow: 'Check-ins', gQ: 'Questions', qAsked: 'Asked {d}', qWait: 'Not answered yet', qAnsBy: 'Answered {d}', ansBtn: 'Answer', ansH: 'Answer the question', fAns: 'Your answer', eAns: 'Write an answer first.', gWeight: 'Weight', wtUp: 'Up {n} kg since {d}', wtDown: 'Down {n} kg since {d}', wtSame: 'Same as on {d}', gHome: 'People they live with', homeText: '{n} people, {k} under 5 years old. Checked for TB: {c}.' },
+    fil: { banner: 'Test version: huwag maglagay ng totoong impormasyon sa kalusugan.', h1: 'Aking mga pasyente',
+      gate: 'Para sa mga health worker ang pahinang ito. Mag-log in gamit ang health worker account para makita ang mga pasyenteng nagbahagi ng kanilang record sa iyo.', login: 'Mag-log in',
+      loading: 'Kinukuha ang iyong mga pasyente', errText: 'Hindi nakuha ang listahan. Tingnan ang inyong koneksiyon at subukang muli.', retry: 'Subukang muli',
+      filterAria: 'Ipakita', fAll: 'Lahat', none: 'Walang pasyente rito.', choose: 'Pumili ng pasyente para makita ang kanilang record.',
+      monthOf: 'buwan {m} sa {t}', weekSum: '{n} sa {m} araw', noDoses: 'Walang dapat inumin',
+      st: { check: 'Kailangang kumustahin', ok: 'Tuloy-tuloy', new: 'Hindi pa nagsisimula ng gamutan', done: 'Tapos na' },
+      key: 'Ang punong bilog ay araw na nainom lahat. Ang bilog na walang laman ay araw na may hindi nainom.',
+      updated: 'Huling na-update noong {d}', stageH: 'Yugto', stepOf: 'Hakbang {n} sa 5', dayOf: 'Araw {d} sa {t}', changeStage: 'I-update ang yugto',
+      adhH: 'Nakaraang 14 na araw', adh14: '{n} sa {m} araw ang kumpleto, {x} ang may hindi nainom.', adhNone: 'Walang dapat inumin sa nakaraang 14 na araw.', todayDone: 'Namarkahan nang nainom ang mga gamot ngayong araw.', todayOpen: 'Hindi pa namamarkahan ang mga gamot ngayong araw.', todayNone: 'Walang dapat inumin ngayong araw.',
+      gMeds: 'Mga gamot', gResults: 'Mga resulta', gConsults: 'Mga konsultasyon', empty: 'Wala pang naitatala.', consult: 'Konsultasyon', nextLabel: 'Susunod na pagbisita: {d}.', byYou: 'Tala mula sa health worker',
+      noteH: 'Magdagdag ng tala', fNotes: 'Tala para sa pagbisitang ito', fNext: 'Susunod na pagbisita (kung mayroon)', eNote: 'Sumulat muna ng tala.',
+      addPatient: 'Magdagdag ng pasyente', tabMine: 'Ipakita ang aking code', tabScan: 'I-scan ang kanilang code', qrAria: 'QR code ng aking health worker code',
+      codeNote: 'Iso-scan ito ng pasyente, o ita-type ang code, para ibahagi ang kanilang record sa iyo.', finder: 'Preview ng camera', orType: 'O i-type ang code ng pasyente', add: 'Idagdag',
+      eScan: 'Ilagay ang code ng pasyente.', scanDemo: 'Test version: hindi pa gumagana ang pagdaragdag gamit ang code.',
+      save: 'I-save', cancel: 'Kanselahin', close: 'Isara',
+      demo: 'Preview lang ito: mga sample na pasyente ito, hindi totoong tao.', logout: 'Mag-log out', fFeel: 'May iniulat na problema', whyMissed: 'May hindi nainom sa {n} sa nakaraang 7 araw', whyFeel: 'Iniulat: {x}', lastFollow: 'Huling pangungumusta: {d}, {how}. {note}', followBtn: 'Itala ang pangungumusta', fHow: 'Paano mo sila nakausap?', fFollowNote: 'Ano ang napagkasunduan', eFollow: 'Isulat ang napagkasunduan.', gFeel: 'Ang pakiramdam nila', gMissed: 'Mga hindi nainom', noWhy: 'Wala pang ibinigay na dahilan', gFollow: 'Mga pangungumusta', gQ: 'Mga tanong', qAsked: 'Itinanong noong {d}', qWait: 'Hindi pa nasasagot', qAnsBy: 'Sinagot noong {d}', ansBtn: 'Sagutin', ansH: 'Sagutin ang tanong', fAns: 'Ang iyong sagot', eAns: 'Sumulat muna ng sagot.', gWeight: 'Timbang', wtUp: 'Tumaas nang {n} kg mula {d}', wtDown: 'Bumaba nang {n} kg mula {d}', wtSame: 'Katulad noong {d}', gHome: 'Mga kasama nila sa bahay', homeText: '{n} katao, {k} ang wala pang 5 taong gulang. Nasuri na sa TB: {c}.' }
+  };
+  STAGE = {
+    en: { screening: 'Checking symptoms', testing: 'Getting tested', intensive: 'Treatment: first 2 months', continuation: 'Treatment: months 3 to 6', done: 'Treatment completed' },
+    fil: { screening: 'Sinusuri ang sintomas', testing: 'Nagpapasuri', intensive: 'Gamutan: unang 2 buwan', continuation: 'Gamutan: buwan 3 hanggang 6', done: 'Tapos na ang gamutan' }
+  };
+  KIND = {
+    en: { xpert: 'Sputum test (Xpert)', smear: 'Sputum smear', xray: 'Chest X-ray', other: 'Other test' },
+    fil: { xpert: 'Pagsusuri ng plema (Xpert)', smear: 'Sputum smear', xray: 'Chest X-ray', other: 'Ibang pagsusuri' }
+  };
+  care() { return window.TBPH_CARE; }
+  componentDidMount() {
+    document.documentElement.lang = this.state.lang;
+    this.mq = window.matchMedia ? window.matchMedia('(min-width: 1024px)') : null;
+    this.onMq = () => this.setState({ wide: !!this.mq.matches });
+    if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+    this.boot();
+  }
+  boot = () => {
+    clearInterval(this.bt); this.setState({ failed: false });
+    let n = 0;
+    const tryNow = () => { const C = this.care(); if (C) { clearInterval(this.bt); this.setState({ session: C.session(), ready: true }); return true; } if (++n > 60) { clearInterval(this.bt); this.setState({ failed: true }); } return false; };
+    if (!tryNow()) this.bt = setInterval(tryNow, 50);
+  };
+  componentDidUpdate() {
+    if (this.state.sheet && !this.ctl && this.sheetRef.current && window.TBPH_SHEET) this.ctl = window.TBPH_SHEET.open(this.sheetRef.current, { onClose: () => { this.ctl = null; this.setState({ sheet: null, err: '', scanNote: '' }); } });
+  }
+  componentWillUnmount() { clearInterval(this.bt); if (this.ctl) this.ctl.destroy(); if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq); }
+  setLang = (l) => { try { localStorage.setItem('tbph-lang', l); } catch (e) {} document.documentElement.lang = l; this.setState({ lang: l }); };
+  fmtDate(s) { if (!s) return ''; const p = String(s).split('-'); const d = new Date(+p[0], +p[1] - 1, +p[2]); try { return d.toLocaleDateString(this.state.lang === 'en' ? 'en-PH' : 'fil-PH', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return s; } }
+  fmtTime(t) { const p = String(t || '').split(':'); if (p.length < 2) return t || ''; let h = +p[0]; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + p[1] + ' ' + ap; }
+  bump = () => this.setState({ tick: this.state.tick + 1 });
+  open = (kind, f) => { if (this.ctl) return; this.setState({ sheet: kind, f: f || {}, err: '', scanNote: '' }); };
+  closeSheet = () => { if (this.ctl) this.ctl.close(); else this.setState({ sheet: null, err: '', scanNote: '' }); };
+  // On a phone the record replaces the list, so focus moves to the patient's name and the page starts from the top.
+  pick = (id) => {
+    this.setState({ sel: id }, () => { if (this.state.wide) return; window.scrollTo(0, 0); const h = this.headRef.current; if (h) { try { h.focus({ preventScroll: true }); } catch (e) {} } });
+  };
+  saveSheet = (e) => {
+    e.preventDefault();
+    const C = this.care(), s = this.state, f = s.f, t = this.COPY[s.lang], k = s.sheet, id = this.selId;
+    if (k === 'note') { if (!String(f.note || '').trim()) return this.setState({ err: t.eNote }); C.addConsult(id, { date: C.today(), place: '', who: (s.session && s.session.name) || t.byYou, notes: f.note.trim(), next: f.next || '', by: 'doctor' }); }
+    else if (k === 'stage') C.setStage(id, f.stage);
+    else if (k === 'add') { if (!String(f.code || '').trim()) return this.setState({ err: t.eScan, scanNote: '' }); return this.setState({ err: '', scanNote: t.scanDemo }); }
+    else if (k === 'follow') { if (!String(f.note || '').trim()) return this.setState({ err: t.eFollow }); C.addFollow(id, { how: f.how || 'call', note: f.note, by: (s.session && s.session.name) || '' }); }
+    else if (k === 'answer') { if (!String(f.note || '').trim()) return this.setState({ err: t.eAns }); C.answer(id, f.qid, f.note, (s.session && s.session.name) || ''); }
+    else return;
+    this.setState({ tick: s.tick + 1, err: '' });
+    this.closeSheet();
+  };
+  renderVals() {
+    const s = this.state, lang = s.lang, t = this.COPY[lang], C = this.care(), ses = s.session, view = this.props.view || 'live';
+    const loading = view === 'loading' || (!s.ready && !s.failed), failed = !loading && (view === 'error' || s.failed), ok = !loading && !failed;
+    const isDoctor = ok && !!(C && ses && ses.role === 'doctor');
+    const base = { lang, t, setLang: this.setLang, isLoading: loading, isError: failed, retry: this.boot, notDoctor: ok && !isDoctor, showApp: false,
+      chips: [], rows: [], steps: [], stageOpts: [], addTabs: [], howOpts: [], d: { dots14: [], groups: [] }, sheetOpen: false };
+    if (!isDoctor) return base;
+    const join = a => a.filter(Boolean).join(', ');
+    const all = view === 'empty' ? [] : C.patients(), stOf = {}; all.forEach(x => { stOf[x.id] = C.status(x.id); });
+    const n = k => all.filter(x => stOf[x.id] === k).length;
+    // Added 18 Nov 2026: why a patient needs a check-in, and what they have reported.
+    const L = (C.LABELS || {})[lang] || { feel: {}, why: {}, how: {}, checked: {} }, whyOf = {};
+    all.forEach(x => { whyOf[x.id] = C.reason ? C.reason(x.id) : { missed: 0, streak: 0, flagged: [], unwell: [], lastFollow: null, open: false }; });
+    const whyText = x => { const w = whyOf[x.id] || C.reason(x.id); if (!w.open) return ''; return [(w.missed >= 2 || w.streak >= 2) ? t.whyMissed.replace('{n}', w.missed) : '', w.flagged.length ? t.whyFeel.replace('{x}', w.flagged.map(i => L.feel[i] || i).join(', ')) : ''].filter(Boolean).join('. '); };
+    const chips = [['all', t.fAll, all.length], ['check', t.st.check, n('check')], ['feel', t.fFeel, all.filter(x => whyOf[x.id].unwell.length > 0).length], ['ok', t.st.ok, n('ok')]].map(([k, label, num]) => ({ label, n: num, on: s.filter === k ? 'true' : 'false', pick: () => this.setState({ filter: k }) }));
+    const shown = all.filter(x => s.filter === 'all' || stOf[x.id] === s.filter || (s.filter === 'feel' && whyOf[x.id].unwell.length > 0));
+    const stageText = p => { const pr = C.progress(p.id); return this.STAGE[lang][p.stage] + (pr && (p.stage === 'intensive' || p.stage === 'continuation') ? ', ' + t.monthOf.replace('{m}', pr.month).replace('{t}', pr.months) : ''); };
+    // On a wide screen a record is always open: the one chosen, or the first in the list.
+    const selId = s.sel && C.patient(s.sel) && all.some(x => x.id === s.sel) ? s.sel : (s.wide && shown.length ? shown[0].id : '');
+    this.selId = selId;
+    const p = selId ? C.patient(selId) : null;
+    const rows = shown.map(x => { const sm = C.summary(x.id, 7); return { name: x.name, status: stOf[x.id], statusLabel: t.st[stOf[x.id]], stage: stageText(x), dots: C.days(x.id, 7).map(w => ({ state: w.state })),
+      adh: sm.counted ? t.weekSum.replace('{n}', sm.full).replace('{m}', sm.counted) : t.noDoses, why: whyText(x), hasWhy: !!whyText(x), current: x.id === selId ? 'true' : 'false', open: () => this.pick(x.id) }; });
+    const k = s.sheet, F = s.f || {}, myCode = (all[0] && all[0].shared && all[0].shared[0] && all[0].shared[0].code) || 'LCP-0817', addTab = F.tab || 'mine';
+    const out = Object.assign(base, { showApp: true, open: s.sel && p ? '1' : '0', chips, rows, hasRows: rows.length > 0, noRows: rows.length === 0,
+      hasSel: !!p, noSel: !p, back: () => { this.setState({ sel: '' }); window.scrollTo(0, 0); }, headRef: this.headRef,
+      logout: () => { C.signOut(); this.setState({ session: null, sel: '' }); },
+      openAdd: () => this.open('add', { tab: 'mine', code: '' }), openNote: () => this.open('note', { note: '', next: '' }), openStage: () => this.open('stage', { stage: p ? p.stage : '' }),
+      sheetOpen: !!k, sheetRef: this.sheetRef, closeSheet: this.closeSheet, onSheetSave: this.saveSheet,
+      sheetTitle: { note: t.noteH, stage: t.changeStage, add: t.addPatient, follow: t.followBtn, answer: t.ansH }[k] || '', sheetHasSave: k === 'note' || k === 'stage' || k === 'follow' || k === 'answer' || (k === 'add' && addTab === 'scan'),
+      sheetSave: k === 'add' ? t.add : t.save, sheetCancel: k === 'add' && addTab === 'mine' ? t.close : t.cancel,
+      isNoteSheet: k === 'note', openFollow: () => this.open('follow', { how: 'call', note: '' }), isFollowSheet: k === 'follow', fHow: F.how || 'call', onFHow: e => this.setState({ f: Object.assign({}, F, { how: e.target.value }) }),
+      howOpts: (C.HOWS || []).map(x => ({ key: x, label: L.how[x] || x })), isAnswerSheet: k === 'answer', ansQ: F.q || '', fNote: F.note || '', fNext: F.next || '', onFNote: e => this.setState({ f: Object.assign({}, F, { note: e.target.value }) }), onFNext: e => this.setState({ f: Object.assign({}, F, { next: e.target.value }) }),
+      isStageSheet: k === 'stage', stageOpts: C.STAGES.map(x => ({ label: this.STAGE[lang][x], checked: F.stage === x ? 'true' : 'false', weight: F.stage === x ? 700 : 400, tick: F.stage === x ? '✓' : '', pick: () => this.setState({ f: { stage: x } }) })),
+      isAddSheet: k === 'add', addMine: addTab === 'mine', addScan: addTab === 'scan',
+      addTabs: [['mine', t.tabMine], ['scan', t.tabScan]].map(([key, label]) => ({ label, on: addTab === key ? 'true' : 'false', pick: () => this.setState({ f: Object.assign({}, F, { tab: key }), err: '', scanNote: '' }) })),
+      myCode, qrPath: k === 'add' && window.TBPH_QR ? (window.TBPH_QR.path(myCode) || '') : '', fCode: F.code || '', onFCode: e => this.setState({ f: Object.assign({}, F, { code: e.target.value }), scanNote: '' }), scanNote: s.scanNote,
+      hasErr: !!s.err, err: s.err });
+    if (!p) return out;
+    const st = stOf[p.id] || C.status(p.id), pr = C.progress(p.id), s14 = C.summary(p.id, 14), idx = C.STAGES.indexOf(p.stage), td = C.doses(p.id, C.today()), stageLabel = this.STAGE[lang][p.stage];
+    const groups0 = [
+      { title: t.gMeds, items: p.meds.map(m => ({ meta: m.times.map(x => this.fmtTime(x)).join(', '), title: m.name, body: join([m.amount, m.note]) })) },
+      { title: t.gResults, items: p.results.map(x => ({ meta: this.fmtDate(x.date), title: this.KIND[lang][x.kind] || x.kind, body: x.text })) },
+      { title: t.gConsults, items: p.consults.map(c => ({ meta: join([this.fmtDate(c.date), c.place]), title: c.who || t.consult, body: c.notes + (c.next ? ' ' + t.nextLabel.replace('{d}', this.fmtDate(c.next)) : '') })) }
+    ];
+    const w = whyOf[p.id] || C.reason(p.id), feels = C.feels ? C.feels(p.id) : [], wts = C.weights ? C.weights(p.id) : [], hm = C.home ? C.home(p.id) : null, wFirst = wts[wts.length - 1];
+    const wtDelta = x => { if (!wFirst || x === wFirst) return ''; const dlt = Math.round((x.kg - wFirst.kg) * 10) / 10; return (dlt > 0 ? t.wtUp : (dlt < 0 ? t.wtDown : t.wtSame)).replace('{n}', Math.abs(dlt).toFixed(1)).replace('{d}', this.fmtDate(wFirst.date)); };
+    const extra = [
+      { title: t.gFeel, items: feels.slice(0, 5).map(x => ({ meta: this.fmtDate(x.date), title: x.items.map(i => L.feel[i] || i).join(', '), body: x.note })) },
+      { title: t.gMissed, items: (C.missed ? C.missed(p.id, 14) : []).map(x => ({ meta: this.fmtDate(x.date), title: x.why ? (L.why[x.why] || x.why) : t.noWhy, body: '' })) },
+      { title: t.gFollow, items: (C.follows ? C.follows(p.id) : []).map(x => ({ meta: join([this.fmtDate(x.date), L.how[x.how] || x.how]), title: x.note, body: x.by })) },
+      { title: t.gQ, items: (C.questions ? C.questions(p.id) : []).map(q => ({ meta: join([t.qAsked.replace('{d}', this.fmtDate(q.date)), q.answer ? t.qAnsBy.replace('{d}', this.fmtDate(q.on)) : t.qWait]), title: q.text, body: q.answer,
+        hasAct: !q.answer, actLabel: t.ansBtn, act: () => this.open('answer', { qid: q.id, q: q.text, note: '' }) })) }
+    ];
+    const tail = [
+      { title: t.gWeight, items: wts.slice(0, 5).map(x => ({ meta: this.fmtDate(x.date), title: x.kg.toFixed(1) + ' kg', body: wtDelta(x) })) },
+      { title: t.gHome, items: hm ? [{ meta: '', title: t.homeText.replace('{n}', hm.total).replace('{k}', hm.under5).replace('{c}', L.checked[hm.checked] || ''), body: '' }] : [] }
+    ];
+    const allGroups = extra.concat(groups0, tail).map(g => Object.assign(g, { has: g.items.length > 0, none: g.items.length === 0 }));
+    return Object.assign(out, {
+      stageLabel, steps: C.STAGES.map((x, i) => ({ n: i + 1, state: i < idx ? 'done' : (i === idx ? 'cur' : 'todo'), line: i <= idx ? '1' : '0', lineDisplay: i === 0 ? 'none' : 'block' })),
+      stepOf: t.stepOf.replace('{n}', idx + 1), stageAria: t.stepOf.replace('{n}', idx + 1) + ': ' + stageLabel,
+      hasProgress: !!pr && p.stage !== 'done', pct: pr ? pr.pct + '%' : '0%', dayOf: pr ? t.dayOf.replace('{d}', pr.day).replace('{t}', pr.total) : '',
+      d: { name: p.name, status: st, statusLabel: t.st[st], updated: t.updated.replace('{d}', this.fmtDate(p.updated)),
+        dots14: C.days(p.id, 14).map(w => ({ state: w.state })), adh14: s14.counted ? t.adh14.replace('{n}', s14.full).replace('{m}', s14.counted).replace('{x}', s14.missed) : t.adhNone,
+        todayText: !td.length ? t.todayNone : (td.every(x => x.at) ? t.todayDone : t.todayOpen), groups: allGroups,
+        why: whyText(p), hasWhy: !!whyText(p), hasFollow: !!w.lastFollow,
+        lastFollow: w.lastFollow ? t.lastFollow.replace('{d}', this.fmtDate(w.lastFollow.date)).replace('{how}', L.how[w.lastFollow.how] || w.lastFollow.how).replace('{note}', w.lastFollow.note) : '' }
+    });
+  }
+}
+</script>
+</body>
+</html>

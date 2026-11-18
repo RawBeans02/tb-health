@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="theme.css">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Themes v2 | TB PH design review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap">
+  <style>*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{margin:0;background:var(--tb-canvas, #F1F3F4);color:var(--tb-ink, #14212B);font-family:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:18px;line-height:1.5}a{color:var(--tb-accent-text, #175458);text-underline-offset:3px}:focus-visible{outline:3px solid var(--tb-ink, #14212B);outline-offset:3px}h1,h2,h3,p,ul,ol{margin:0}button{font:inherit;color:inherit}</style>
+</helmet>
+<div style="min-height:100dvh; background:var(--tb-canvas-bg, var(--tb-canvas, #F1F3F4)); color:var(--tb-ink, #14212B);">
+  <main style="max-width:1180px; margin:0 auto; padding:clamp(28px,5vw,64px) clamp(16px,4vw,48px) 96px; display:grid; gap:28px;">
+    <header style="display:grid; gap:12px; max-width:44rem;">
+      <h1 style="font-weight:700; font-size:clamp(1.9rem,1.5rem + 1.6vw,2.6rem); line-height:1.08; letter-spacing:-0.02em; color:var(--tb-title, #14212B); text-wrap:balance;">Colour themes</h1>
+      <p style="font-size:18px; line-height:1.5; color:var(--tb-secondary, #3F4B53); text-wrap:pretty;">The live site's colours are in use while design v3 is rebuilt. Choose another to compare it on every page in this project, in light and dark.</p>
+    </header>
+
+    <ul role="list" style="list-style:none; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; max-width:44rem;">
+      <sc-for list="{{ changes }}" as="c" hint-placeholder-count="4">
+        <li style="padding-left:16px;"><p style="padding:14px 16px 14px 0; border-top:{{ c.sep }}; font-size:17px; line-height:1.45; text-wrap:pretty;">{{ c.text }}</p></li>
+      </sc-for>
+    </ul>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:18px; align-items:start;">
+      <sc-for list="{{ themes }}" as="t" hint-placeholder-count="6">
+        <article data-theme-scope="{{ t.key }}" aria-labelledby="{{ t.hid }}" style="display:grid; gap:14px; align-content:start; padding:18px; border-radius:24px; background:var(--tb-canvas); color:var(--tb-ink); border:2px solid {{ t.edge }};">
+          <div style="display:flex; justify-content:space-between; gap:10px; align-items:baseline;">
+            <h2 id="{{ t.hid }}" style="font-size:19px; font-weight:700; line-height:1.3;">{{ t.label }}</h2>
+            <span style="flex:none; font-size:14px; font-weight:700; color:var(--tb-accent-text);">{{ t.badge }}</span>
+          </div>
+          <p style="font-size:15px; line-height:1.45; color:var(--tb-secondary); text-wrap:pretty;">{{ t.ref }}</p>
+          <div aria-hidden="true" style="display:flex; gap:8px;">
+            <span style="width:28px; height:28px; border-radius:50%; background:var(--tb-surface); border:1px solid var(--tb-separator);"></span>
+            <span style="width:28px; height:28px; border-radius:50%; background:var(--tb-ink);"></span>
+            <span style="width:28px; height:28px; border-radius:50%; background:var(--tb-accent);"></span>
+            <span style="width:28px; height:28px; border-radius:50%; background:var(--tb-tint-22); border:1px solid var(--tb-separator);"></span>
+            <span style="width:28px; height:28px; border-radius:50%; background:var(--tb-dot);"></span>
+            <span style="width:28px; height:28px; border-radius:50%; background:var(--tb-red);"></span>
+          </div>
+          <div aria-hidden="true" style="display:grid; gap:12px; padding:16px; border-radius:20px; background:var(--tb-surface);">
+            <p style="font-size:22px; font-weight:700; line-height:1.1; letter-spacing:-0.02em; color:var(--tb-title); text-wrap:balance;">Find your way to TB care.</p>
+            <div style="display:flex; align-items:center; height:46px; padding:0 14px; border-radius:14px; border:1.5px solid var(--tb-control); color:var(--tb-muted); font-size:16px;">Barangay, city or landmark</div>
+            <div style="justify-self:start; display:inline-flex; align-items:center; gap:8px; min-height:38px; padding:0 14px; border-radius:999px; background:var(--tb-tint-13); color:var(--tb-accent-text); font-size:15px; font-weight:700;"><span style="width:10px; height:10px; border-radius:50%; background:var(--tb-here); box-shadow:0 0 0 3px var(--tb-surface);"></span>Use my location</div>
+            <div style="display:grid; grid-template-columns:30px minmax(0,1fr); row-gap:10px; align-items:center; font-size:15px; line-height:1.3;">
+              <span style="justify-self:center; width:12px; height:12px; border-radius:50%; background:var(--tb-here); box-shadow:0 0 0 3px var(--tb-surface), 0 0 0 5px var(--tb-here);"></span><span>You are here</span>
+              <span style="justify-self:center; width:24px; height:24px; border-radius:50%; background:var(--tb-accent); color:var(--tb-on-accent, #FFFFFF); display:grid; place-items:center; font-size:13px; font-weight:700;">1</span><span>Chest X-ray <span style="display:inline-block; margin-left:6px; padding:2px 8px; border-radius:8px; border:1.5px dashed var(--tb-muted); color:var(--tb-muted); font-size:13px; font-weight:700;">Call to confirm</span></span>
+              <span style="justify-self:center; width:24px; height:24px; border-radius:50%; background:var(--tb-accent); color:var(--tb-on-accent, #FFFFFF); display:grid; place-items:center; font-size:13px; font-weight:700;">2</span><span>TB test <span style="display:inline-block; margin-left:6px; padding:2px 8px; border-radius:8px; background:var(--tb-accent); color:var(--tb-on-accent, #FFFFFF); font-size:13px; font-weight:700;">Offers this</span></span>
+            </div>
+            <div style="height:46px; border-radius:999px; background:var(--tb-accent); color:var(--tb-on-accent, #FFFFFF); display:grid; place-items:center; font-size:16px; font-weight:700;">Show me where to go</div>
+            <p style="font-size:15px; font-weight:700; color:var(--tb-red);">Emergency? Call 911.</p>
+          </div>
+          <button type="button" onClick="{{ t.use }}" aria-pressed="{{ t.pressed }}" style="min-height:48px; padding:0 18px; border-radius:999px; border:0; background:var(--tb-ink-fill); color:#F2F0EA; font-size:16px; font-weight:700; cursor:pointer;">{{ t.cta }}</button>
+        </article>
+      </sc-for>
+    </div>
+
+    <div style="display:grid; gap:10px; max-width:44rem;">
+      <h2 style="font-size:clamp(1.25rem,1.15rem + 0.5vw,1.5rem); font-weight:700; line-height:1.25; letter-spacing:-0.01em;">How to compare</h2>
+      <p style="font-size:17px; line-height:1.5; color:var(--tb-secondary, #3F4B53); text-wrap:pretty;">Choose a theme, then open Home, Places, Learn and Data. Set your phone or computer to dark mode to see the dark version. Every theme passes the same contrast checks in light and dark.</p>
+      <p style="font-size:15px; line-height:1.5; color:var(--tb-muted, #56626A); text-wrap:pretty;">This switch is for design review only. Once a theme is chosen, the app icon, share image and browser bar colours get the same colours and the switch is removed.</p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { cur: this.read() };
+  read() { try { const t = localStorage.getItem('tbph-theme-v3'); return ['v1', 'sky', 'slate', 'kr', 'us', 'jp'].indexOf(t) >= 0 ? t : 'v1'; } catch (e) { return 'v1'; } }
+  componentDidMount() { document.documentElement.dataset.theme = this.state.cur; }
+  use = (k) => { try { localStorage.setItem('tbph-theme-v3', k); } catch (e) {} document.documentElement.dataset.theme = k; this.setState({ cur: k }); };
+  renderVals() {
+    const cur = this.state.cur;
+    const T = [
+      ['v1', 'Live site: teal and TB red', 'The colours of tb-ph.pages.dev today: grey canvas, white cards, teal for actions, TB red for titles and the location dot. Design v3 is being rebuilt on these for now.'],
+      ['sky', 'Sky', 'A soft sky-blue atmosphere with navy text and white cards. In dark mode it becomes slate blue with a lime action colour.'],
+      ['slate', 'Slate and lime', 'Slate blue at all times, with off-white text, glass panels and one lime action colour.'],
+      ['kr', 'Korea: friendly clarity', 'One bright blue drives every action on a light grey canvas, with near-black text. Reference: KRDS, the Korean government design system.'],
+      ['us', 'US: clinical trust', 'Deep blue with navy text and pale blue tints. Reference: USWDS and the US federal healthcare design system.'],
+      ['jp', 'Japan: quiet precision', "Near-white space, sumi-black text and one indigo. Reference: Japan's Digital Agency design system."]
+    ];
+    const C = [
+      'For now every page follows the live site: grey canvas, white cards, teal actions and TB red titles.',
+      'Design v3 adds depth on top of those colours: a soft atmosphere, glass on the floating layer, card shadows and the lungs.',
+      'The other five stay here for comparison. In them blue leads, titles are ink, and red is kept for urgent screens, errors and illness data.'
+    ];
+    return {
+      themes: T.map(([key, label, ref]) => ({ key, label, ref, hid: 'th-' + key, badge: cur === key ? 'In use' : '', pressed: cur === key ? 'true' : 'false',
+        cta: cur === key ? 'In use on all pages' : 'Use on all pages', edge: cur === key ? 'var(--tb-accent)' : 'transparent', use: () => this.use(key) })),
+      changes: C.map((text, i) => ({ text, sep: i ? '1px solid var(--tb-separator, #E3E6E8)' : '0' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

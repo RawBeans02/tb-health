@@ -29,7 +29,7 @@
     </div>
     <div style="display:flex; flex-wrap:wrap; gap:12px 32px; justify-content:space-between; align-items:baseline; border-top:1px solid var(--tb-separator, #E3E6E8); padding-top:20px;">
       <p style="margin:0; font-size:15px; line-height:1.45; color:var(--tb-muted, #56626A); max-width:44rem;">{{ t.credit }}</p>
-      <p style="margin:0; font-family:Newsreader,Georgia,serif; font-weight:600; font-size:19px; line-height:1.2;"><span style="color:var(--tb-red, #C42032);">{{ brandA }}</span>{{ brandB }}</p>
+      <p style="margin:0; font-family:Newsreader,Georgia,serif; font-weight:600; font-size:19px; line-height:1.2;"><span style="color:var(--tb-brand, #C42032);">{{ brandA }}</span>{{ brandB }}</p>
     </div>
   </div>
   <sc-if value="{{ narrow }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="height:calc(92px + env(safe-area-inset-bottom));"></div></sc-if>
@@ -52,6 +52,7 @@ class Component extends DCLogic {
     { k: 'check', href: 'Check.dc.html', en: 'Check symptoms', fil: 'Suriin ang sintomas' },
     { k: 'learn', href: 'Learn.dc.html', en: 'Learn about TB', fil: 'Alamin ang TB' },
     { k: 'data', href: 'Data.dc.html', en: 'The data', fil: 'Ang datos' },
+    { k: 'care', href: 'MyCare.dc.html', en: 'My care', fil: 'Aking gamutan' },
     { k: 'a11y', href: 'About.dc.html#accessibility', en: 'Accessibility', fil: 'Aksesibilidad' },
     { k: 'install', href: 'Install.dc.html', en: 'Install the app', fil: 'I-install ang app' },
     { k: 'about', href: 'About.dc.html', en: 'About', fil: 'Tungkol sa amin' }
@@ -75,7 +76,7 @@ class Component extends DCLogic {
     const lang = (this.props.lang || this.state.lang) === 'fil' ? 'fil' : 'en';
     const cur = this.props.current || '', brand = this.props.brand || 'TB PH', sa = this.state.standalone;
     return {
-      t: this.copy[lang], brandA: brand.split(' ')[0], brandB: brand.replace(/^\S+/, ''), narrow: this.state.vw < (lang === 'fil' ? 1180 : 1000),
+      t: this.copy[lang], brandA: brand.split(' ')[0], brandB: brand.replace(/^\S+/, ''), narrow: this.state.vw < (lang === 'fil' ? 1240 : 1140),
       items: this.nav.map(n => ({ href: n.href, label: n[lang], aria: n.k === cur ? 'page' : 'false', weight: n.k === cur ? 700 : 400, display: n.k === 'install' && sa ? 'none' : 'list-item' })),
       isEn: lang === 'en', isFil: lang === 'fil',
       enBg: lang === 'en' ? 'var(--tb-ink-fill, #14212B)' : 'transparent', enFg: lang === 'en' ? '#F2F0EA' : 'var(--tb-ink, #14212B)',

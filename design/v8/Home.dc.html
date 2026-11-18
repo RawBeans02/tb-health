@@ -25,44 +25,45 @@
   <title>TB PH | Find your way to TB care</title>
   <meta name="description" content="Find a chest X-ray, a TB test and free TB medicines near you in the Philippines, step by step. Testing and treatment are free at public health centers.">
   <meta property="og:title" content="TB PH | Find your way to TB care">
-  <meta property="og:description" content="Chest X-ray, TB test and free medicines near you, step by step.">
+  <meta property="og:description" content="X-ray, TB test and free medicines near you.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&family=Newsreader:opsz,wght@6..72,600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,700;1,400&family=Newsreader:opsz,wght@6..72,600&display=swap">
   <script src="tbph-core.js"></script>
   <style>*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{margin:0;background:var(--tb-canvas, #F1F3F4);color:var(--tb-ink, #14212B);font-family:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:18px;line-height:1.5}a{color:var(--tb-accent-text, #175458);text-decoration-thickness:1.5px;text-underline-offset:3px}a:hover{color:var(--tb-ink, #14212B)}:focus-visible{outline:3px solid var(--tb-ink, #14212B);outline-offset:3px}[data-choice]:focus-within{outline:3px solid var(--tb-ink, #14212B);outline-offset:-3px}h1,h2,h3,h4,p,ul,ol,fieldset{margin:0}button,input{font:inherit;color:inherit}input::placeholder{color:var(--tb-muted, #56626A)}</style>
 </helmet>
-<div lang="{{ lang }}" style="background:var(--tb-canvas, #F1F3F4); color:var(--tb-ink, #14212B); min-height:100dvh; display:flex; flex-direction:column; font-family:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif;">
+<div lang="{{ lang }}" style="background:var(--tb-canvas-bg, var(--tb-canvas, #F1F3F4)); color:var(--tb-ink, #14212B); min-height:100dvh; display:flex; flex-direction:column; font-family:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif;">
   <div style="position:sticky; top:0; z-index:40;">
     <dc-import name="SiteHeader" lang="{{ lang }}" current="home" on-lang="{{ setLang }}" hint-size="100%,65px"></dc-import>
   </div>
 
   <main id="main" tabindex="-1" style="flex:1; outline:none;">
     <section id="planner" data-anchor="" style="position:relative; isolation:isolate; overflow:hidden; margin-top:-65px; padding-top:65px;">
-      <div aria-hidden="true" style="position:absolute; inset:0; z-index:-1; background:var(--tb-map-ground, #DCE6E5);">
+      <div aria-hidden="true" class="tb-hero-map" style="position:absolute; inset:0; z-index:-1; background:var(--tb-map-bg, var(--tb-map-ground, #DCE6E5));">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute; inset:0; width:100%; height:100%; display:block;">
-          <path d="M-5 30 L105 21 M-5 63 L105 76 M14 -5 L20 105 M57 -5 L51 105 M92 -5 L88 105" fill="none" stroke="#FFFFFF" stroke-width="7" opacity="0.85" vector-effect="non-scaling-stroke"></path>
-          <path d="M80 -10 L80 20 L30 40 L30 68 L74 86 L74 110" fill="none" stroke="#FFFFFF" stroke-width="42" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
-          <path d="M80 -10 L80 20 L30 40 L30 68 L74 86 L74 110" fill="none" stroke="#1E6B70" stroke-width="24" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
+          <path d="M-5 30 L105 21 M-5 63 L105 76 M14 -5 L20 105 M57 -5 L51 105 M92 -5 L88 105" fill="none" stroke="#FFFFFF" stroke-width="7" vector-effect="non-scaling-stroke" style="stroke:var(--tb-street, rgba(255,255,255,0.85));"></path>
+          <g class="tb-hero-route"><path d="M80 -10 L80 58 L30 70 L30 80 L74 91 L74 110" fill="none" stroke="#FFFFFF" stroke-width="42" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
+          <path d="M80 -10 L80 58 L30 70 L30 80 L74 91 L74 110" fill="none" stroke="#1E6B70" stroke-width="24" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path></g>
         </svg>
-        <span style="position:absolute; left:80%; top:9%; width:30px; height:30px; transform:translate(-50%,-50%); border-radius:50%; background:var(--tb-red, #C42032); box-shadow:0 0 0 7px var(--tb-surface, #FFFFFF);"></span>
-        <span style="position:absolute; left:80%; top:20%; width:clamp(48px,6vw,80px); height:clamp(48px,6vw,80px); transform:translate(-50%,-50%); border-radius:50%; background:var(--tb-accent, #1E6B70); box-shadow:0 0 0 8px var(--tb-surface, #FFFFFF);"></span>
-        <span style="position:absolute; left:30%; top:54%; width:clamp(48px,6vw,80px); height:clamp(48px,6vw,80px); transform:translate(-50%,-50%); border-radius:50%; background:var(--tb-accent, #1E6B70); box-shadow:0 0 0 8px var(--tb-surface, #FFFFFF);"></span>
-        <span style="position:absolute; left:74%; top:86%; width:clamp(48px,6vw,80px); height:clamp(48px,6vw,80px); transform:translate(-50%,-50%); border-radius:50%; background:var(--tb-accent, #1E6B70); box-shadow:0 0 0 8px var(--tb-surface, #FFFFFF);"></span>
+        <span style="position:absolute; left:var(--tb-hero-x, 80%); top:58%; width:clamp(48px,6vw,80px); height:clamp(48px,6vw,80px); transform:translate(-50%,-50%); border-radius:50%; background:var(--tb-accent, #1E6B70); box-shadow:0 0 0 8px var(--tb-surface, #FFFFFF);"></span>
+        <span style="position:absolute; left:calc(var(--tb-hero-x, 80%) - 50%); top:75%; width:clamp(48px,6vw,80px); height:clamp(48px,6vw,80px); transform:translate(-50%,-50%); border-radius:50%; background:var(--tb-accent, #1E6B70); box-shadow:0 0 0 8px var(--tb-surface, #FFFFFF);"></span>
+        <span style="position:absolute; left:calc(var(--tb-hero-x, 80%) - 6%); top:93%; width:clamp(48px,6vw,80px); height:clamp(48px,6vw,80px); transform:translate(-50%,-50%); border-radius:50%; background:var(--tb-accent, #1E6B70); box-shadow:0 0 0 8px var(--tb-surface, #FFFFFF);"></span>
+        <div class="tb-lungs tb-hero-lungs"><i></i><i></i><i></i><i></i></div>
+        <span style="position:absolute; left:0; right:0; bottom:0; height:140px; background:linear-gradient(180deg, transparent, var(--tb-canvas, #F1F3F4));"></span>
       </div>
 
-      <div style="max-width:1120px; margin:0 auto; padding:max(84px, calc(132px - 5vw)) clamp(12px,4vw,64px) clamp(28px,5vw,80px);">
-        <form onSubmit="{{ onSubmit }}" style="max-width:560px; display:grid; gap:22px; padding:clamp(20px,4vw,30px); border-radius:30px; background:{{ g.sheet }}; backdrop-filter:{{ g.blur }}; -webkit-backdrop-filter:{{ g.blur }}; border:1px solid {{ g.edge }}; box-shadow:inset 0 1px 0 var(--tb-glass-85, rgba(255,255,255,0.85)), 0 20px 50px var(--tb-shadow-16, rgba(20,33,43,0.16));">
-          <div style="display:grid; gap:10px;">
-            <sc-if value="{{ en }}" hint-placeholder-val="{{ true }}">
-              <h1 style="font-weight:700; font-size:clamp(2.125rem,1.7rem + 1.8vw,2.875rem); line-height:1.06; letter-spacing:-0.02em; color:var(--tb-red, #C42032); text-wrap:balance;">Find your way to TB care.</h1>
-              <p style="font-size:19px; line-height:1.4; text-wrap:pretty;">Chest X-ray, TB test and free medicines near you, step by step.</p>
-            </sc-if>
-            <sc-if value="{{ fil }}" hint-placeholder-val="{{ false }}">
-              <h1 style="font-weight:700; font-size:clamp(2.125rem,1.7rem + 1.8vw,2.875rem); line-height:1.06; letter-spacing:-0.02em; color:var(--tb-red, #C42032); text-wrap:balance;">Hanapin ang daan papunta sa gamutan sa TB.</h1>
-              <p style="font-size:19px; line-height:1.4; text-wrap:pretty;">Chest X-ray, TB test at libreng gamot na malapit sa iyo, hakbang-hakbang.</p>
-            </sc-if>
-          </div>
+      <div style="position:relative; max-width:1120px; margin:0 auto; padding:max(84px, calc(132px - 5vw)) clamp(12px,4vw,64px) clamp(28px,5vw,80px);">
+        <div class="tb-hero-text" style="display:grid; gap:clamp(10px,1.6vw,18px); padding:0 4px clamp(22px,3.6vw,40px);">
+          <sc-if value="{{ en }}" hint-placeholder-val="{{ true }}">
+            <h1 class="tb-display">Find your way to TB care.</h1>
+            <p style="font-size:clamp(1.1875rem,1.1rem + 0.4vw,1.375rem); line-height:1.4; text-wrap:pretty;">X-ray, TB test and free medicines near you.</p>
+          </sc-if>
+          <sc-if value="{{ fil }}" hint-placeholder-val="{{ false }}">
+            <h1 class="tb-display">Hanapin ang daan papunta sa gamutan sa TB.</h1>
+            <p style="font-size:clamp(1.1875rem,1.1rem + 0.4vw,1.375rem); line-height:1.4; text-wrap:pretty;">X-ray, TB test at libreng gamot na malapit sa iyo.</p>
+          </sc-if>
+        </div>
+        <form onSubmit="{{ onSubmit }}" class="tb-glass" style="max-width:560px; display:grid; gap:22px; padding:clamp(20px,4vw,30px); border-radius:30px;">
 
           <div style="display:grid; gap:10px;">
             <label for="from" style="font-size:17px; font-weight:700;">{{ t.fromLabel }}</label>
@@ -72,7 +73,7 @@
             </div>
             <datalist id="tbph-places">{{ placeOptions }}</datalist>
             <button type="button" onClick="{{ useLoc }}" aria-busy="{{ locating }}" disabled="{{ locating }}" style="justify-self:start; display:inline-flex; align-items:center; gap:12px; min-height:48px; padding:0 20px 0 16px; border:0; border-radius:999px; background:var(--tb-tint-13, rgba(30,107,112,0.13)); color:var(--tb-accent-text, #175458); font-size:17px; font-weight:700; white-space:nowrap; cursor:pointer; opacity:{{ locOpacity }};" style-hover="background:var(--tb-tint-22, rgba(30,107,112,0.22));">
-              <span aria-hidden="true" style="flex:none; width:12px; height:12px; border-radius:50%; background:var(--tb-red, #C42032); box-shadow:0 0 0 3px var(--tb-surface, #FFFFFF);"></span>
+              <span aria-hidden="true" style="flex:none; width:12px; height:12px; border-radius:50%; background:var(--tb-here, #C42032); box-shadow:0 0 0 3px var(--tb-surface, #FFFFFF);"></span>
               <span>{{ t.useLoc }}</span>
             </button>
             <p id="from-msg" role="{{ msgRole }}" style="display:{{ msgDisplay }}; font-size:17px; line-height:1.45; font-weight:700; color:{{ msgColor }};">{{ msgText }}</p>
@@ -81,7 +82,7 @@
 
           <fieldset style="border:0; padding:0; min-width:0;">
             <legend style="padding:0; margin-bottom:10px; font-size:17px; font-weight:700;">{{ t.need }}</legend>
-            <div style="border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+            <div style="border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
               <label data-choice="" style="position:relative; display:grid; grid-template-columns:56px minmax(0,1fr); cursor:pointer;">
                 <input type="radio" name="need" value="all" checked="{{ all.on }}" onChange="{{ all.pick }}" style="position:absolute; left:28px; top:50%; width:1px; height:1px; margin:0; opacity:0;">
                 <span aria-hidden="true" style="display:flex; align-items:center; justify-content:center;">
@@ -112,11 +113,17 @@
           </fieldset>
 
           <div style="display:grid; gap:6px;">
-            <button type="submit" style="width:100%; min-height:58px; padding:0 24px; border:0; border-radius:999px; background:var(--tb-accent, #1E6B70); color:#FFFFFF; font-size:20px; font-weight:700; cursor:pointer;" style-hover="background:var(--tb-accent-hover, #175458);">{{ t.go }}</button>
+            <button type="submit" style="width:100%; min-height:58px; padding:0 24px; border:0; border-radius:999px; background:var(--tb-accent, #1E6B70); color:var(--tb-on-accent, #FFFFFF); font-size:20px; font-weight:700; cursor:pointer;" style-hover="background:var(--tb-accent-hover, #175458);">{{ t.go }}</button>
             <a href="Check.dc.html" style="justify-self:center; display:inline-flex; align-items:center; min-height:48px; padding:0 8px; color:var(--tb-accent-text, #175458); font-size:18px; font-weight:700; text-decoration:none; text-align:center;" style-hover="text-decoration:underline; color:var(--tb-ink, #14212B);">{{ t.optNotSure }}</a>
           </div>
         </form>
       </div>
+    <sc-if value="{{ hasFacts }}" hint-placeholder-val="{{ false }}">
+        <ul role="list" class="tb-hero-badges" style="position:absolute; left:calc(80% - min(260px, 20vw)); top:118px; width:min(520px, 40vw); aspect-ratio:1 / 1; margin:0; padding:0; list-style:none; pointer-events:none;">
+          <li class="tb-badge tb-glass" style="right:3%; top:9%;"><b>{{ fx.sites }}</b><span>{{ fx.sitesLabel }}</span></li>
+          <li class="tb-badge tb-glass" style="left:4%; bottom:4%; max-width:11em;"><b>{{ fx.success }}</b><span>{{ fx.successLabel }}</span></li>
+        </ul>
+      </sc-if>
     </section>
 
     <sc-if value="{{ showArea }}" hint-placeholder-val="{{ false }}">
@@ -145,14 +152,14 @@
                 <li style="position:relative; display:grid; grid-template-columns:40px minmax(0,1fr); gap:0 14px; padding-bottom:28px;">
                   <span aria-hidden="true" style="position:absolute; left:17px; top:14px; bottom:-16px; width:6px; border-radius:3px; background:var(--tb-track, #DADDE0);"></span>
                   <span aria-hidden="true" style="position:absolute; left:17px; top:14px; bottom:-16px; width:6px; border-radius:3px; background:var(--tb-accent, #1E6B70); transform-origin:top; transform:scaleY({{ rt.start.scale }}); transition:{{ rt.start.trans }};"></span>
-                  <span aria-hidden="true" style="position:relative; z-index:2; justify-self:center; margin-top:5px; width:18px; height:18px; border-radius:50%; background:var(--tb-red, #C42032); box-shadow:0 0 0 4px var(--tb-canvas, #F1F3F4), 0 0 0 6px var(--tb-red, #C42032);"></span>
+                  <span aria-hidden="true" style="position:relative; z-index:2; justify-self:center; margin-top:5px; width:18px; height:18px; border-radius:50%; background:var(--tb-here, #C42032); box-shadow:0 0 0 4px var(--tb-canvas, #F1F3F4), 0 0 0 6px var(--tb-here, #C42032);"></span>
                   <p style="font-size:18px; font-weight:700; line-height:1.4; overflow-wrap:anywhere;">{{ rt.origin }}</p>
                 </li>
                 <sc-for list="{{ rt.stops }}" as="s" hint-placeholder-count="3">
                   <li style="position:relative; display:grid; grid-template-columns:40px minmax(0,1fr); gap:0 14px; padding-bottom:36px;">
                     <span aria-hidden="true" style="position:absolute; left:17px; top:18px; bottom:-16px; width:6px; border-radius:3px; background:var(--tb-track, #DADDE0);"></span>
                     <span aria-hidden="true" style="position:absolute; left:17px; top:18px; bottom:-16px; width:6px; border-radius:3px; background:var(--tb-accent, #1E6B70); transform-origin:top; transform:scaleY({{ s.scale }}); transition:{{ s.trans }};"></span>
-                    <span aria-hidden="true" style="position:relative; z-index:2; justify-self:center; width:36px; height:36px; border-radius:50%; border:3px solid var(--tb-accent, #1E6B70); background:{{ s.mFill }}; color:{{ s.mNum }}; display:grid; place-items:center; font-size:16px; font-weight:700; transition:{{ s.mTrans }};">{{ s.n }}</span>
+                    <span aria-hidden="true" style="position:relative; z-index:2; justify-self:center; width:36px; height:36px; border-radius:50%; border:3px solid var(--tb-accent, #1E6B70); background:var(--tb-surface, #FFFFFF); color:var(--tb-accent-text, #175458); display:grid; place-items:center; font-size:16px; font-weight:700;">{{ s.n }}<span style="position:absolute; inset:-3px; border-radius:50%; background:var(--tb-accent, #1E6B70); color:var(--tb-on-accent, #FFFFFF); display:grid; place-items:center; opacity:{{ s.mOn }}; transform:scale({{ s.mScale }}); transition:{{ s.mTrans }};">{{ s.n }}</span></span>
                     <div style="min-width:0; display:grid; gap:12px; padding-top:4px;">
                       <sc-if value="{{ s.showTitle }}" hint-placeholder-val="{{ true }}">
                         <h3 style="font-size:clamp(1.25rem,1.15rem + 0.4vw,1.4375rem); font-weight:700; line-height:1.25;"><span style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;">{{ s.n }}. </span>{{ s.title }}</h3>
@@ -161,7 +168,7 @@
                       <sc-if value="{{ s.hasNote }}" hint-placeholder-val="{{ false }}">
                         <p style="display:grid; grid-template-columns:22px minmax(0,1fr); gap:10px; font-size:17px; line-height:1.5; font-weight:700; max-width:36em;"><span aria-hidden="true" style="width:22px; height:22px; margin-top:1px; border-radius:50%; background:var(--tb-ink-fill, #14212B); color:#FFFFFF; display:grid; place-items:center; font-size:14px; font-weight:700;">i</span><span>{{ s.note }}</span></p>
                       </sc-if>
-                      <ul role="list" style="list-style:none; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+                      <ul role="list" style="list-style:none; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
                         <sc-for list="{{ s.items }}" as="p" hint-placeholder-count="3">
                           <li style="display:grid; gap:8px; padding:14px 16px 16px; border-top:{{ p.sep }};">
                             <div style="display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 14px;">
@@ -189,7 +196,7 @@
                   <span aria-hidden="true" style="position:relative; z-index:2; justify-self:center; margin-top:3px; width:26px; height:26px; border-radius:50%; border:7px solid var(--tb-accent, #1E6B70); background:var(--tb-canvas, #F1F3F4);"></span>
                   <div style="display:grid; gap:12px;">
                     <h3 style="font-size:20px; font-weight:700; line-height:1.3;">{{ t.bringTitle }}</h3>
-                    <ul role="list" style="list-style:none; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+                    <ul role="list" style="list-style:none; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
                       <sc-for list="{{ bring }}" as="b" hint-placeholder-count="5"><li style="padding:13px 16px; border-top:{{ b.sep }}; font-size:17px; line-height:1.45;">{{ b.text }}</li></sc-for>
                     </ul>
                   </div>
@@ -209,7 +216,7 @@
 
     <section aria-label="{{ t.reassureLabel }}" style="max-width:1120px; width:100%; margin:0 auto; padding:clamp(28px,4vw,44px) clamp(16px,4vw,64px) clamp(48px,7vw,80px);">
       <div style="max-width:760px; display:grid; gap:12px;">
-        <ul role="list" style="list-style:none; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+        <ul role="list" style="list-style:none; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
           <sc-for list="{{ reassure }}" as="r" hint-placeholder-count="3"><li style="padding:15px 18px; border-top:{{ r.sep }}; font-size:18px; line-height:1.4; text-wrap:pretty;">{{ r.text }}</li></sc-for>
         </ul>
         <p style="padding:0 18px; font-size:16px; line-height:1.5; color:var(--tb-secondary, #3F4B53);">{{ t.teaser }} <a href="Data.dc.html" style="font-weight:700;">{{ t.teaserLink }}</a></p>
@@ -222,33 +229,35 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;demo&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;live&quot;,&quot;empty&quot;,&quot;located&quot;,&quot;far&quot;],&quot;default&quot;:&quot;live&quot;,&quot;tsType&quot;:&quot;'live'|'empty'|'located'|'far'&quot;,&quot;section&quot;:&quot;Review states&quot;}}">
 class Component extends DCLogic {
-  state = { lang: this.readLang(), fac: null, facErr: false, from: '', gps: null, locating: false, msg: '', need: 'all', res: null, drawn: true, core: !!window.TBPH, glass: false };
+  state = { lang: this.readLang(), fac: null, facErr: false, from: '', gps: null, locating: false, msg: '', need: 'all', res: null, drawn: true, core: !!window.TBPH, facts: null };
   fromRef = React.createRef();
   headRef = React.createRef();
   T = {
     en: {
       fromLabel: 'Where are you?', fromPh: 'Barangay, city or landmark', useLoc: 'Use my location',
-      locNote: 'We use your location only to sort places by distance. It stays on your device.',
-      need: 'I need', optAll: 'The whole route (X-ray, test, medicines)', optNotSure: 'Not sure yet? Check my symptoms', go: 'Show me where to go',
+      locNote: 'Your location stays on your device.',
+      need: 'I need', optAll: 'The whole route', optNotSure: 'Not sure? Check symptoms', go: 'Show me where to go',
       noLoc: 'Type your barangay or city, or use your location.', denied: 'No problem. Type your barangay or city instead.',
       routeOf: 'Your TB care route: 3 stops.', nearest: d => 'The nearest is ' + d + ' away.',
       reassure: ['Testing and TB medicines are free at public health centers.', 'A cough that lasts 2 weeks deserves a test.', 'TB is curable when you finish treatment.'], reassureLabel: 'Good to know',
       teaser: 'In 2024, about 724,000 Filipinos fell ill with TB.', teaserLink: 'See the data.',
       bringTitle: 'What to bring', bring: ['A valid ID', 'Your PhilHealth ID or number, if you have one', 'Your TB check summary', 'Any old chest X-ray results', 'A face mask'],
       noMatch: 'No centers match your search.', loading: 'Loading the list of centers…', sources: 'Sources:',
-      failed: 'The list could not be loaded. Check your connection and try again.', retry: 'Try again'
+      failed: 'The list could not be loaded. Check your connection and try again.', retry: 'Try again',
+      factSites: y => 'TB testing sites (' + y + ')', factSuccess: y => 'cured or finished treatment (' + y + ')'
     },
     fil: {
       fromLabel: 'Nasaan ka?', fromPh: 'Barangay, lungsod o palatandaan', useLoc: 'Gamitin ang aking lokasyon',
-      locNote: 'Ginagamit lang namin ang lokasyon mo para ayusin ang mga lugar ayon sa layo. Nananatili ito sa iyong device.',
-      need: 'Kailangan ko ng', optAll: 'Buong daan (X-ray, test, gamot)', optNotSure: 'Hindi pa sigurado? Suriin ang aking sintomas', go: 'Ipakita kung saan pupunta',
+      locNote: 'Nananatili sa iyong device ang lokasyon mo.',
+      need: 'Kailangan ko ng', optAll: 'Buong daan', optNotSure: 'Hindi sigurado? Suriin ang sintomas', go: 'Ipakita kung saan pupunta',
       noLoc: 'I-type ang inyong barangay o lungsod, o gamitin ang iyong lokasyon.', denied: 'Walang problema. I-type na lang ang inyong barangay o lungsod.',
       routeOf: 'Ang iyong daan sa gamutan sa TB: 3 hintuan.', nearest: d => 'Ang pinakamalapit ay ' + d + ' ang layo.',
       reassure: ['Libre ang pagsusuri at gamot sa TB sa mga pampublikong health center.', 'Ang ubong umabot na nang dalawang linggo ay dapat ipasuri.', 'Nagagamot ang TB kapag tinapos ang gamutan.'], reassureLabel: 'Mabuting malaman',
       teaser: 'Noong 2024, tinatayang 724,000 Pilipino ang nagkasakit ng TB.', teaserLink: 'Tingnan ang datos.',
       bringTitle: 'Ano ang dadalhin', bring: ['Valid ID', 'PhilHealth ID o numero, kung mayroon', 'Ang buod ng iyong TB check', 'Mga lumang resulta ng chest X-ray', 'Face mask'],
       noMatch: 'Walang tumugma sa hinanap mo.', loading: 'Kinukuha ang listahan ng mga center…', sources: 'Pinagmulan:',
-      failed: 'Hindi makuha ang listahan. Tingnan ang inyong koneksiyon at subukang muli.', retry: 'Subukang muli'
+      failed: 'Hindi makuha ang listahan. Tingnan ang inyong koneksiyon at subukang muli.', retry: 'Subukang muli',
+      factSites: y => 'TB testing site (' + y + ')', factSuccess: y => 'gumaling o nakatapos ng gamutan (' + y + ')'
     }
   };
   SRC = [
@@ -270,9 +279,7 @@ class Component extends DCLogic {
   }
   componentDidMount() {
     document.documentElement.lang = this.state.lang;
-    const mq = q => !!(window.matchMedia && window.matchMedia(q).matches);
-    const ok = !!(window.CSS && CSS.supports && (CSS.supports('backdrop-filter', 'blur(2px)') || CSS.supports('-webkit-backdrop-filter', 'blur(2px)')));
-    this.setState({ glass: ok && !mq('(prefers-reduced-transparency: reduce)') && !mq('(prefers-contrast: more)') });
+    this.loadFacts();
     let p; try { p = new URLSearchParams(location.search); } catch (e) { p = new URLSearchParams(''); }
     const need = p.get('need');
     if (['all', 'xray', 'test', 'meds'].includes(need)) this.setState({ need });
@@ -282,6 +289,16 @@ class Component extends DCLogic {
   load() {
     this.setState({ facErr: false });
     this.core().then(T => { this.setState({ core: true }); return T.facilities(); }).then(fac => this.setState({ fac }, () => this.afterLoad()), () => this.setState({ facErr: true, res: null }));
+  }
+  // Two facts for the floating badges on wide screens, read from data/ and never typed in. Phones don't show them, so they don't fetch.
+  loadFacts() {
+    if (!(window.matchMedia && window.matchMedia('(min-width: 1200px)').matches)) return;
+    fetch('data/tb-ph-data.json').then(r => r.ok ? r.json() : null).then(d => {
+      if (!d) return;
+      const net = ((d.diagnostics_network || {}).series || []).filter(x => x.diagnostic_sites != null).pop();
+      const tx = (d.treatment_outcomes || {}).new_and_relapse_2023;
+      if (net && tx && tx.success_pct != null) this.setState({ facts: { sites: net.diagnostic_sites, sitesYear: net.year, success: Math.round(tx.success_pct), successYear: tx.cohort_year } });
+    }).catch(() => {});
   }
   componentWillUnmount() { clearTimeout(this.dt); }
   componentDidUpdate() {
@@ -359,14 +376,14 @@ class Component extends DCLogic {
   };
 
   renderVals() {
-    const { lang, fac, facErr, from, locating, msg, need, res, drawn, glass } = this.state;
+    const { lang, fac, facErr, from, locating, msg, need, res, drawn, facts } = this.state;
     const T = window.TBPH, en = lang === 'en', t = this.T[lang], S = T ? T.STR[lang] : null, red = this.reduced();
     const svcNames = S ? S.svc : { xray: 'Chest X-ray', test: 'TB test (sputum)', meds: 'Free TB medicines' };
     const SEP = '1px solid var(--tb-separator, #E3E6E8)';
     const allOn = need === 'all';
     const stopOpts = ['xray', 'test', 'meds'].map((k, i) => {
       const on = need === k, inc = allOn || on;
-      return { k, n: i + 1, label: svcNames[k], on, pick: () => this.pickNeed(k), ring: inc ? 'var(--tb-accent, #1E6B70)' : 'var(--tb-control, #7A858C)', fill: inc ? 'var(--tb-accent, #1E6B70)' : 'var(--tb-surface, #FFFFFF)', num: inc ? '#FFFFFF' : 'var(--tb-ink, #14212B)', weight: on ? 700 : 400, check: on ? '✓' : '' };
+      return { k, n: i + 1, label: svcNames[k], on, pick: () => this.pickNeed(k), ring: inc ? 'var(--tb-accent, #1E6B70)' : 'var(--tb-control, #7A858C)', fill: inc ? 'var(--tb-accent, #1E6B70)' : 'var(--tb-surface, #FFFFFF)', num: inc ? 'var(--tb-on-accent, #FFFFFF)' : 'var(--tb-ink, #14212B)', weight: on ? 700 : 400, check: on ? '✓' : '' };
     });
     const all = { on: allOn, pick: () => this.pickNeed('all'), mark: allOn ? 'var(--tb-accent, #1E6B70)' : 'var(--tb-control, #7A858C)', weight: allOn ? 700 : 400, check: allOn ? '✓' : '' };
     const seg = i => ({ scale: drawn ? 1 : 0, trans: red ? 'none' : 'transform 520ms cubic-bezier(.3,.6,.2,1) ' + (i * 430) + 'ms' });
@@ -400,8 +417,8 @@ class Component extends DCLogic {
               hasNote: s.mode !== 'ok', note: s.mode === 'far' ? S.far : s.mode === 'noXray' ? S.noXray : '',
               items: s.items.map((x, j) => row(x, s.k, n, j)), more: T.href('Places.dc.html', Object.assign({ svc: s.k }, base)),
               scale: sg.scale, trans: sg.trans,
-              mFill: drawn ? 'var(--tb-accent, #1E6B70)' : 'var(--tb-surface, #FFFFFF)', mNum: drawn ? '#FFFFFF' : 'var(--tb-accent-text, #175458)',
-              mTrans: red ? 'none' : 'background-color 260ms ease ' + dl + 'ms, color 260ms ease ' + dl + 'ms'
+              mOn: drawn ? 1 : 0, mScale: drawn ? 1 : 0.9,
+              mTrans: red ? 'none' : 'opacity 220ms var(--tb-ease) ' + dl + 'ms, transform 320ms var(--tb-ease) ' + dl + 'ms'
             };
           })
         };
@@ -411,7 +428,7 @@ class Component extends DCLogic {
     const showLoading = !!(res && res.loading);
     return {
       en, fil: !en, lang, setLang: this.setLang, t, t2: S || {},
-      g: glass ? { sheet: 'var(--tb-glass-64, rgba(255,255,255,0.64))', blur: 'blur(28px) saturate(1.5)', edge: 'var(--tb-glass-75, rgba(255,255,255,0.75))' } : { sheet: 'var(--tb-surface, #FFFFFF)', blur: 'none', edge: 'var(--tb-track, #DADDE0)' },
+      hasFacts: !!facts, fx: facts ? { sites: facts.sites.toLocaleString('en-US'), sitesLabel: t.factSites(facts.sitesYear), success: facts.success + '%', successLabel: t.factSuccess(facts.successYear) } : {},
       from, fromRef: this.fromRef, headRef: this.headRef,
       onFrom: e => this.setState({ from: e.target.value, msg: '' }),
       onSubmit: e => { e.preventDefault(); this.run(true, true); },

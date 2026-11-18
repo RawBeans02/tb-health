@@ -1,5 +1,5 @@
 /* TB PH service worker: app shell + data offline, CDN cached, map tiles never cached. */
-const VERSION = 'tbph-2026-11-04b';
+const VERSION = 'tbph-2026-11-18d';
 const SHELL = VERSION + '-shell';
 const RUNTIME = VERSION + '-runtime';
 const CDN = 'tbph-cdn-v1'; // versioned URLs (react@18.3.1 etc.), safe to keep across releases
@@ -9,7 +9,7 @@ const PRECACHE = [
   './SiteHeader.dc.html', './SiteFooter.dc.html', './index.html',
   './support.js', './tbph-core.js', './theme.css', './pwa.js', './manifest.webmanifest',
   './data/tb-ph-data.json', './data/tb-dots-facilities-SAMPLE.json', './data/claims.json',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon.svg', './icons/favicon-32.png'
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon.svg', './icons/favicon-32.png', './icons/lungs-v3.webp'
 ];
 const CDN_HOSTS = ['unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 // The prototype runtime (support.js) loads these pinned files with SRI. Precache them at install so the

@@ -26,10 +26,10 @@
   <title>Learn about TB | TB PH</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&family=Newsreader:opsz,wght@6..72,600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,700;1,400&family=Newsreader:opsz,wght@6..72,600&display=swap">
   <style>*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:88px}body{margin:0;background:var(--tb-canvas, #F1F3F4);color:var(--tb-ink, #14212B);font-family:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:18px;line-height:1.6}a{color:var(--tb-accent-text, #175458);text-decoration-thickness:1.5px;text-underline-offset:3px}a:hover{color:var(--tb-ink, #14212B)}:focus-visible{outline:3px solid var(--tb-ink, #14212B);outline-offset:3px}h1,h2,h3,p,ul,ol,table{margin:0}button{font:inherit;color:inherit}summary{list-style:none}summary::-webkit-details-marker{display:none}</style>
 </helmet>
-<div lang="{{ lang }}" style="background:var(--tb-canvas, #F1F3F4); color:var(--tb-ink, #14212B); min-height:100dvh; display:flex; flex-direction:column;">
+<div lang="{{ lang }}" style="background:var(--tb-canvas-bg, var(--tb-canvas, #F1F3F4)); color:var(--tb-ink, #14212B); min-height:100dvh; display:flex; flex-direction:column;">
   <div style="position:sticky; top:0; z-index:40;">
     <dc-import name="SiteHeader" lang="{{ lang }}" current="learn" on-lang="{{ setLang }}" hint-size="100%,65px"></dc-import>
   </div>
@@ -43,14 +43,14 @@
             <div style="display:grid; gap:16px;">
               
               <sc-if value="{{ en }}" hint-placeholder-val="{{ true }}">
-                <h1 style="font-weight:700; font-size:clamp(2.125rem,1.7rem + 1.8vw,2.875rem); line-height:1.06; letter-spacing:-0.02em; color:var(--tb-red, #C42032);">Learn about TB</h1>
+                <h1 class="tb-display">Learn about TB</h1>
               </sc-if>
               <sc-if value="{{ fil }}" hint-placeholder-val="{{ false }}">
-                <h1 style="font-weight:700; font-size:clamp(2.125rem,1.7rem + 1.8vw,2.875rem); line-height:1.06; letter-spacing:-0.02em; color:var(--tb-red, #C42032);">Alamin ang TB</h1>
+                <h1 class="tb-display">Alamin ang TB</h1>
               </sc-if>
             </div>
             <sc-if value="{{ narrow }}" hint-placeholder-val="{{ true }}">
-              <details onToggle="{{ onToc }}" style="border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+              <details onToggle="{{ onToc }}" style="border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
                 <summary style="display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:56px; padding:0 16px; font-size:18px; font-weight:700; cursor:pointer;"><span>{{ t.contents }}</span><span aria-hidden="true" style="font-size:26px; line-height:1; color:var(--tb-chevron, #8A949A); transform:rotate({{ tocRot }}); transition:transform 160ms ease;">›</span></summary>
                 <nav aria-label="{{ t.contents }}">
                   <ul role="list" style="list-style:none; margin:0; padding:0;">
@@ -65,17 +65,37 @@
             <sc-if value="{{ en }}" hint-placeholder-val="{{ true }}">
               <h2 id="l1-h" style="font-weight:700; font-size:clamp(1.5rem,1.3rem + 0.9vw,1.875rem); line-height:1.2; letter-spacing:-0.01em; text-wrap:balance;">What is TB?</h2>
               <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Tuberculosis (TB) is an infection caused by bacteria called <i>Mycobacterium tuberculosis</i>. It most often affects the lungs, but it can also affect other parts of the body, such as the lymph nodes, bones or brain. TB is preventable and curable.</p>
-              <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Being infected is not the same as being sick. About a quarter of the world's people carry TB germs without being ill, and they can't spread it. Only about 5–10% of them will get sick in their lifetime. The risk is higher when the immune system is weak.</p>
+              <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Carrying TB germs is not the same as being sick. Most people who carry them stay well and can't spread TB. The risk of getting sick is higher when the immune system is weak.</p>
             </sc-if>
             <sc-if value="{{ fil }}" hint-placeholder-val="{{ false }}">
               <h2 id="l1-h" style="font-weight:700; font-size:clamp(1.5rem,1.3rem + 0.9vw,1.875rem); line-height:1.2; letter-spacing:-0.01em; text-wrap:balance;">Ano ang TB?</h2>
               <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Ang tuberkulosis (TB) ay impeksiyong dulot ng bacteria na tinatawag na <i>Mycobacterium tuberculosis</i>. Kadalasang tinatamaan nito ang baga, pero maaari rin nitong tamaan ang ibang bahagi ng katawan gaya ng kulani, buto o utak. Naiiwasan at nagagamot ang TB.</p>
-              <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Magkaiba ang pagkakaroon ng impeksiyon at ang pagkakasakit. Tinatayang isa sa bawat apat na tao sa mundo ang may dalang mikrobyo ng TB nang hindi nagkakasakit, at hindi sila nakakahawa. Mga 5–10% lang sa kanila ang magkakasakit sa buong buhay nila. Mas mataas ang panganib kapag mahina ang resistensya.</p>
+              <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Iba ang may dalang mikrobyo ng TB sa may sakit na TB. Karamihan sa may dala nito ay hindi nagkakasakit at hindi nakakahawa. Mas mataas ang panganib na magkasakit kapag mahina ang resistensya.</p>
             </sc-if>
+            <figure aria-labelledby="fig-l1" style="margin:0; display:grid; gap:16px; padding:18px; border-radius:18px; background:var(--tb-surface, #FFFFFF); max-width:44rem; box-shadow:var(--tb-card-shadow, none);">
+              <figcaption id="fig-l1" style="font-size:18px; font-weight:700; line-height:1.35; text-wrap:balance;">{{ fig.l1.title }}</figcaption>
+              <div style="display:grid; gap:10px;">
+                <div role="img" aria-label="{{ fig.l1.ariaA }}" style="display:flex; gap:10px; align-items:flex-end;">
+                  <sc-for list="{{ fig.l1.four }}" as="p" hint-placeholder-count="4">
+                    <svg viewBox="0 0 24 32" width="28" height="37" aria-hidden="true" style="flex:none; overflow:visible;"><circle cx="12" cy="7" r="5" style="fill:{{ p.fill }}; stroke:{{ p.stroke }}; stroke-width:2;"></circle><path d="M3 31v-6a9 9 0 0 1 18 0v6z" style="fill:{{ p.fill }}; stroke:{{ p.stroke }}; stroke-width:2; stroke-linejoin:round;"></path></svg>
+                  </sc-for>
+                </div>
+                <p style="font-size:17px; line-height:1.45; text-wrap:pretty;">{{ fig.l1.a }}</p>
+              </div>
+              <div style="display:grid; gap:10px;">
+                <div role="img" aria-label="{{ fig.l1.ariaB }}" style="display:grid; grid-template-columns:repeat(10, minmax(0,1fr)); gap:6px; max-width:300px;">
+                  <sc-for list="{{ fig.l1.twenty }}" as="d" hint-placeholder-count="20">
+                    <span style="display:block; aspect-ratio:1 / 1; border-radius:50%; background:{{ d.bg }}; box-shadow:{{ d.ring }};"></span>
+                  </sc-for>
+                </div>
+                <p style="font-size:17px; line-height:1.45; text-wrap:pretty;">{{ fig.l1.b }}</p>
+                <p style="font-size:15px; line-height:1.5; color:var(--tb-muted, #56626A); text-wrap:pretty;"><span aria-hidden="true" style="display:inline-block; width:12px; height:12px; border-radius:50%; vertical-align:-1px; background:var(--tb-red, #C42032); margin-right:6px;"></span>{{ fig.l1.keySick }}<br><span aria-hidden="true" style="display:inline-block; width:12px; height:12px; border-radius:50%; vertical-align:-1px; background:var(--tb-dot, #7A8C97); margin-right:6px;"></span>{{ fig.l1.keyWell }}</p>
+              </div>
+            </figure>
             <sc-if value="{{ nums.l1.has }}" hint-placeholder-val="{{ false }}">
             <div style="display:grid; gap:10px;">
               <h3 style="font-size:19px; font-weight:700; line-height:1.3;">{{ t.byNumbers }}</h3>
-              <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+              <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
                 <sc-for list="{{ nums.l1.items }}" as="c" hint-placeholder-count="2">
                   <li style="padding-left:16px;"><div style="display:grid; gap:4px; padding:14px 16px 6px 0; border-top:{{ c.sep }};">
                     <p style="font-size:18px; line-height:1.5; text-wrap:pretty;">{{ c.text }}</p>
@@ -94,13 +114,40 @@
             <sc-if value="{{ en }}" hint-placeholder-val="{{ true }}">
               <h2 id="l2-h" style="font-weight:700; font-size:clamp(1.5rem,1.3rem + 0.9vw,1.875rem); line-height:1.2; letter-spacing:-0.01em; text-wrap:balance;">How it spreads</h2>
               <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">TB spreads through the air. When someone with TB in the lungs coughs, sneezes or spits, tiny droplets carry the germs, and people nearby breathe them in. Inhaling just a few germs is enough to get infected. That's why TB passes most easily between people who share a room for a long time: at home, at work and in crowded places.</p>
-              <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">TB does not spread through handshakes, shared plates or utensils, or by letting sweat dry on your back.</p>
             </sc-if>
             <sc-if value="{{ fil }}" hint-placeholder-val="{{ false }}">
               <h2 id="l2-h" style="font-weight:700; font-size:clamp(1.5rem,1.3rem + 0.9vw,1.875rem); line-height:1.2; letter-spacing:-0.01em; text-wrap:balance;">Paano ito kumakalat</h2>
               <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Kumakalat ang TB sa hangin. Kapag umubo, bumahing o dumura ang taong may TB sa baga, napupunta sa hangin ang maliliit na patak na may dalang mikrobyo, at nalalanghap ito ng mga taong malapit. Kaunting mikrobyo lang ang kailangang malanghap para mahawa. Kaya pinakamadaling magkahawaan ang mga taong matagal na magkasama sa iisang kuwarto: sa bahay, sa trabaho at sa mataong lugar.</p>
-              <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Hindi naipapasa ang TB sa pakikipagkamay, sa paghiram ng plato o kubyertos, o sa pagpapatuyo ng pawis sa likod.</p>
             </sc-if>
+            <figure aria-labelledby="fig-l2" style="margin:0; display:grid; gap:16px; padding:18px; border-radius:18px; background:var(--tb-surface, #FFFFFF); max-width:44rem; box-shadow:var(--tb-card-shadow, none);">
+              <figcaption id="fig-l2" style="font-size:18px; font-weight:700; line-height:1.35; text-wrap:balance;">{{ fig.l2.title }}</figcaption>
+              <div style="display:grid; gap:10px;">
+                <svg viewBox="0 0 320 120" role="img" aria-label="{{ fig.l2.ariaAir }}" style="width:100%; max-width:380px; height:auto; display:block;">
+                  <rect x="3" y="3" width="314" height="114" rx="14" style="fill:var(--tb-canvas, #F1F3F4); stroke:var(--tb-separator, #E3E6E8); stroke-width:2;"></rect>
+                  <rect x="140" y="16" width="40" height="26" rx="4" style="fill:none; stroke:var(--tb-dot, #7A8C97); stroke-width:2;"></rect>
+                  <path d="M160 16v26" style="stroke:var(--tb-dot, #7A8C97); stroke-width:2;"></path>
+                  <circle cx="58" cy="56" r="11" style="fill:var(--tb-ink, #14212B);"></circle>
+                  <path d="M36 117v-20a22 22 0 0 1 44 0v20z" style="fill:var(--tb-ink, #14212B);"></path>
+                  <circle cx="262" cy="56" r="11" style="fill:var(--tb-dot, #7A8C97);"></circle>
+                  <path d="M240 117v-20a22 22 0 0 1 44 0v20z" style="fill:var(--tb-dot, #7A8C97);"></path>
+                  <g style="fill:var(--tb-red, #C42032);">
+                    <circle cx="84" cy="54" r="3.2"></circle><circle cx="97" cy="47" r="2.8"></circle><circle cx="101" cy="60" r="2.6"></circle><circle cx="116" cy="51" r="2.4"></circle><circle cx="125" cy="63" r="2.3"></circle><circle cx="139" cy="55" r="2.2"></circle><circle cx="152" cy="64" r="2"></circle><circle cx="166" cy="52" r="2"></circle><circle cx="180" cy="61" r="1.9"></circle><circle cx="195" cy="54" r="1.8"></circle><circle cx="209" cy="62" r="1.7"></circle><circle cx="224" cy="55" r="1.6"></circle><circle cx="236" cy="61" r="1.5"></circle>
+                  </g>
+                </svg>
+                <p style="font-size:17px; line-height:1.45; text-wrap:pretty;">{{ fig.l2.air }}</p>
+              </div>
+              <div style="display:grid; gap:10px;">
+                <p style="font-size:16px; font-weight:700; line-height:1.4; color:var(--tb-secondary, #3F4B53);">{{ fig.l2.notH }}</p>
+                <ul role="list" style="list-style:none; margin:0; padding:0; display:grid; gap:8px;">
+                  <sc-for list="{{ fig.l2.nots }}" as="n" hint-placeholder-count="3">
+                    <li style="display:grid; grid-template-columns:36px minmax(0,1fr); align-items:center; gap:12px; padding:10px 14px; border-radius:14px; background:var(--tb-canvas, #F1F3F4);">
+                      <svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><path d="{{ n.icon }}" style="fill:none; stroke:var(--tb-ink, #14212B); stroke-width:2; stroke-linecap:round; stroke-linejoin:round;"></path><path d="M5 27L27 5" style="stroke:var(--tb-muted, #56626A); stroke-width:2.5; stroke-linecap:round;"></path></svg>
+                      <span style="font-size:16px; line-height:1.35;">{{ n.label }}</span>
+                    </li>
+                  </sc-for>
+                </ul>
+              </div>
+            </figure>
             <p style="font-family:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif; font-size:15px; line-height:1.5; color:var(--tb-muted, #56626A);">{{ t.sources }} <sc-for list="{{ src.l2 }}" as="s" hint-placeholder-count="1"><a href="{{ s.url }}" style="color:var(--tb-muted, #56626A);" style-hover="color:var(--tb-ink, #14212B);">{{ s.name }}</a>{{ s.sep }}</sc-for></p>
           <a href="#top" onClick="{{ toTop }}" style="justify-self:start; display:inline-flex; align-items:center; min-height:44px; color:var(--tb-accent-text, #175458); font-size:16px; font-weight:700; text-decoration:none;" style-hover="text-decoration:underline; color:var(--tb-ink, #14212B);">{{ t.top }}</a>
           </section>
@@ -118,10 +165,22 @@
               <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Maaaring banayad lang ang mga sintomas sa loob ng ilang buwan, kaya maraming naghihintay nang matagal. Maraming Pilipino ang nag-aakalang ordinaryong ubo lang ito at bumibili ng gamot sa ubo sa halip na magpatingin.</p>
               <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Sa mga bata, bantayan ang ubo o paghuni sa paghinga (wheezing) na tumatagal nang dalawang linggo o higit pa, lagnat na hindi alam ang dahilan nang dalawang linggo o higit pa, pagbaba ng timbang o hindi pagbigat, pagiging matamlay o hindi na masyadong naglalaro, hindi paggaling kahit uminom ng antibiotic, o hindi pagbalik ng dating lakas dalawang linggo matapos ang trangkaso o ibang viral na sakit.</p>
             </sc-if>
+            <figure aria-labelledby="fig-l3" style="margin:0; display:grid; gap:16px; padding:18px; border-radius:18px; background:var(--tb-surface, #FFFFFF); max-width:44rem; box-shadow:var(--tb-card-shadow, none);">
+              <figcaption id="fig-l3" style="font-size:18px; font-weight:700; line-height:1.35; text-wrap:balance;">{{ fig.l3.title }}</figcaption>
+              <div role="img" aria-label="{{ fig.l3.aria }}" style="display:grid; gap:8px;">
+                <div aria-hidden="true" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:15px; color:var(--tb-muted, #56626A);"><span>{{ fig.l3.w1 }}</span><span>{{ fig.l3.w2 }}</span></div>
+                <div aria-hidden="true" style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                  <div style="display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:4px;"><sc-for list="{{ fig.l3.wk1 }}" as="c" hint-placeholder-count="7"><span style="display:block; height:24px; border-radius:6px; background:{{ c.bg }};"></span></sc-for></div>
+                  <div style="display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:4px;"><sc-for list="{{ fig.l3.wk2 }}" as="c" hint-placeholder-count="7"><span style="display:block; height:24px; border-radius:6px; background:{{ c.bg }};"></span></sc-for></div>
+                </div>
+                <div aria-hidden="true" style="display:flex; justify-content:space-between; gap:12px; font-size:15px; line-height:1.4;"><span>{{ fig.l3.start }}</span><span style="font-weight:700; color:var(--tb-red, #C42032); text-align:right;">{{ fig.l3.end }}</span></div>
+              </div>
+              <p style="font-size:15px; line-height:1.5; color:var(--tb-muted, #56626A); text-wrap:pretty;">{{ fig.l3.kids }}</p>
+            </figure>
             <sc-if value="{{ nums.l3.has }}" hint-placeholder-val="{{ false }}">
             <div style="display:grid; gap:10px;">
               <h3 style="font-size:19px; font-weight:700; line-height:1.3;">{{ t.byNumbers }}</h3>
-              <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+              <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
                 <sc-for list="{{ nums.l3.items }}" as="c" hint-placeholder-count="2">
                   <li style="padding-left:16px;"><div style="display:grid; gap:4px; padding:14px 16px 6px 0; border-top:{{ c.sep }};">
                     <p style="font-size:18px; line-height:1.5; text-wrap:pretty;">{{ c.text }}</p>
@@ -140,17 +199,29 @@
             <sc-if value="{{ en }}" hint-placeholder-val="{{ true }}">
               <h2 id="l4-h" style="font-weight:700; font-size:clamp(1.5rem,1.3rem + 0.9vw,1.875rem); line-height:1.2; letter-spacing:-0.01em; text-wrap:balance;">Who's at higher risk</h2>
               <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Anyone can get TB. The risk is higher for people who live with or care for someone with TB; people living with HIV; people with diabetes; people who are undernourished; people who smoke or drink heavily; people treated for TB before; older adults; young children, especially under 5, who live with someone with TB; people whose immunity is weakened by medicines such as steroids or cancer treatment; and people in crowded places such as jails, as well as health workers.</p>
-              <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">WHO estimates that in 2024, about 71,000 TB cases in the Philippines were linked to alcohol use disorders, 67,000 to smoking, 61,000 to undernutrition, 53,000 to diabetes and 4,600 to HIV. These overlap, so they don't add up to a total.</p>
             </sc-if>
             <sc-if value="{{ fil }}" hint-placeholder-val="{{ false }}">
               <h2 id="l4-h" style="font-weight:700; font-size:clamp(1.5rem,1.3rem + 0.9vw,1.875rem); line-height:1.2; letter-spacing:-0.01em; text-wrap:balance;">Sino ang mas nanganganib</h2>
               <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Kahit sino ay maaaring magka-TB. Mas mataas ang panganib para sa mga nakatira o nag-aalaga ng taong may TB; mga taong may HIV; mga may diabetes; mga kulang sa nutrisyon; mga naninigarilyo o malakas uminom ng alak; mga dati nang nagamot sa TB; matatanda; maliliit na bata, lalo na ang wala pang 5 taong gulang, na kasama sa bahay ang taong may TB; mga humina ang resistensya dahil sa gamot gaya ng steroids o gamutan sa kanser; at mga nasa mataong lugar gaya ng kulungan, pati na ang mga health worker.</p>
-              <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Tantiya ng WHO para sa Pilipinas noong 2024: mga 71,000 kaso ng TB ang may kaugnayan sa labis na pag-inom ng alak, 67,000 sa paninigarilyo, 61,000 sa kakulangan sa nutrisyon, 53,000 sa diabetes at 4,600 sa HIV. Nagsasapawan ang mga ito, kaya hindi sila dapat pagsamahin.</p>
+            </sc-if>
+            <sc-if value="{{ fig.l4.has }}" hint-placeholder-val="{{ false }}">
+            <figure aria-labelledby="fig-l4" style="margin:0; display:grid; gap:16px; padding:18px; border-radius:18px; background:var(--tb-surface, #FFFFFF); max-width:44rem; box-shadow:var(--tb-card-shadow, none);">
+              <figcaption id="fig-l4" style="font-size:18px; font-weight:700; line-height:1.35; text-wrap:balance;">{{ fig.l4.title }}</figcaption>
+              <ul role="list" style="list-style:none; margin:0; padding:0; display:grid; gap:14px;">
+                <sc-for list="{{ fig.l4.rows }}" as="r" hint-placeholder-count="5">
+                  <li style="display:grid; gap:6px;">
+                    <div style="display:flex; justify-content:space-between; gap:12px; font-size:16px; line-height:1.4;"><span style="min-width:0;">{{ r.label }}</span><span style="flex:none; font-weight:700; font-variant-numeric:tabular-nums;">{{ r.value }}</span></div>
+                    <span aria-hidden="true" style="display:block; height:12px; border-radius:999px; background:var(--tb-track, #DADDE0); overflow:hidden;"><span style="display:block; height:100%; width:{{ r.pct }}; border-radius:999px; background:var(--tb-red, #C42032);"></span></span>
+                  </li>
+                </sc-for>
+              </ul>
+              <p style="font-size:15px; line-height:1.5; color:var(--tb-muted, #56626A); text-wrap:pretty;">{{ fig.l4.note }}</p>
+            </figure>
             </sc-if>
             <sc-if value="{{ nums.l4.has }}" hint-placeholder-val="{{ false }}">
             <div style="display:grid; gap:10px;">
               <h3 style="font-size:19px; font-weight:700; line-height:1.3;">{{ t.byNumbers }}</h3>
-              <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+              <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
                 <sc-for list="{{ nums.l4.items }}" as="c" hint-placeholder-count="2">
                   <li style="padding-left:16px;"><div style="display:grid; gap:4px; padding:14px 16px 6px 0; border-top:{{ c.sep }};">
                     <p style="font-size:18px; line-height:1.5; text-wrap:pretty;">{{ c.text }}</p>
@@ -176,7 +247,7 @@
               </ol>
               <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">DOH also brings free screening to communities, including portable chest X-rays read with the help of AI.</p>
               <div style="display:flex; flex-wrap:wrap; gap:12px; padding-top:4px; font-family:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif;">
-                <a href="Check.dc.html" style="display:inline-flex; align-items:center; justify-content:center; min-height:52px; padding:0 24px; border-radius:999px; background:var(--tb-accent, #1E6B70); color:#FFFFFF; font-size:18px; font-weight:700; text-decoration:none;" style-hover="background:var(--tb-accent-hover, #175458); color:#FFFFFF;">Check your symptoms</a>
+                <a href="Check.dc.html" style="display:inline-flex; align-items:center; justify-content:center; min-height:52px; padding:0 24px; border-radius:999px; background:var(--tb-accent, #1E6B70); color:var(--tb-on-accent, #FFFFFF); font-size:18px; font-weight:700; text-decoration:none;" style-hover="background:var(--tb-accent-hover, #175458); color:var(--tb-on-accent, #FFFFFF);">Check your symptoms</a>
                 <a href="Home.dc.html" style="display:inline-flex; align-items:center; justify-content:center; min-height:52px; padding:0 22px; border-radius:999px; background:var(--tb-tint-13, rgba(30,107,112,0.13)); color:var(--tb-accent-text, #175458); font-size:18px; font-weight:700; text-decoration:none;" style-hover="background:var(--tb-tint-22, rgba(30,107,112,0.22)); color:var(--tb-ink, #14212B);">Find TB care near you</a>
               </div>
             </sc-if>
@@ -190,14 +261,14 @@
               </ol>
               <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Nagdadala rin ang DOH ng libreng screening sa mga komunidad, kabilang ang portable chest X-ray na binabasa sa tulong ng AI.</p>
               <div style="display:flex; flex-wrap:wrap; gap:12px; padding-top:4px; font-family:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif;">
-                <a href="Check.dc.html" style="display:inline-flex; align-items:center; justify-content:center; min-height:52px; padding:0 24px; border-radius:999px; background:var(--tb-accent, #1E6B70); color:#FFFFFF; font-size:18px; font-weight:700; text-decoration:none;" style-hover="background:var(--tb-accent-hover, #175458); color:#FFFFFF;">Suriin ang iyong sintomas</a>
+                <a href="Check.dc.html" style="display:inline-flex; align-items:center; justify-content:center; min-height:52px; padding:0 24px; border-radius:999px; background:var(--tb-accent, #1E6B70); color:var(--tb-on-accent, #FFFFFF); font-size:18px; font-weight:700; text-decoration:none;" style-hover="background:var(--tb-accent-hover, #175458); color:var(--tb-on-accent, #FFFFFF);">Suriin ang iyong sintomas</a>
                 <a href="Home.dc.html" style="display:inline-flex; align-items:center; justify-content:center; min-height:52px; padding:0 22px; border-radius:999px; background:var(--tb-tint-13, rgba(30,107,112,0.13)); color:var(--tb-accent-text, #175458); font-size:18px; font-weight:700; text-decoration:none;" style-hover="background:var(--tb-tint-22, rgba(30,107,112,0.22)); color:var(--tb-ink, #14212B);">Hanapin ang gamutan malapit sa iyo</a>
               </div>
             </sc-if>
             <sc-if value="{{ nums.l5.has }}" hint-placeholder-val="{{ false }}">
             <div style="display:grid; gap:10px;">
               <h3 style="font-size:19px; font-weight:700; line-height:1.3;">{{ t.byNumbers }}</h3>
-              <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+              <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
                 <sc-for list="{{ nums.l5.items }}" as="c" hint-placeholder-count="2">
                   <li style="padding-left:16px;"><div style="display:grid; gap:4px; padding:14px 16px 6px 0; border-top:{{ c.sep }};">
                     <p style="font-size:18px; line-height:1.5; text-wrap:pretty;">{{ c.text }}</p>
@@ -231,10 +302,22 @@
               <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Karamihan ay bumubuti ang pakiramdam sa loob ng ilang linggo. Ituloy pa rin. Kapag huminto nang maaga, maaaring bumalik ang TB at hindi na ito tablan ng gamot.</p>
               <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Sabihin agad sa health worker kung naninilaw ang mata o balat, may malalang pantal, nagbabago ang paningin, namamanhid, o paulit-ulit na nagsusuka. Karaniwan at hindi delikado ang pagiging kulay kahel o mamula-mula ng ihi dahil sa rifampicin.</p>
             </sc-if>
+            <figure aria-labelledby="fig-l6" style="margin:0; display:grid; gap:16px; padding:18px; border-radius:18px; background:var(--tb-surface, #FFFFFF); max-width:44rem; box-shadow:var(--tb-card-shadow, none);">
+              <figcaption id="fig-l6" style="font-size:18px; font-weight:700; line-height:1.35; text-wrap:balance;">{{ fig.l6.title }}</figcaption>
+              <div role="img" aria-label="{{ fig.l6.aria }}" style="display:grid; gap:8px;">
+                <p aria-hidden="true" style="font-size:16px; font-weight:700; line-height:1.4;">{{ fig.l6.main }}</p>
+                <div aria-hidden="true" style="display:grid; grid-template-columns:11% minmax(0,1fr); align-items:end;"><span></span><span style="border-left:2px solid var(--tb-ink, #14212B); padding-left:8px; font-size:15px; line-height:1.4;">{{ fig.l6.better }}</span></div>
+                <span aria-hidden="true" style="display:block; height:16px; border-radius:999px; background:var(--tb-accent, #1E6B70);"></span>
+                <div aria-hidden="true" style="display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); font-size:14px; color:var(--tb-muted, #56626A); font-variant-numeric:tabular-nums;"><sc-for list="{{ fig.l6.months }}" as="m" hint-placeholder-count="6"><span style="border-left:1px solid var(--tb-separator, #E3E6E8); padding-left:4px;">{{ m.n }}</span></sc-for></div>
+                <div aria-hidden="true" style="display:flex; justify-content:space-between; gap:12px; font-size:15px; line-height:1.4;"><span style="color:var(--tb-muted, #56626A);">{{ fig.l6.monthsH }}</span><span style="font-weight:700; border-right:2px solid var(--tb-ink, #14212B); padding-right:8px; text-align:right;">{{ fig.l6.finish }}</span></div>
+                <p aria-hidden="true" style="font-size:15px; line-height:1.4; margin-top:6px;">{{ fig.l6.kids }}</p>
+                <span aria-hidden="true" style="display:block; width:66.67%; height:12px; border-radius:999px; background:var(--tb-tint-22, rgba(30,107,112,0.22));"></span>
+              </div>
+            </figure>
             <sc-if value="{{ nums.l6.has }}" hint-placeholder-val="{{ false }}">
             <div style="display:grid; gap:10px;">
               <h3 style="font-size:19px; font-weight:700; line-height:1.3;">{{ t.byNumbers }}</h3>
-              <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+              <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
                 <sc-for list="{{ nums.l6.items }}" as="c" hint-placeholder-count="2">
                   <li style="padding-left:16px;"><div style="display:grid; gap:4px; padding:14px 16px 6px 0; border-top:{{ c.sep }};">
                     <p style="font-size:18px; line-height:1.5; text-wrap:pretty;">{{ c.text }}</p>
@@ -252,16 +335,26 @@
           <section id="l7" data-anchor="" aria-labelledby="l7-h" style="display:grid; gap:20px;">
             <sc-if value="{{ en }}" hint-placeholder-val="{{ true }}">
               <h2 id="l7-h" style="font-weight:700; font-size:clamp(1.5rem,1.3rem + 0.9vw,1.875rem); line-height:1.2; letter-spacing:-0.01em; text-wrap:balance;">Drug-resistant TB</h2>
-              <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Drug-resistant TB (DR-TB) doesn't respond to rifampicin, one of the main TB medicines. It can develop when treatment is stopped early or taken incorrectly, or it can be caught from someone who has DR-TB. In 2024, an estimated 27,900 Filipinos developed it, but only about 7,500 were confirmed by a laboratory. The Philippines now uses an all-oral regimen that shortens DR-TB treatment from 2 years to 6 months.</p>
+              <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Drug-resistant TB (DR-TB) doesn't respond to rifampicin, one of the main TB medicines. It can develop when treatment is stopped early or taken incorrectly, or it can be caught from someone who has DR-TB.</p>
             </sc-if>
             <sc-if value="{{ fil }}" hint-placeholder-val="{{ false }}">
               <h2 id="l7-h" style="font-weight:700; font-size:clamp(1.5rem,1.3rem + 0.9vw,1.875rem); line-height:1.2; letter-spacing:-0.01em; text-wrap:balance;">Drug-resistant TB</h2>
-              <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Ang drug-resistant TB (DR-TB) ay hindi tinatablan ng rifampicin, isa sa mga pangunahing gamot sa TB. Maaari itong mangyari kapag itinigil nang maaga o mali ang pag-inom ng gamot, o maaari itong makuha sa taong may DR-TB. Noong 2024, tinatayang 27,900 Pilipino ang nagkaroon nito, pero mga 7,500 lang ang nakumpirma ng laboratoryo. Gumagamit na ang Pilipinas ng gamutang puro iniinom (all-oral) na nagpapaikli sa gamutan ng DR-TB mula 2 taon tungo sa 6 na buwan.</p>
+              <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Ang drug-resistant TB (DR-TB) ay hindi tinatablan ng rifampicin, isa sa mga pangunahing gamot sa TB. Maaari itong mangyari kapag itinigil nang maaga o mali ang pag-inom ng gamot, o maaari itong makuha sa taong may DR-TB.</p>
             </sc-if>
+            <figure aria-labelledby="fig-l7" style="margin:0; display:grid; gap:16px; padding:18px; border-radius:18px; background:var(--tb-surface, #FFFFFF); max-width:44rem; box-shadow:var(--tb-card-shadow, none);">
+              <figcaption id="fig-l7" style="font-size:18px; font-weight:700; line-height:1.35; text-wrap:balance;">{{ fig.l7.title }}</figcaption>
+              <div role="img" aria-label="{{ fig.l7.aria }}" style="display:grid; gap:10px;">
+                <p aria-hidden="true" style="font-size:16px; line-height:1.4;">{{ fig.l7.before }}</p>
+                <span aria-hidden="true" style="display:block; height:16px; border-radius:999px; background:var(--tb-dot, #7A8C97);"></span>
+                <p aria-hidden="true" style="font-size:16px; font-weight:700; line-height:1.4; margin-top:4px;">{{ fig.l7.now }}</p>
+                <span aria-hidden="true" style="display:block; width:25%; height:16px; border-radius:999px; background:var(--tb-accent, #1E6B70);"></span>
+                <div aria-hidden="true" style="display:flex; justify-content:space-between; font-size:14px; color:var(--tb-muted, #56626A); font-variant-numeric:tabular-nums;"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 {{ fig.l7.months }}</span></div>
+              </div>
+            </figure>
             <sc-if value="{{ nums.l7.has }}" hint-placeholder-val="{{ false }}">
             <div style="display:grid; gap:10px;">
               <h3 style="font-size:19px; font-weight:700; line-height:1.3;">{{ t.byNumbers }}</h3>
-              <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+              <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
                 <sc-for list="{{ nums.l7.items }}" as="c" hint-placeholder-count="2">
                   <li style="padding-left:16px;"><div style="display:grid; gap:4px; padding:14px 16px 6px 0; border-top:{{ c.sep }};">
                     <p style="font-size:18px; line-height:1.5; text-wrap:pretty;">{{ c.text }}</p>
@@ -300,7 +393,7 @@
             <sc-if value="{{ nums.l8.has }}" hint-placeholder-val="{{ false }}">
             <div style="display:grid; gap:10px;">
               <h3 style="font-size:19px; font-weight:700; line-height:1.3;">{{ t.byNumbers }}</h3>
-              <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+              <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
                 <sc-for list="{{ nums.l8.items }}" as="c" hint-placeholder-count="2">
                   <li style="padding-left:16px;"><div style="display:grid; gap:4px; padding:14px 16px 6px 0; border-top:{{ c.sep }};">
                     <p style="font-size:18px; line-height:1.5; text-wrap:pretty;">{{ c.text }}</p>
@@ -319,17 +412,33 @@
             <sc-if value="{{ en }}" hint-placeholder-val="{{ true }}">
               <h2 id="l9-h" style="font-weight:700; font-size:clamp(1.5rem,1.3rem + 0.9vw,1.875rem); line-height:1.2; letter-spacing:-0.01em; text-wrap:balance;">Living with TB</h2>
               <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Having TB is not your fault, and it doesn't define you. With treatment, people go back to school, work and family life. TB doesn't choose between rich and poor.</p>
-              <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">TB can still cost families a lot even when the medicines are free: fares, lost income, food. In the first national patient cost survey, 42% of TB-affected households faced catastrophic costs, meaning TB costs above 20% of yearly household income. For drug-resistant TB, it was 90%. Ask your health center what support is available in your area.</p>
+              <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">TB can still cost families a lot even when the medicines are free: fares, lost income, food. Ask your health center what support is available in your area.</p>
             </sc-if>
             <sc-if value="{{ fil }}" hint-placeholder-val="{{ false }}">
               <h2 id="l9-h" style="font-weight:700; font-size:clamp(1.5rem,1.3rem + 0.9vw,1.875rem); line-height:1.2; letter-spacing:-0.01em; text-wrap:balance;">Pamumuhay nang may TB</h2>
               <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Hindi mo kasalanan ang pagkakaroon ng TB, at hindi ito ang buong pagkatao mo. Sa tulong ng gamutan, nakababalik ang mga tao sa pag-aaral, trabaho at buhay-pamilya. Walang pinipili ang TB, mayaman man o mahirap.</p>
-              <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Malaki pa rin ang gastos ng TB sa mga pamilya kahit libre ang gamot: pamasahe, nawawalang kita, pagkain. Sa unang pambansang survey ng gastos ng mga pasyente, 42% ng mga sambahayang may TB ang nakaranas ng "catastrophic" na gastos, ibig sabihin ay lumampas sa 20% ng taunang kita ng sambahayan ang gastos sa TB. Sa drug-resistant TB, 90% ito. Itanong sa inyong health center kung anong tulong ang mayroon sa inyong lugar.</p>
+              <p style="font-size:18px; line-height:1.6; max-width:34em; text-wrap:pretty;">Malaki pa rin ang gastos ng TB sa mga pamilya kahit libre ang gamot: pamasahe, nawawalang kita, pagkain. Itanong sa inyong health center kung anong tulong ang mayroon sa inyong lugar.</p>
+            </sc-if>
+            <sc-if value="{{ fig.l9.has }}" hint-placeholder-val="{{ false }}">
+            <figure aria-labelledby="fig-l9" style="margin:0; display:grid; gap:16px; padding:18px; border-radius:18px; background:var(--tb-surface, #FFFFFF); max-width:44rem; box-shadow:var(--tb-card-shadow, none);">
+              <figcaption id="fig-l9" style="font-size:18px; font-weight:700; line-height:1.35; text-wrap:balance;">{{ fig.l9.title }}</figcaption>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:20px;">
+                <sc-for list="{{ fig.l9.waffles }}" as="w" hint-placeholder-count="2">
+                  <div style="display:grid; gap:10px; align-content:start; min-width:0;">
+                    <div role="img" aria-label="{{ w.label }}" style="display:grid; grid-template-columns:repeat(10, minmax(0,1fr)); gap:3px; max-width:220px;">
+                      <sc-for list="{{ w.cells }}" as="c" hint-placeholder-count="100"><span style="display:block; aspect-ratio:1 / 1; border-radius:3px; background:{{ c.bg }};"></span></sc-for>
+                    </div>
+                    <p aria-hidden="true" style="font-size:16px; font-weight:700; line-height:1.4;">{{ w.label }}</p>
+                  </div>
+                </sc-for>
+              </div>
+              <p style="font-size:15px; line-height:1.5; color:var(--tb-muted, #56626A); text-wrap:pretty;">{{ fig.l9.note }}</p>
+            </figure>
             </sc-if>
             <sc-if value="{{ nums.l9.has }}" hint-placeholder-val="{{ false }}">
             <div style="display:grid; gap:10px;">
               <h3 style="font-size:19px; font-weight:700; line-height:1.3;">{{ t.byNumbers }}</h3>
-              <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+              <ul role="list" style="list-style:none; margin:0; padding:0; border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
                 <sc-for list="{{ nums.l9.items }}" as="c" hint-placeholder-count="2">
                   <li style="padding-left:16px;"><div style="display:grid; gap:4px; padding:14px 16px 6px 0; border-top:{{ c.sep }};">
                     <p style="font-size:18px; line-height:1.5; text-wrap:pretty;">{{ c.text }}</p>
@@ -351,7 +460,7 @@
             <sc-if value="{{ fil }}" hint-placeholder-val="{{ false }}">
               <h2 id="l10-h" style="font-weight:700; font-size:clamp(1.5rem,1.3rem + 0.9vw,1.875rem); line-height:1.2; letter-spacing:-0.01em; text-wrap:balance;">Mga maling akala at ang totoo</h2>
             </sc-if>
-            <div role="table" aria-labelledby="l10-h" style="border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden;">
+            <div role="table" aria-labelledby="l10-h" style="border-radius:18px; background:var(--tb-surface, #FFFFFF); overflow:hidden; box-shadow:var(--tb-card-shadow, none);">
               <div role="row" style="display:{{ L.head }}; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:20px; padding:12px 18px 10px; border-bottom:1px solid var(--tb-separator, #E3E6E8);">
                 <span role="columnheader" style="font-size:15px; font-weight:700; color:var(--tb-secondary, #3F4B53);">{{ t.myth }}</span>
                 <span role="columnheader" style="font-size:15px; font-weight:700; color:var(--tb-secondary, #3F4B53);">{{ t.fact }}</span>
@@ -371,7 +480,7 @@
         </article>
 
         <sc-if value="{{ wide }}" hint-placeholder-val="{{ false }}">
-          <nav aria-label="{{ t.contents }}" style="position:sticky; top:96px; display:grid; gap:8px; padding:8px; border-radius:18px; background:var(--tb-surface, #FFFFFF);">
+          <nav aria-label="{{ t.contents }}" style="position:sticky; top:96px; display:grid; gap:8px; padding:8px; border-radius:18px; background:var(--tb-surface, #FFFFFF); box-shadow:var(--tb-card-shadow, none);">
             <p style="padding:8px 12px 0; font-size:15px; font-weight:700; color:var(--tb-secondary, #3F4B53);">{{ t.contents }}</p>
             <ul role="list" style="list-style:none; margin:0; padding:0; display:grid; gap:2px;">
               <sc-for list="{{ toc }}" as="s" hint-placeholder-count="10">
@@ -390,8 +499,8 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 class Component extends DCLogic {
-  state = { lang: this.readLang(), vw: window.innerWidth, active: 'l1', claims: null, tocOpen: false };
-  NUMS = { l1: ['burden-cases', 'burden-deaths'], l3: ['gap-missed'], l4: ['drivers-attributable', 'who-men', 'who-children'], l5: ['test-sites', 'test-couriers', 'test-xray-yakap'], l6: ['tx-success', 'tx-ltfu', 'tx-free'], l7: ['tx-dr', 'tx-dr-success'], l8: ['prev-tpt', 'prev-bcg'], l9: ['cost-catastrophic'] };
+  state = { lang: this.readLang(), vw: window.innerWidth, active: 'l1', claims: null, data: null, tocOpen: false };
+  NUMS = { l1: ['burden-cases', 'burden-deaths'], l3: ['gap-missed'], l4: ['who-men', 'who-children'], l5: ['test-sites', 'test-couriers', 'test-xray-yakap'], l6: ['tx-success', 'tx-ltfu', 'tx-free'], l7: ['tx-dr', 'tx-dr-success'], l8: ['prev-tpt', 'prev-bcg'], l9: [] };
   TOC = [
     ['l1', 'What is TB?', 'Ano ang TB?'], ['l2', 'How it spreads', 'Paano ito kumakalat'], ['l3', 'Signs and symptoms', 'Mga senyales at sintomas'],
     ['l4', "Who's at higher risk", 'Sino ang mas nanganganib'], ['l5', "Getting tested: it's free", 'Magpasuri: libre ito'], ['l6', 'Treatment', 'Gamutan'],
@@ -435,6 +544,7 @@ class Component extends DCLogic {
   readLang() { try { return localStorage.getItem('tbph-lang') === 'fil' ? 'fil' : 'en'; } catch (e) { return 'en'; } }
   componentDidMount() {
     fetch('data/claims.json').then(r => r.json()).then(c => this.setState({ claims: c }), () => {});
+    fetch('data/tb-ph-data.json').then(r => r.json()).then(d => this.setState({ data: d }), () => {});
     document.documentElement.lang = this.state.lang;
     this.onR = () => { clearTimeout(this.rt); this.rt = setTimeout(() => this.setState({ vw: window.innerWidth }), 80); };
     this.onS = () => { if (document.hidden) return this.spy(); if (this.sr) return; this.sr = requestAnimationFrame(() => { this.sr = 0; this.spy(); }); };
@@ -457,6 +567,61 @@ class Component extends DCLogic {
     this.setState({ lang: l }, () => { if (a) requestAnimationFrame(() => window.scrollBy(0, a.el.getBoundingClientRect().top - a.t)); });
   };
   reduced() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  FIG = {
+    en: {
+      l1: { title: "Carrying TB germs isn't the same as being sick", a: "About 1 in 4 people carry TB germs.", b: "Of every 20 people who carry the germs, 1 or 2 will get sick in their lifetime.", keySick: "Will get sick (1 or 2)", keyWell: "Carry the germs but stay well, and can't spread TB", ariaA: "4 people. 1 of them carries TB germs.", ariaB: "20 people who carry TB germs. 1 or 2 of them get sick." },
+      l2: { title: "How TB spreads, and how it doesn't", air: "Through the air, when people share a room for a long time.", notH: "Not through", not: ["Handshakes", "Shared plates and utensils", "Sweat drying on your back"], ariaAir: "Two people in a room. Droplets from a cough travel through the air between them." },
+      l3: { title: "The 2-week rule", w1: "Week 1", w2: "Week 2", start: "Day 1: the cough starts", end: "Day 14: get tested. It's free.", kids: "The same rule applies to a child's cough or wheezing.", aria: "A 14-day timeline. If a cough lasts until day 14, get tested." },
+      l4: { title: "TB cases linked to each risk factor, 2024", note: "WHO estimates. They overlap, so they don't add up to a total.", labels: { alcohol: "Alcohol use disorders", smoking: "Smoking", undernutrition: "Undernutrition", diabetes: "Diabetes", hiv: "HIV infection" } },
+      l6: { title: "Feeling better isn't the finish line", main: "Daily medicines for 6 months", better: "Most people feel better within a few weeks", monthsH: "Months", finish: "Finish here", kids: "Children with non-severe TB: 4 months", aria: "A 6-month treatment timeline. Most people feel better within a few weeks, but treatment continues to the end of month 6. Children with non-severe TB are treated for 4 months." },
+      l7: { title: "Drug-resistant TB treatment is now much shorter", before: "Before: 2 years", now: "Now: 6 months (all-oral)", months: "months", aria: "Before, drug-resistant TB treatment took 2 years. Now it takes 6 months." },
+      l9: { title: "Families facing catastrophic costs", all: "All TB: {n} in 100 households", dr: "Drug-resistant TB: {n} in 100 households", note: "Catastrophic costs means TB costs above 20% of a household's yearly income (2016 to 2017 survey)." }
+    },
+    fil: {
+      l1: { title: "Iba ang may dalang mikrobyo ng TB sa may sakit na TB", a: "Mga 1 sa bawat 4 na tao ang may dalang mikrobyo ng TB.", b: "Sa bawat 20 taong may dalang mikrobyo, 1 o 2 ang magkakasakit sa buong buhay nila.", keySick: "Magkakasakit (1 o 2)", keyWell: "May dalang mikrobyo pero hindi nagkakasakit, at hindi nakakahawa", ariaA: "4 na tao. 1 sa kanila ang may dalang mikrobyo ng TB.", ariaB: "20 taong may dalang mikrobyo ng TB. 1 o 2 sa kanila ang nagkakasakit." },
+      l2: { title: "Paano kumakalat ang TB, at paano hindi", air: "Sa hangin, kapag matagal na magkasama ang mga tao sa iisang kuwarto.", notH: "Hindi sa", not: ["Pakikipagkamay", "Paghiram ng plato at kubyertos", "Pawis na natuyo sa likod"], ariaAir: "Dalawang tao sa isang kuwarto. Dumadaan sa hangin sa pagitan nila ang mga patak mula sa ubo." },
+      l3: { title: "Tandaan ang 2 linggo", w1: "Linggo 1", w2: "Linggo 2", start: "Araw 1: nagsimula ang ubo", end: "Araw 14: magpasuri. Libre ito.", kids: "Ganito rin sa ubo o paghuni sa paghinga ng mga bata.", aria: "Isang 14 na araw na timeline. Kung umabot ang ubo sa ika-14 na araw, magpasuri." },
+      l4: { title: "Mga kaso ng TB na kaugnay ng bawat panganib, 2024", note: "Tantiya ng WHO. Nagsasapawan ang mga ito, kaya hindi sila dapat pagsamahin.", labels: { alcohol: "Labis na pag-inom ng alak", smoking: "Paninigarilyo", undernutrition: "Kakulangan sa nutrisyon", diabetes: "Diabetes", hiv: "Impeksiyon sa HIV" } },
+      l6: { title: "Hindi pa tapos kahit gumaan na ang pakiramdam", main: "Araw-araw na gamot sa loob ng 6 na buwan", better: "Karamihan ay bumubuti ang pakiramdam sa loob ng ilang linggo", monthsH: "Mga buwan", finish: "Dito ang tapos", kids: "Mga batang may hindi malubhang TB: 4 na buwan", aria: "Isang 6 na buwang timeline ng gamutan. Karamihan ay bumubuti ang pakiramdam sa loob ng ilang linggo, pero tuloy ang gamutan hanggang matapos ang ika-6 na buwan. 4 na buwan ang gamutan ng mga batang may hindi malubhang TB." },
+      l7: { title: "Mas maikli na ang gamutan sa drug-resistant TB", before: "Dati: 2 taon", now: "Ngayon: 6 na buwan (puro iniinom)", months: "buwan", aria: "Dati, 2 taon ang gamutan sa drug-resistant TB. Ngayon, 6 na buwan na lang." },
+      l9: { title: "Mga pamilyang nakaranas ng catastrophic na gastos", all: "Lahat ng TB: {n} sa bawat 100 sambahayan", dr: "Drug-resistant TB: {n} sa bawat 100 sambahayan", note: "Ang catastrophic na gastos ay gastos sa TB na lampas sa 20% ng taunang kita ng sambahayan (survey noong 2016 hanggang 2017)." }
+    }
+  };
+  // Line icons for "Not through": hand, plate and utensils, sweat drop (32 x 32 grid).
+  FIG_ICONS = [
+    "M9 16V8.5a1.8 1.8 0 0 1 3.6 0V15M12.6 14V6.5a1.8 1.8 0 0 1 3.6 0V14M16.2 14V7.5a1.8 1.8 0 0 1 3.6 0V15M19.8 15v-4a1.8 1.8 0 0 1 3.6 0v7.5c0 5-3.5 8.5-8 8.5h-.8c-2.6 0-4.4-1.2-5.9-3.4L6.1 19a1.8 1.8 0 0 1 2.9-2.1L9 17",
+    "M23 16a7 7 0 1 1-14 0a7 7 0 1 1 14 0zM5 6v20M3 6v4a2 2 0 0 0 4 0V6M27.5 6c-2 2-2.5 5-2.5 8h2.5v12",
+    "M16 5c3.5 5 7 9 7 13a7 7 0 0 1-14 0c0-4 3.5-8 7-13z"
+  ];
+  figs(lang) {
+    const T = this.FIG[lang === 'en' ? 'en' : 'fil'], d = this.state.data;
+    const ink = 'var(--tb-ink, #14212B)', dot = 'var(--tb-dot, #7A8C97)', red = 'var(--tb-red, #C42032)', track = 'var(--tb-track, #DADDE0)';
+    const round = n => n >= 10000 ? Math.round(n / 1000) * 1000 : Math.round(n / 100) * 100;
+    const out = {
+      l1: Object.assign({}, T.l1, {
+        four: [0, 1, 2, 3].map(i => ({ fill: i === 0 ? ink : 'transparent', stroke: i === 0 ? ink : dot })),
+        twenty: Array.from({ length: 20 }, (_, i) => ({ bg: i === 0 ? red : (i === 1 ? 'transparent' : dot), ring: i === 1 ? 'inset 0 0 0 2px ' + red : 'none' }))
+      }),
+      l2: Object.assign({}, T.l2, { nots: T.l2.not.map((label, i) => ({ label, icon: this.FIG_ICONS[i] })) }),
+      l3: Object.assign({}, T.l3, {
+        wk1: Array.from({ length: 7 }, (_, i) => ({ bg: i === 0 ? ink : track })),
+        wk2: Array.from({ length: 7 }, (_, i) => ({ bg: i === 6 ? red : track }))
+      }),
+      l6: Object.assign({}, T.l6, { months: [1, 2, 3, 4, 5, 6].map(n => ({ n })) }),
+      l7: Object.assign({}, T.l7),
+      l4: { has: false }, l9: { has: false }
+    };
+    if (d) {
+      const rf = d.risk_factor_attributable_cases_2024 || [];
+      const max = Math.max.apply(null, rf.map(x => x.cases).concat([1]));
+      out.l4 = Object.assign({}, T.l4, { has: rf.length > 0, rows: rf.map(x => ({ label: T.l4.labels[x.key] || x.risk_factor, value: round(x.cases).toLocaleString('en-US'), pct: (x.cases / max * 100).toFixed(1) + '%' })) });
+      const pc = d.patient_costs || {};
+      const nA = Math.round(pc.catastrophic_cost_pct_all || 0), nD = Math.round(pc.catastrophic_cost_pct_drtb || 0);
+      const cells = n => Array.from({ length: 100 }, (_, i) => ({ bg: i < n ? red : track }));
+      out.l9 = Object.assign({}, T.l9, { has: nA > 0 && nD > 0, waffles: [{ label: T.l9.all.replace('{n}', nA), cells: cells(nA) }, { label: T.l9.dr.replace('{n}', nD), cells: cells(nD) }] });
+    }
+    return out;
+  }
   nums(lang) {
     const c = this.state.claims, out = {};
     Object.keys(this.NUMS).forEach(k => {
@@ -475,7 +640,7 @@ class Component extends DCLogic {
     return {
       en, fil: !en, lang, setLang: this.setLang, wide, narrow: !wide,
       t: en ? { contents: 'Contents', sources: 'Sources:', myth: 'Myth', fact: 'Fact', byNumbers: 'By the numbers', more: 'More in the data', top: 'Back to top' } : { contents: 'Nilalaman', sources: 'Pinagmulan:', myth: 'Maling akala', fact: 'Ang totoo', byNumbers: 'Sa mga numero', more: 'Higit pa sa datos', top: 'Bumalik sa itaas' },
-      nums: this.nums(lang), onToc: e => this.setState({ tocOpen: !!(e && e.currentTarget && e.currentTarget.open) }), tocRot: this.state.tocOpen ? '90deg' : '0deg',
+      nums: this.nums(lang), fig: this.figs(lang), onToc: e => this.setState({ tocOpen: !!(e && e.currentTarget && e.currentTarget.open) }), tocRot: this.state.tocOpen ? '90deg' : '0deg',
       toTop: e => { e.preventDefault(); window.scrollTo({ top: 0, behavior: this.reduced() ? 'auto' : 'smooth' }); const m = document.getElementById('main'); if (m) m.focus({ preventScroll: true }); },
       L: {
         cols: wide ? 'minmax(0,44rem) 250px' : 'minmax(0,1fr)', gap: wide ? 'clamp(48px,7vw,112px)' : '0px',

@@ -6,6 +6,11 @@
   "entry": "Home.dc.html",
   "pages": [
     {
+      "path": "Themes v2.dc.html",
+      "title": "Themes v2",
+      "kind": "page"
+    },
+    {
       "path": "Places.dc.html",
       "title": "Places",
       "kind": "page"
@@ -68,6 +73,21 @@
     {
       "path": "Home.dc.html",
       "title": "Home",
+      "kind": "page"
+    },
+    {
+      "path": "MyCare.dc.html",
+      "title": "My care",
+      "kind": "page"
+    },
+    {
+      "path": "Account.dc.html",
+      "title": "Account",
+      "kind": "page"
+    },
+    {
+      "path": "Doctor.dc.html",
+      "title": "My patients",
       "kind": "page"
     },
     {
