@@ -3,7 +3,7 @@
 ## Now (20 Nov 2026, 16:36): step 17 done for the test copy; the lead's calls on the builder's items
 - **The lead checked the hand-back:** 8564ade..6b119fb touches no file in design/, data/ or the packages; hero.spec's full-width phone test was replaced by the route-casing test, not loosened; Home's pairs at 320 (Filipino), 390 (English) and 768px (dark) match.
 - **The lead's calls:**
-  - `scripts/lighthouse.mjs` measures only with its own browser (35fe0ed): it stops on a taken port 9333, checks its headless browser answers there before each page, keeps Lighthouse from launching one (CHROME_PATH /usr/bin/false) and counts a report only if it names that browser. Checked with a real page and with the port held (`_local/step17/lh-gate-verify.log`).
+  - `scripts/lighthouse.mjs` measures only with its own browser (35fe0ed): it stops on a taken port 9333, checks its headless browser answers there before each page, keeps Lighthouse from launching one (CHROME_PATH /usr/bin/false) and counts a report only if it names that browser. Checked with a real page, with the port held, and with nothing on the port (Lighthouse's own launch fails, no browser starts): `_local/step17/lh-gate-verify.log`, `lh-nolaunch-verify.log`.
   - `/fil/learn`'s 99: V33 covers it (the same page and title; noted under V33).
   - Data's 99 and +0.16 s LCP from its 500 title: asked of the owner (owner queue), since V33 names Learn only.
   - V34 recorded in decisions.md ("Accept it", 20 Nov 15:11).
