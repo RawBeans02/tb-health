@@ -4,11 +4,19 @@ Decisions the owner (Rovince) made, recorded by the TB Health lead. Question num
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 20 November 2026 (owner, in chat with the lead)
+
+### V34. From 768px the lungs may be Home's largest paint
+- **On tablets and desktop, where the lungs show (V32), they are Home's largest paint, a little later than the headline was.** The lead explained that the largest paint comes at about 0.6 s instead of 0.4 s, that desktop Lighthouse still scores 100, and that both times are far under the 2.5 s mark for "good". The lead asked "Accept the slightly later largest paint on tablets and desktop, or fix it anyway?" and the owner answered "Accept it" on 20 Nov 2026 (15:11).
+- Measured on 20 Nov in the calm Lighthouse rerun (`docs/AUDIT-build.md`, step 17): on desktop, Home and `/fil` score 100 in light and dark, with the largest paint at 0.61 to 0.62 s against 15.7's 0.37 s. Phones don't load the lungs (V32) and stay at 100.
+- It departs from the owner's step 17 rule that the lungs don't delay the largest paint, from 768px up only.
+
 ## 19 November 2026 (owner, in chat with the lead)
 
 ### V33. Learn's display title: 99 accepted
 - **Learn's mobile Lighthouse score may be 99 instead of 100 with design v3's display title (Atkinson 500).** The lead asked "Learn's large title costs one Lighthouse point (99). Accept it?" and the owner answered "Accept 99" on 19 Nov 2026.
 - This is the one exception to step 17's "Lighthouse mobile scores are unchanged or better": every other page stays unchanged or better. Preloading the 500 weight didn't recover the point (measured 19 Nov).
+  - Lead's reading (20 Nov): this covers `/fil/learn` too, the same page and title in Filipino. 15.7 didn't measure it; on 20 Nov it read 99 against the live code's 100. Data's title, a different page, went to the owner as its own question (owner queue).
 
 ### V32. No lungs on phones
 - **Home's lungs show from 768px up only; phones don't load them.** Step 17 measured Home's phone Lighthouse score at 95 to 98 with the lungs (the largest paint at 2.3 to 2.9 s) and at 100 with them off (1.7 s). The lead asked "How should the lungs work on phones?", offering no lungs on phones (tablet width and up only), keeping them and accepting 95 to 98, or loading them just after the headline. The owner answered "No lungs on phones" on 19 Nov 2026.

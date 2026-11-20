@@ -1,6 +1,17 @@
 # JR resume — TB Health
 
-## Now (20 Nov 2026, 16:06): step 17's review fixed; the deferred items done
+## Now (20 Nov 2026, 16:36): step 17 done for the test copy; the lead's calls on the builder's items
+- **The lead checked the hand-back:** 8564ade..6b119fb touches no file in design/, data/ or the packages; hero.spec's full-width phone test was replaced by the route-casing test, not loosened; Home's pairs at 320 (Filipino), 390 (English) and 768px (dark) match.
+- **The lead's calls:**
+  - `scripts/lighthouse.mjs` measures only with its own browser (35fe0ed): it stops on a taken port 9333, checks its headless browser answers there before each page, keeps Lighthouse from launching one (CHROME_PATH /usr/bin/false) and counts a report only if it names that browser. Checked with a real page and with the port held (`_local/step17/lh-gate-verify.log`).
+  - `/fil/learn`'s 99: V33 covers it (the same page and title; noted under V33).
+  - Data's 99 and +0.16 s LCP from its 500 title: asked of the owner (owner queue), since V33 names Learn only.
+  - V34 recorded in decisions.md ("Accept it", 20 Nov 15:11).
+  - **Deferred to before production:** Filipino's headline at a 32px default text size at 320px reaches the route's centre line (red on teal 1.06:1 light, 1.77:1 dark); at 360px it stays on the casing (15.6px), clear of the teal. The planned fix: `@media (max-width: 12em)` hides `.hero-route` and the `.map-dot`s (12em is 384px at a 32px default, 288px at 24px, 192px at 16px, so nothing changes at the default size); a Chromium test (CDP font sizes 24, 28 and 32px; 320, 360, 390 and 414px; both languages) that no headline or lede line crosses a route that shows; then hero.spec in both engines, textsize.spec, the screenshot compare (expect 40 of 40) and Home's and `/fil`'s Lighthouse.
+  - Data's charts relayout on phones (+5,288px at 390px, live too): the owner queue's later list.
+- **Next:** the owner's yes for the test copy (`_local/step17/test-copy-lines.md`); then the large-text fix; production only on the owner's OK.
+
+## Before (20 Nov 2026, 16:06): step 17's review fixed; the deferred items done
 - **The review's fixes on build/17-design-v3 (not pushed):**
   - 774ef61 (High): below 768px the headline and lede keep the prototype's reservations clear of the route. hero.spec has a route-casing test (English and Filipino, 320 to 767px); it fails on 8564ade in 6 of 14 cases and passes now.
   - 0a426fc: the header and tab bar are solid over Check's Film, with a test.
