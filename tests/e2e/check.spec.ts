@@ -19,6 +19,21 @@ async function start(page: Page, path = '/check') {
   await expect(h1(page)).toBeFocused();
 }
 
+/** WCAG contrast of a text colour on a fill (rgba) laid over an opaque colour, all as computed. */
+function contrastOver(text: string, fill: string, under: string) {
+  const parse = (colour: string) => colour.match(/[\d.]+/g)!.map(Number);
+  const [f, u] = [parse(fill), parse(under)];
+  const alpha = f[3] ?? 1;
+  const lum = (rgb: number[]) =>
+    rgb
+      .slice(0, 3)
+      .map((v) => v / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const [hi, lo] = [lum(parse(text)), lum([0, 1, 2].map((i) => f[i] * alpha + u[i] * (1 - alpha)))].sort((p, q) => q - p);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 test.describe('flow', () => {
   test('intro, then one question per screen with focus on each title (TB red, Q10)', async ({ page }) => {
     await page.goto('/check');
@@ -80,6 +95,43 @@ test.describe('flow', () => {
     await expect(page.locator('.patient-card')).toHaveCount(0);
     await page.getByRole('button', { name: 'Back' }).click();
     await expect(h1(page)).toHaveText('Right now, is there any of these?');
+  });
+
+  // Over the Film the light glass darkened and the current tab's label fell to about 4.0:1 (the
+  // review, 20 Nov 2026): while the Film shows, the header and tab bar are solid, as V18 does over
+  // the Places map, in light and dark; more contrast keeps the Ink edge.
+  test('urgent: over the Film the header and tab bar are solid in light and dark, the current tab reads at 4.5:1, and Back brings the glass back', async ({ page }) => {
+    const glass = page.locator('.site-header-glass');
+    const bar = page.locator('.tab-bar');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await start(page);
+    await expect(bar).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.72)');
+    await answer(page, 'Myself');
+    await answer(page, 'Severe difficulty breathing');
+    await expect(h1(page)).toHaveText('Get emergency care now.');
+    await expect(bar).toBeVisible();
+    for (const [scheme, surface, rule, ink] of [
+      ['light', 'rgb(255, 255, 255)', 'rgb(217, 213, 203)', 'rgb(20, 33, 43)'],
+      ['dark', 'rgb(24, 33, 38)', 'rgb(54, 66, 74)', 'rgb(231, 236, 239)'],
+    ] as const) {
+      await page.emulateMedia({ colorScheme: scheme, contrast: 'no-preference' });
+      for (const [element, edge] of [[glass, 'border-bottom-color'], [bar, 'border-top-color']] as const) {
+        await expect(element).toHaveCSS('background-color', surface);
+        await expect(element).toHaveCSS(edge, rule);
+        await expect(element).toHaveCSS('backdrop-filter', 'none');
+      }
+      const [label, pill] = await bar.locator('a[aria-current]').evaluate((a) => [getComputedStyle(a).color, getComputedStyle(a).backgroundColor]);
+      expect(contrastOver(label, pill, surface), `the current tab in ${scheme}`).toBeGreaterThanOrEqual(4.5);
+      await page.emulateMedia({ colorScheme: scheme, contrast: 'more' });
+      await expect(glass).toHaveCSS('border-bottom-color', ink);
+      await expect(bar).toHaveCSS('border-top-color', ink);
+      await expect(bar).toHaveCSS('background-color', surface);
+    }
+    await page.emulateMedia({ colorScheme: 'light', contrast: 'no-preference' });
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(h1(page)).toHaveText('Right now, is there any of these?');
+    await expect(bar).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.72)');
+    await expect(bar).not.toHaveCSS('backdrop-filter', 'none');
   });
 
   test('a child path: no blood or X-ray questions; result D with the child and recent notes', async ({ page }) => {

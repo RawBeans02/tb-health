@@ -19,6 +19,25 @@
   outline-color: var(--paper); /* README: the ring is #F2F0EA on Film */
 }
 
+/* Over the Film the light glass darkens and the current tab's label falls to about 4.0:1: while
+   the Film shows, the header and tab bar take the solid fallback in both modes, as V18 does over
+   the Places map (chrome.css). Here, not in chrome.css, so no other page's stylesheet changes;
+   more contrast keeps chrome.css's Ink edge. */
+:root:has(.check-stage--film) .glass-bar,
+:root:has(.check-stage--film) .glass-float {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--surface);
+  border-color: var(--rule);
+}
+
+@media (prefers-contrast: more) {
+  :root:has(.check-stage--film) .glass-bar,
+  :root:has(.check-stage--film) .glass-float {
+    border-color: var(--ink);
+  }
+}
+
 .check {
   max-width: var(--reading-check);
 }
