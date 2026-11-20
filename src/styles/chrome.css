@@ -49,10 +49,17 @@ main:focus {
   inset: 0;
 }
 
+/* Off screen until focused (README:127): its bottom sits 16px above the header, so it hides by its
+   own height. At the default text size that's README's top: -64px exactly, and larger text, which
+   makes it taller, can't bring it into view. At a fixed -64px its bottom showed at the top of every
+   page once it grew past 64px: in Filipino at the default text size on pages 220px wide or
+   narrower, where it wraps, and in both languages from a 28px default text size (V35, 21 Nov 2026;
+   shell.spec measures it). It moves by top and bottom, not a transform: the motion rule in
+   global.css eases every link's transform, which would slide it in instead of showing it at once. */
 .skip-link {
   position: absolute;
   left: max(12px, env(safe-area-inset-left));
-  top: -64px;
+  bottom: calc(100% + 16px);
   z-index: 5;
   background: var(--ink-fill);
   color: var(--paper);
@@ -65,6 +72,7 @@ main:focus {
 
 .skip-link:focus {
   top: 8px;
+  bottom: auto;
   color: var(--paper);
 }
 

@@ -250,6 +250,51 @@ test.describe('skip link', () => {
     await page.keyboard.press('Enter');
     await expect(page.locator('main#main')).toBeFocused();
   });
+
+  // Hidden until focused at any default text size (V35, 21 Nov 2026). At a fixed 64px above the
+  // page its bottom showed once large text made it taller than that: Filipino's wraps at the default
+  // 16px on pages 220px wide or narrower, and from a 28px default text size it showed in both
+  // languages at every width. Focused, it's whole on screen, 8px from the top (README:127), and
+  // Enter still moves focus to the content. Chromium sets the default text size through CDP; the
+  // 16px rows run in WebKit too.
+  const SKIP_ROWS: [number, number[]][] = [
+    [16, [190, 200, 210, 220, 230, 240, 320, 1440]],
+    [20, [220, 240, 260, 280, 320]],
+    [24, [200, 240, 280, 300, 320, 390]],
+    [26, [200, 225, 320, 360, 390, 414]],
+    [28, [320, 390, 768, 1440]],
+    [32, [320, 360, 390, 414, 768, 1440]],
+  ];
+  for (const [px, widths] of SKIP_ROWS) {
+    for (const lang of ['en', 'fil'] as const) {
+      test(`${lang} with a ${px}px default text size, ${widths.join(', ')}px: hidden until focused, then whole on screen, and Enter moves focus to the content`, async ({ page, browserName }) => {
+        test.skip(px !== 16 && browserName !== 'chromium', 'sets the default text size through CDP');
+        if (px !== 16) await (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: px } });
+        const skip = page.locator('.skip-link');
+        const box = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height };
+        };
+        for (const width of widths) {
+          const at = `${lang} ${width}px, ${px}px`;
+          await page.setViewportSize({ width, height: 844 });
+          await page.goto(lang === 'en' ? '/' : '/fil');
+          expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), at).toBe(`${px}px`);
+          const hidden = await skip.evaluate(box);
+          expect(hidden.bottom, `${at}: the hidden link shows`).toBeLessThanOrEqual(0);
+          await skip.focus();
+          const shown = await skip.evaluate(box);
+          expect(shown.top, `${at}: focused, 8px from the top`).toBe(8);
+          expect(Math.abs(shown.height - hidden.height), `${at}: focused, the same height`).toBeLessThanOrEqual(0.5);
+          expect(shown.left, `${at}: focused, inside the page`).toBeGreaterThanOrEqual(0);
+          expect(shown.right, `${at}: focused, inside the page`).toBeLessThanOrEqual(width);
+          expect(shown.bottom, `${at}: focused, inside the page`).toBeLessThanOrEqual(844);
+          await page.keyboard.press('Enter');
+          await expect(page.locator('main#main'), at).toBeFocused();
+        }
+      });
+    }
+  }
 });
 
 test.describe('footer', () => {
