@@ -1,6 +1,22 @@
 # JR resume — TB Health
 
-## Now (20 Nov 2026, 16:36): step 17 done for the test copy; the lead's calls on the builder's items
+## Now (20 Nov 2026, 23:30): the large-text fix before production (8f01e7b); the test copy waits on the owner
+- **The test copy:** the owner said "Yes, deploy it" (by 22:34) for 4eb6500. The lead passed it on to the Account Admin, which asked him once in its own chat; it runs lines 1 to 4 of `_local/step17/test-copy-lines.md` only on his yes there. At 23:30 nothing was pushed. Line 5 (post-deploy-check) is the lead's.
+- **The large-text fix, 8f01e7b on 4eb6500 (not pushed, not in the test copy):**
+  - It hides the route and its stops at `@media (max-width: calc(10em + 64px))`.
+  - The lead's sweep came first (`_local/step17/large-text/`). Home's text was measured against the route, the stops and the lungs, at every default size from 16 to 32px, 320 to 1600px, plus 160 to 310px zoomed: 698 cells.
+  - It found 18 crossings, all Filipino and all on the route. Their edge is about 10 × the default size + 40px. 12em would have missed 200px at 16px.
+  - Checked at 8f01e7b (`verify/chain.log`):
+    - the negative control fails on the clearance;
+    - hero 60 Chromium / 39 WebKit; textsize 68; screenshots 40 of 40 identical in each scheme; unit 2,785; check 0 errors;
+    - the sweep after the fix: 0 problems, smallest clearance 38px;
+    - Lighthouse Home and `/fil` 100, as before;
+    - before/after shots in `shots/`.
+  - Chromium's element and full-page screenshots drop a CDP default size back to 16px, so the shots are window screenshots.
+- **Found, pre-existing:** the skip link hides at `top: -64px`, so from a 26px default text size it peeks out (Filipino at 320px, 38px). From 28px it shows in both languages (`skip.txt`). In the owner queue, with the lead's offer to fix it before production.
+- **Next:** the owner's yes in the Account Admin's chat. Then line 5, the live check. Production only on the owner's OK, built from 8f01e7b and the docs commit after it.
+
+## Before (20 Nov 2026, 16:36): step 17 done for the test copy; the lead's calls on the builder's items
 - **The lead checked the hand-back:** 8564ade..6b119fb touches no file in design/, data/ or the packages; hero.spec's full-width phone test was replaced by the route-casing test, not loosened; Home's pairs at 320 (Filipino), 390 (English) and 768px (dark) match.
 - **The lead's calls:**
   - `scripts/lighthouse.mjs` measures only with its own browser (35fe0ed): it stops on a taken port 9333, checks its headless browser answers there before each page, keeps Lighthouse from launching one (CHROME_PATH /usr/bin/false) and counts a report only if it names that browser. Checked with a real page, with the port held, and with nothing on the port (Lighthouse's own launch fails, no browser starts): `_local/step17/lh-gate-verify.log`, `lh-nolaunch-verify.log`.

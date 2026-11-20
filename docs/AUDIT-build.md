@@ -62,6 +62,24 @@ On 20 November 2026, after the review's fixes, the same chain at 0ca8364 (`_loca
 - the route test fails on 8564ade in 6 of its 14 cases (English at 320, 414 and 767px; Filipino at 320, 390 and 414px: clearances 0 to 17.8px against 21) and passes on 0ca8364;
 - the prototype pairs: 92, every difference explained (`_local/step17/pairs/differences.md`).
 
+Before production, on 20 November 2026, the large-text fix (8f01e7b; `_local/step17/large-text/`):
+- **Measured first.** The lead's sweep ran on 0ca8364's sample build (`src` is unchanged since). It covered every default text size from 16 to 32px at 20 widths from 320 to 1600px, plus the default size at 160 to 310px (a page zoomed in), in both languages: 698 cells (`sweep-before.txt`).
+  - Clear everywhere: every line of the headline and lede stayed clear of the stops (208px or more past their rings) and of the lungs (52px or more). English stayed clear of the route (78px or more from its centre line).
+  - Filipino crossed the route's casing (under 21px) in 18 cells: at 320 to 360px with a 28 to 32px default size, and at 160 to 200px with the default size. The crossing starts below about ten times the default size plus 40px.
+  - The first plan, 12em, would have left the 200px cell crossing (19.4px). A 390px-wide page zoomed to 200% lays out at 195px.
+- **The rule:** `@media (max-width: calc(10em + 64px))` hides the route and its stops. Chromium and WebKit parse it, and its em follows the default size (`mq.txt`). With it, the same sweep finds no problem in the 698 cells. Wherever the route still shows, the text keeps 38px or more from its centre line; the closest is Filipino at 31px and 375px (`sweep-fix.txt`).
+- **The chain at 8f01e7b** (`verify/chain.log`):
+  - the negative control: the new test, run against 0ca8364's build, fails on the clearance at 320px (two lines at 14px and 0px);
+  - hero.spec: 60 passed in Chromium, 39 in WebKit (its 21 Chromium-only tests skipped);
+  - textsize.spec: 68 passed;
+  - screenshots: 40 of 40 identical to 0ca8364's in each scheme, so nothing changes at the default size;
+  - unit 2,785 passed; `npm run check` 0 errors;
+  - Lighthouse on the production build, Home and `/fil`, light and dark: 100 on phones (LCP 1.66 to 1.67 s) and on desktop (0.61 s), CLS 0, as before.
+- **Shots** of `/fil` before and after the fix, light and dark (`shots/`):
+  - at 320px with a 32px default size: before, the end of "gamutan" and of two lede lines sit on the teal; after, the plain map;
+  - at 195px with the default size: before, "gamutan" ends on the route's casing; after, the plain map.
+  - In Chromium, Playwright's element and full-page screenshots drop a CDP default text size back to 16px for the capture (`fontsize-debug2.mjs`). So the shots are window screenshots, each checked for its text size.
+
 **Lighthouse** 13.5.0, mobile and desktop, light and dark, on production builds for https://tb-ph.pages.dev, 20 November, every report checked: made by Playwright's headless browser, as 15.7's, and its final screenshot in its scheme (`_local/step17/verify-lh-calm/`, the builder's notes). The five pages whose files the fixes change (Home, `/fil`, `/check`, `/places`, `/fil/places`) at 0ca8364, the six others at 8564ade (their HTML and assets are the same in both builds apart from Astro's island ids; only sw.js's precache list differs). Against 15.7, with the live code (ddb4317) alternated three rounds wherever a number differed:
 - Home and `/fil`: 100 on phones, light and dark (V32). Desktop 100, with the lungs as the largest paint at 0.61 to 0.62 s against 0.37 (V34).
 - Learn: 99 on phones (V33), LCP 1.65 s against 1.50. `/fil/learn`, which 15.7 didn't measure: 99 against ddb4317's 100, the same cause; the lead reads V33 as covering it (the same page and title, 20 Nov).
@@ -84,18 +102,28 @@ On 20 November 2026, after the review's fixes, the same chain at 0ca8364 (`_loca
 - The badges' markup and props ship in every Home page's HTML, phones included, though the badges show from 1200px only (+268 B gzip with the hero's markup, no extra request): a departure from "phones download nothing extra" (the review, 20 Nov).
 - atmosphere.spec names its exceptions: Check's progress bar, and the backdrop's route and stops.
 - Over Check's Film the header and tab bar are solid in light and dark, as V18 does over the map: on the drop's glass the current tab's label read about 4.0:1 in light (the review, 20 Nov).
+- With text too large for the screen, the backdrop's route and stops go (8f01e7b, the lead's call before production).
+  - The rule is `max-width: calc(10em + 64px)`, where an em is the browser's default text size. That's 224px or narrower at the default 16px, and 384px or narrower at a 32px default.
+  - The prototype keeps them, and there Filipino's headline runs onto the teal at 1.06:1 in light and 1.77:1 in dark.
+  - At the default text size, nothing changes from 225px wide up.
 
 ### Accepted risks (step 17)
 
 - Check's progress bar in dark: 2.97:1 on the atmosphere at 320px (3.01 from 360px). It is aria-hidden and repeats the "Step n of m" text; the lead accepted it (owner queue).
 - Teal on the dark atmosphere's top band runs 3.01 to 3.14:1: atmosphere.spec measures it on every run.
 - Safari can leave focus off screen when it moves during a long smooth scroll; on the owner's phone check, with a link to a section of another page (B69).
-- Filipino's headline at large text sizes (B2's rule), measured on 20 Nov after the review's fix (`_local/step17/verify-fixes/breaks/`): no word breaks inside at 16 to 32px default text, 320 to 414px (the earlier break inside "gamutan" no longer happens). Every cell textsize.spec checks (16px at 320px; 24px at 320 and 390px; 32px at 390px) is clear of the route's casing, in both languages. The two cells outside it are under Deferred.
+- Filipino's headline at large text sizes (B2's rule), measured on 20 Nov after the review's fix (`_local/step17/verify-fixes/breaks/`): no word breaks inside at 16 to 32px default text, 320 to 414px (the earlier break inside "gamutan" no longer happens). Every cell textsize.spec checks (16px at 320px; 24px at 320 and 390px; 32px at 390px) is clear of the route's casing, in both languages. Where the text is too large for the screen, the route now goes (8f01e7b; QA above).
 - From 768px, the lungs are the largest paint, in English and Filipino. Desktop Lighthouse stays 100 on Home and `/fil`, with LCP 0.61 to 0.62 s against 15.7's 0.37 s. Accepted by the owner (V34, 20 Nov).
 
 ### Deferred (step 17)
 
-- **Before production (the lead's call, 20 Nov): Filipino's headline at a 32px default text size (200%) on the narrowest phones.** "gamutan" (297px at 80px) widens the headline past the reservation. At 360px it ends 15.6px from the route's centre line: on the casing (Surface; the red headline reads 5.8:1 in light and 5.5:1 in dark there), clear of the teal. At 320px it reaches the centre line, so the word's last letters sit on the route's teal at 1.06:1 in light and 1.77:1 in dark. English is clear everywhere (97px or more), and before the fix 18 of the 24 cells crossed; the prototype's CSS does the same. The fix is a rule that hides the backdrop's decorative route only when the text is that large for the screen, so it changes nothing at the default size; it needs hero.spec in both engines, textsize.spec, the screenshot compare and Home's Lighthouse again. The test copy goes up without it.
+- Done before production: the large-text fix (8f01e7b; QA above). The test copy (4eb6500) doesn't have it.
+- Pre-existing, not step 17, found on the large-text shots (20 Nov): the skip link is hidden at `top: -64px`, a fixed distance, so it shows once it grows taller than that.
+  - Up to a 24px default text size it stays hidden.
+  - At 26px, Filipino's "Lumaktaw sa nilalaman" wraps to two lines on a 320px phone and shows 38px at the top of every page.
+  - From 28px, it shows in both languages at every phone width: 2 to 8px in English, up to 56px in Filipino (`_local/step17/large-text/skip.txt`).
+  - The live code (ddb4317) has the same rule. In the owner queue.
+- Below 320px wide, outside WCAG's 320px reflow width, the tab bar's last tab is cut off: at 195px, which is what a 390px-wide page zoomed to 200% lays out at. This is information for the owner's zoom check.
 - The prototype pairs and the calm Lighthouse rerun were done on 20 November (QA).
 - Pre-existing, not step 17: on phones, Data's charts first draw in the wide form and switch to the phone form when the first chart (#d1) scrolls into view, so the page grows from 28,554 to 33,842px at 390px, on the live code (ddb4317) as on 0ca8364. Lighthouse's CLS stays 0 because it happens below the first screen; whether a reader sees content move while scrolling is unchecked. The tests already wait for it (B84). In the owner queue's later list.
 
