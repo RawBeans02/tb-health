@@ -12,7 +12,7 @@
   - screenshots: only Home at 390px changed.
 - **Lighthouse against 15.7** (`_local/step17/verify-lh-calm/`; every report checked for its browser and its scheme):
   - Home and /fil: 100 on phones; desktop 100 with the lungs at 0.6 s (V34).
-  - Learn and /fil/learn: 99 (V33).
+  - Learn: 99 (V33). /fil/learn: 99 against the live code's 100; whether V33 covers it is the lead's call.
   - Data: 99, the same as the live code today; its LCP is +0.15 s from the 500 title.
   - Places: CLS 0.
   - The 19 Nov 06:00 run came from a stray browser that Lighthouse had launched on port 9333 (cause in the report).
