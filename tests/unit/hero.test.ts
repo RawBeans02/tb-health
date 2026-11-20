@@ -1,7 +1,8 @@
 // Step 17, Home's hero (docs/step-17-design-v3.md, call 6; HANDOFF.md, "Design v3", Home): the
 // badges' numbers come from the data at build time and agree with the claims the site already
-// shows; their labels are HANDOFF's; the lungs are the drop's file, under 60 KB, precached, and
-// drawn as a CSS mask: never an <img>, never preloaded. tests/e2e/hero.spec.ts checks the page.
+// shows; their labels are HANDOFF's; the lungs are the drop's file, under 60 KB, drawn as a CSS
+// mask from 768px only and not precached (V32): never an <img>, never preloaded.
+// tests/e2e/hero.spec.ts checks the page.
 import { readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import claims from '../../data/claims.json' with { type: 'json' };

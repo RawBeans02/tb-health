@@ -49,7 +49,7 @@ On 19 November 2026, one guarded job per spec file, at f51c657 (`_local/step17/v
 | the full build | 4,216 pages; precache 61 of 61 (V32); JavaScript at most 35.0 KB gzip a page, Data 51.2 KB | 61 of 62 |
 | client JavaScript per route | 16 routes the same as the baseline; Home and `/fil` +268 B gzip (the hero's markup and the badges' props); `/check`, `/places` +40 B (the tab labels); `/data` +2 B | |
 | without Check, and the test copy | passed; Filipino review 379 + 46 | 377 + 46 |
-| launch-check (with Check) | Filipino review 411 + 46 (the two badge labels added); register pass 291; copy overrides 8 | 409 + 46 |
+| launch-check (with Check) | [review] 20 (6 care, 14 learn); Filipino review 411 + 46 (the two badge labels added); register pass 291; copy overrides 8 | [review] 20; 409 + 46 |
 
 **Lighthouse** 13.5.0, mobile and desktop, on production builds for https://tb-ph.pages.dev:
 - **Before the hero, alternating with the foundations (01:55, `verify-lh-v32/`):** with V32, Home and `/fil` read 100 (1.66 s) in all three rounds, light and dark, as the foundations did. Desktop Home and `/fil` read 100, with the lungs; LCP 0.61 s against 0.37 to 0.54.
@@ -70,6 +70,7 @@ On 19 November 2026, one guarded job per spec file, at f51c657 (`_local/step17/v
 - The theme-color metas are static constants, not the prototype's script.
 - B68 is re-pointed at the five-tab Filipino case, not relaxed.
 - The badges' labels have their own dictionary, so only Home carries them.
+- The badges' markup and props ship in every Home page's HTML, phones included, though the badges show from 1200px only (+268 B gzip with the hero's markup, no extra request): a departure from "phones download nothing extra" (the review, 20 Nov).
 - atmosphere.spec names its exceptions: Check's progress bar, and the backdrop's route and stops.
 
 ### Accepted risks (step 17)
@@ -78,7 +79,7 @@ On 19 November 2026, one guarded job per spec file, at f51c657 (`_local/step17/v
 - Teal on the dark atmosphere's top band runs 3.01 to 3.14:1: atmosphere.spec measures it on every run.
 - Safari can leave focus off screen when it moves during a long smooth scroll; on the owner's phone check, with a link to a section of another page (B69).
 - Filipino's headline breaks inside "gamutan" at a 24px default text size at 320px, and at 32px at 390px (B2's rule).
-- From 768px, the lungs are the largest paint in English. Desktop Lighthouse stays 100, with LCP 0.61 s against 0.37 to 0.54 s.
+- From 768px, the lungs are the largest paint, in English and Filipino. Desktop Lighthouse stays 100 on Home and `/fil`, with LCP 0.61 to 0.62 s against 15.7's 0.37 s. **Waiting on the owner's answer** (the lead asked him on 20 Nov).
 
 ### Deferred (step 17)
 
