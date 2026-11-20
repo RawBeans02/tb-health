@@ -4,6 +4,12 @@ Decisions the owner (Rovince) made, recorded by the TB Health lead. Question num
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 21 November 2026 (owner, in chat with the lead)
+
+### V35. The skip link hides by its own height
+- **The skip link hides by its own height plus 16px, not at README:127's fixed `top: -64px`, and the fix ships before production.** The lead found that large text makes the hidden link taller than 64px, so its bottom shows at the top of every page, on the live site too. The lead asked "Fix the skip link that peeks out at large text before production too?" and the owner answered "Yes, fix it" on 21 Nov 2026 (by 04:19).
+- At the default text size the link is 48px tall, so its hidden place is README's -64px exactly, and focused it sits at 8px, as README:127 says. It departs from README only where the link is taller: with a larger default text size, or where Filipino's wraps, on pages 220px wide or narrower. Built in 799eb04; its checks are in `docs/AUDIT-build.md` (step 17).
+
 ## 20 November 2026 (owner, in chat with the lead)
 
 ### V34. From 768px the lungs may be Home's largest paint

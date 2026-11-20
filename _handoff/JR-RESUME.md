@@ -1,6 +1,42 @@
 # JR resume — TB Health
 
-## Now (20 Nov 2026, 23:30): the large-text fix before production (8f01e7b); the test copy waits on the owner
+## Now (21 Nov 2026, 05:20): step 17 to production this morning; the skip link fixed (V35, 799eb04)
+- **The plan (the owner, through the Account Admin, 04:30):**
+  - Step 17 goes live before about 12:00 Manila. Everything the owner runs is ready by about 09:30.
+  - SR, the Sr. Builder, works with the lead in its own worktree (`~/Documents/tb-health-sr`, branch `sr/overnight`).
+  - Overnight the Account Admin decides design and app questions for the owner. Each decision is logged locally in `_local/overnight-decisions.md`.
+  - Every push and anything Cloudflare still waits for the owner.
+- **The skip link, V35** (the owner's "Yes, fix it", by 04:19):
+  - 799eb04 hides it by its own height: `bottom: calc(100% + 16px)`, and on focus `top: 8px; bottom: auto`. Not a transform: the motion rule (V30) eases every link's transform.
+  - The measurement came first (`_local/step17/skip-link/`). At the default 16px, Filipino's link showed 8px on pages 220px wide or narrower. From 28px, both languages showed at every width. That corrects 20 Nov's "up to 24px it stays hidden", which held from 320px wide only.
+  - Checks:
+    - the negative control fails 10 of 12 in Chromium and Filipino's 16px row in WebKit;
+    - shell 48 Chromium / 36 WebKit; focus 8/8; textsize 68;
+    - screenshots 40 of 40 identical in each scheme;
+    - unit 2,785; check 0 errors.
+  - Docs: `docs/AUDIT-build.md` (step 17), `docs/decisions.md` (V35) and `docs/owner-queue.md`.
+- **Overnight D1 to D5,** decided by the Account Admin for the owner, as the lead recommended. No code changes:
+  - D1: Data's title at 99.
+  - D2: the location note stays short.
+  - D3: Check's three items wait while Check is off.
+  - D4: the reference images stay out.
+  - D5: no Linux check this release.
+  - They go into `docs/decisions.md` once the owner confirms.
+- **The pre-production gate passed on 8a883db** (SR, 04:45 to 05:13; `_local/step17/final-gate/tb-health-sr/`):
+  - unit, check; every e2e file in both engines; qa in dark; pwa, iphone, pixel and no-check;
+  - the test copy's build;
+  - the production build: release-check stops on [review] alone and passes with `--accept=review`.
+  - This docs commit only corrects what the docs say about the test copy, now built from the same commit as production. The gate runs again on it.
+- **Next:** the morning package (`_local/step17/morning-package.md`) goes to the Account Admin, pinned to this commit:
+  1. push the two branches;
+  2. the test copy at this commit (it supersedes `test-copy-lines.md`'s 4eb6500 lines);
+  3. the lead's check of the copy;
+  4. the owner's production yes, with `--accept=review` and D1 to D5;
+  5. `main` fast-forwarded from c69318c;
+  6. production, then the lead's check of the live site.
+- **Still the owner's:** the pushes, Cloudflare, the production OK after the test copy, accepting the 20 clinical-review strings for this release, the zoom phone check, and My care decisions 1 to 6 and 9.
+
+## Before (20 Nov 2026, 23:30): the large-text fix before production (8f01e7b); the test copy waits on the owner
 - **The test copy:** the owner said "Yes, deploy it" (by 22:34) for 4eb6500. The lead passed it on to the Account Admin, which asked him once in its own chat; it runs lines 1 to 4 of `_local/step17/test-copy-lines.md` only on his yes there. At 23:30 nothing was pushed. Line 5 (post-deploy-check) is the lead's.
 - **The large-text fix, 8f01e7b on 4eb6500 (not pushed, not in the test copy):**
   - It hides the route and its stops at `@media (max-width: calc(10em + 64px))`.

@@ -80,6 +80,28 @@ Before production, on 20 November 2026, the large-text fix (8f01e7b; `_local/ste
   - at 195px with the default size: before, "gamutan" ends on the route's casing; after, the plain map.
   - In Chromium, Playwright's element and full-page screenshots drop a CDP default text size back to 16px for the capture (`fontsize-debug2.mjs`). So the shots are window screenshots, each checked for its text size.
 
+Before production, on 21 November 2026, the skip link (V35, 799eb04; `_local/step17/skip-link/`):
+- **Measured first,** on the sample build without the fix (aab71ba's code). Every default text size from 16 to 32px in Chromium, and the default 16px in WebKit, at 20 widths from 190 to 1440px, in both languages (`before-chromium.txt`, `before-webkit.txt`). The hidden link showed wherever it was taller than 64px:
+  - at the default 16px, Filipino's link wraps at 220px wide or narrower and showed 8px, in both engines;
+  - with a 20px default text size, Filipino at 260px or narrower; with 24px, Filipino at 300px or narrower and English at 210px or narrower; with 26px, Filipino at 320px or narrower and English at 225px or narrower;
+  - from 28px, both languages at every width up to 1440px: 2 to 8px in English where it doesn't wrap, and in Filipino up to 56px on phones and 104px at 190 to 200px.
+  - So skip.txt's "up to 24px it stays hidden" held from 320px wide only.
+  - Focused, it was whole on screen everywhere but Filipino at 190 and 195px with a 32px default text size, where "nilalaman" is wider than the room and runs 5px past a 190px page. The fix doesn't change the focused link.
+- **The rule:** `bottom: calc(100% + 16px)`, so the link's bottom sits 16px above the header, and on focus `top: 8px` and `bottom: auto`. At the default size the link is 48px tall, so its box runs from -64 to -16px, README:127's place; taller, it moves up by its own height.
+  - The first version used `transform: translateY(calc(-100% - 16px))`. The new test caught it: the motion rule (V30, global.css) eases every link's transform over 140ms, so on focus the link slid in from above instead of showing at once, and measured right after focus it was still at -56px. The rule moves it by `top` and `bottom`, which nothing eases, and says why.
+- **The chain at 799eb04's code** (`verify/chain.log`):
+  - the negative control: shell.spec's 12 new tests, run against the build without the fix, fail in 10 of 12 in Chromium (English at 16 and 20px, where the link never showed, pass) and in Filipino's 16px row in WebKit. Each fails on the hidden link showing, at the first cell the measurement predicts;
+  - the built CSS has no `top:-64px` and no transform on the link;
+  - shell.spec: 48 passed in Chromium; 36 in WebKit, 12 skipped (the Chromium-only rows). focus.spec: 8 in each engine. textsize.spec: 68;
+  - screenshots: 40 of 40 identical to the large-text fix's in each scheme, so nothing changes at the default size;
+  - the measurement again, on the fixed build: the hidden link shows in no cell, in either engine, and the focused link is as before;
+  - unit 2,785 passed; `npm run check` 0 errors.
+  - Lighthouse wasn't rerun: the change moves only a link that sits off screen until focused, so it can't move the largest paint or the layout shift, and the markup the accessibility audits read is the same.
+- **Shots** of the top of `/fil`, before and after (`shots/`), each checked for its text size and where the link is:
+  - at 320px with a 32px default text size: before, the hidden link's "nilalaman" covers the wordmark; after, the wordmark shows;
+  - at 200px with the default size: before, an 8px strip of the link at the top; after, none;
+  - focused, the link is whole at the top, the same before and after.
+
 **Lighthouse** 13.5.0, mobile and desktop, light and dark, on production builds for https://tb-ph.pages.dev, 20 November, every report checked: made by Playwright's headless browser, as 15.7's, and its final screenshot in its scheme (`_local/step17/verify-lh-calm/`, the builder's notes). The five pages whose files the fixes change (Home, `/fil`, `/check`, `/places`, `/fil/places`) at 0ca8364, the six others at 8564ade (their HTML and assets are the same in both builds apart from Astro's island ids; only sw.js's precache list differs). Against 15.7, with the live code (ddb4317) alternated three rounds wherever a number differed:
 - Home and `/fil`: 100 on phones, light and dark (V32). Desktop 100, with the lungs as the largest paint at 0.61 to 0.62 s against 0.37 (V34).
 - Learn: 99 on phones (V33), LCP 1.65 s against 1.50. `/fil/learn`, which 15.7 didn't measure: 99 against ddb4317's 100, the same cause; the lead reads V33 as covering it (the same page and title, 20 Nov).
@@ -106,6 +128,7 @@ Before production, on 20 November 2026, the large-text fix (8f01e7b; `_local/ste
   - The rule is `max-width: calc(10em + 64px)`, where an em is the browser's default text size. That's 224px or narrower at the default 16px, and 384px or narrower at a 32px default.
   - The prototype keeps them, and there Filipino's headline runs onto the teal at 1.06:1 in light and 1.77:1 in dark.
   - At the default text size, nothing changes from 225px wide up.
+- The skip link hides by its own height plus 16px, not at README:127's fixed `top: -64px` (V35, 799eb04). At the default text size that's the same place; focused, it's at 8px as before.
 
 ### Accepted risks (step 17)
 
@@ -117,12 +140,12 @@ Before production, on 20 November 2026, the large-text fix (8f01e7b; `_local/ste
 
 ### Deferred (step 17)
 
-- Done before production: the large-text fix (8f01e7b; QA above). The test copy (4eb6500) doesn't have it.
-- Pre-existing, not step 17, found on the large-text shots (20 Nov): the skip link is hidden at `top: -64px`, a fixed distance, so it shows once it grows taller than that.
-  - Up to a 24px default text size it stays hidden.
-  - At 26px, Filipino's "Lumaktaw sa nilalaman" wraps to two lines on a 320px phone and shows 38px at the top of every page.
-  - From 28px, it shows in both languages at every phone width: 2 to 8px in English, up to 56px in Filipino (`_local/step17/large-text/skip.txt`).
-  - The live code (ddb4317) has the same rule. In the owner queue.
+- Done before production: the large-text fix (8f01e7b) and the skip link (V35, 799eb04; QA above). The test copy is built from the same commit as production, so it has both (the morning package, 21 Nov).
+- Pre-existing, not step 17, found on the large-text shots (20 Nov) and fixed before production (V35, 799eb04): the skip link was hidden at `top: -64px`, a fixed distance, so it showed once it grew taller than that.
+  - On a 320px phone it stayed hidden up to a 24px default text size (`_local/step17/large-text/skip.txt`). That held from 320px wide only: on narrower pages Filipino's link wraps sooner, and at the default 16px it showed 8px at 220px wide or narrower (QA above).
+  - At 26px, Filipino's "Lumaktaw sa nilalaman" wraps to two lines on a 320px phone and showed 38px at the top of every page.
+  - From 28px, it showed in both languages at every width: 2 to 8px in English where it doesn't wrap, and up to 56px in Filipino on phones.
+  - The live code (ddb4317) has the same rule.
 - Below 320px wide, outside WCAG's 320px reflow width, the tab bar's last tab is cut off, as seen at 195px. Browser zoom that narrows the page reaches that width, so this is information for the owner's zoom check.
 - The prototype pairs and the calm Lighthouse rerun were done on 20 November (QA).
 - Pre-existing, not step 17: on phones, Data's charts first draw in the wide form and switch to the phone form when the first chart (#d1) scrolls into view, so the page grows from 28,554 to 33,842px at 390px, on the live code (ddb4317) as on 0ca8364. Lighthouse's CLS stays 0 because it happens below the first screen; whether a reader sees content move while scrolling is unchecked. The tests already wait for it (B84). In the owner queue's later list.
@@ -532,7 +555,7 @@ Each rule of the SOT sections that apply to a static site (B66), with the SOT le
 | Back-to-top | ⭕ | Not in the design; Data and Learn have "On this page" links. |
 | Loading states | ✅ | Places list and map, Home's route, Data's charts: loading, error with Try again, empty and no-match, focus kept (B8, B16). |
 | Search | ✅ | Places name and place search with no-result and one-result states (qa.spec). |
-| Skip-to-content | ✅ | On every page, to `main` (step 2). |
+| Skip-to-content | ✅ | On every page, to `main` (step 2). Hidden until focused at any default text size (V35, step 17). |
 | Floating contact button | ⭕ | Contact isn't a frequent action; calls are per place. |
 | FAQ section | ⭕ | Learn holds the pack's questions and answers; no FAQ beyond it. |
 | Newsletter signup | ⭕ | No email collected. |
