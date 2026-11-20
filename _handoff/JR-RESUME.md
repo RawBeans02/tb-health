@@ -1,6 +1,28 @@
 # JR resume — TB Health
 
-## Now (19 Nov 2026, 06:16): step 17 built on build/17-design-v3, two items deferred
+## Now (20 Nov 2026, 16:06): step 17's review fixed; the deferred items done
+- **The review's fixes on build/17-design-v3 (not pushed):**
+  - 774ef61 (High): below 768px the headline and lede keep the prototype's reservations clear of the route. hero.spec has a route-casing test (English and Filipino, 320 to 767px); it fails on 8564ade in 6 of 14 cases and passes now.
+  - 0a426fc: the header and tab bar are solid over Check's Film, with a test.
+  - 0ca8364: the comments say what V32 and V33 decided, and the audit's notes (launch-check's [review] 20, the badges' markup as a departure).
+  - Then: the audit (V34, the calm Lighthouse, the 20 Nov QA) and this file.
+- **Verified at 0ca8364** (`_local/step17/verify-fixes/`):
+  - unit 2,783; Chromium 558 passed; WebKit 372 passed; 0 failed;
+  - qa in dark, pwa, iphone, pixel, no-check and the test copy pass;
+  - screenshots: only Home at 390px changed.
+- **Lighthouse against 15.7** (`_local/step17/verify-lh-calm/`; every report checked for its browser and its scheme):
+  - Home and /fil: 100 on phones; desktop 100 with the lungs at 0.6 s (V34).
+  - Learn and /fil/learn: 99 (V33).
+  - Data: 99, the same as the live code today; its LCP is +0.15 s from the 500 title.
+  - Places: CLS 0.
+  - The 19 Nov 06:00 run came from a stray browser that Lighthouse had launched on port 9333 (cause in the report).
+- **Prototype pairs:** 92, every difference explained (`_local/step17/pairs/differences.md`).
+- **For the lead:**
+  - Data's 99 and /fil/learn's 99 (V33 names Learn only).
+  - `scripts/lighthouse.mjs` trusts whatever answers on 9333.
+  - At a 32px default text size, at 320 and 360px, the Filipino headline reaches the route (audit, accepted risks).
+
+## Before (19 Nov 2026, 06:16): step 17 built on build/17-design-v3, two items deferred
 - Built and verified: the foundations, the atmosphere test, the discs' motion, Learn's and Data's display titles (Learn 99, V33), and Home's hero with V32 (f51c657: lungs from 768px only, not precached, limit 61; the badges solid in dark, an accessibility fix the drop doesn't have). The full chain at f51c657 passed (`_local/step17/verify-final/`); docs/AUDIT-build.md has the step 17 section.
 - Deferred: the prototype screenshot pairs (after the usage reset, 20 Nov 13:00 Manila; `_local/step17/pairs/`), and a calm Lighthouse rerun against 15.7: the 06:00 run drew its light pages dark and swung Home between 96 and 100 for the foundations' build too.
 - `wip/17-hero` and `wip/17-hero-v32` are superseded by f51c657 (the lead can delete them).
