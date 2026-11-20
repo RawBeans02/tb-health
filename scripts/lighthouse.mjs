@@ -16,11 +16,18 @@
 // The scheme: Lighthouse has no setting for it, and the tab it opens isn't one of Playwright's,
 // so the browser itself is launched preferring light or dark (schemeArg), never the Mac's own
 // appearance. Each report's final screenshot is then checked to be in that scheme.
+// The browser: Lighthouse attaches to whatever answers on its debugging port, and launches a
+// browser of its own when nothing does. On 19 Nov 2026 one it had launched outlived a guard stop,
+// answered every later run and drew them in the Mac's appearance (docs/AUDIT-build.md, step 17).
+// So the run stops if the port is taken before it starts; before each page it checks that its own
+// browser is the one answering; Lighthouse can't launch one (CHROME_PATH is /usr/bin/false); and
+// a report counts only if it says it came from that browser.
 // Fails when a page misses a budget:
 // every category ≥ 90, Accessibility 100, LCP ≤ 2.5 s, CLS ≤ 0.1.
 
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isMain } from './is-main.mjs';
@@ -57,6 +64,22 @@ export function schemeOf(meanLuminance) {
   if (meanLuminance >= 160) return 'light';
   if (meanLuminance <= 100) return 'dark';
   return null;
+}
+
+/** Resolves when nothing listens on 127.0.0.1:port; rejects when something does, since Lighthouse would attach to it. */
+export function portFree(port) {
+  return new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once('error', (error) =>
+      reject(error.code === 'EADDRINUSE' ? new Error(`port ${port} is taken: something else would answer Lighthouse (lsof -nP -iTCP:${port} -sTCP:LISTEN)`) : error),
+    );
+    probe.listen(port, '127.0.0.1', () => probe.close(() => resolve()));
+  });
+}
+
+/** The browser a report ran in, from its environment.hostUserAgent ("HeadlessChrome/156.0.8078.4"); null when it doesn't say. */
+export function reportBrowser(lhr) {
+  return /\b(?:HeadlessChrome|Chrome)\/[\d.]+/.exec(lhr?.environment?.hostUserAgent ?? '')?.[0] ?? null;
 }
 
 /** The mean luminance of a report's final screenshot, decoded in a page of its own; null without one. */
@@ -124,12 +147,23 @@ async function main() {
 
   const { chromium } = await import('@playwright/test');
   const DEBUG_PORT = 9333;
+  await portFree(DEBUG_PORT).catch((error) => {
+    console.error(`lighthouse: ${error.message}`);
+    process.exit(1);
+  });
   const { server, origin: listening } = serve(root);
   const origin = await listening.catch((error) => {
     console.error(`lighthouse: ${error.message}`);
     process.exit(1);
   });
   const browser = await chromium.launch({ args: [`--remote-debugging-port=${DEBUG_PORT}`, schemeArg(DARK)] });
+  // Ours, as its debugging port and each report name it.
+  const OURS = `HeadlessChrome/${browser.version()}`;
+  /** The browser answering on the debugging port (its /json/version), or null when none does. */
+  const answering = () =>
+    fetch(`http://127.0.0.1:${DEBUG_PORT}/json/version`)
+      .then((response) => response.json())
+      .then((version) => version.Browser ?? null, () => null);
   let child = null;
   const stop = async () => {
     child?.kill('SIGTERM');
@@ -141,8 +175,10 @@ async function main() {
   /** Runs one command and resolves with its exit code; `child` is it, for a stop signal. */
   const run = (command, args) =>
     new Promise((resolve) => {
-      // CHROME_PATH too: if Lighthouse can't attach and launches a browser, it's still Playwright's.
-      child = spawn(command, args, { cwd: root, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, CHROME_PATH: chromium.executablePath() } });
+      // CHROME_PATH: Lighthouse may only attach to the browser above. One it launched itself would be
+      // headed, follow the Mac's appearance and outlive a guard stop (19 Nov 2026), so
+      // /usr/bin/false makes any launch fail, and the page with it.
+      child = spawn(command, args, { cwd: root, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, CHROME_PATH: '/usr/bin/false' } });
       child.on('exit', (code) => resolve(code ?? 1));
     });
 
@@ -150,12 +186,22 @@ async function main() {
   try {
     for (const page of PAGES) {
       const report = `${out}/${reportName(page, { desktop: DESKTOP, dark: DARK })}`;
+      const onPort = await answering();
+      if (onPort !== OURS) {
+        failures.push(`${page}: ${onPort ?? 'nothing'} answers on port ${DEBUG_PORT}, not ${OURS}`);
+        break;
+      }
       const status = await run('npx', ['-y', LIGHTHOUSE, `${origin}${page}`, `--port=${DEBUG_PORT}`, '--output=json', `--output-path=${report}`, '--quiet', ...(DESKTOP ? ['--preset=desktop'] : [])]);
       if (status !== 0) {
         failures.push(`${page}: Lighthouse exited ${status}`);
         continue;
       }
       const lhr = JSON.parse(readFileSync(report, 'utf8'));
+      const ranIn = reportBrowser(lhr);
+      if (ranIn !== OURS) {
+        failures.push(`${page}: the report came from ${ranIn ?? 'a browser it does not name'}, not ${OURS}`);
+        continue;
+      }
       const luminance = await screenshotLuminance(browser, lhr);
       const shown = luminance === null ? null : schemeOf(luminance);
       if (shown !== SCHEME) failures.push(`${page}: the final screenshot isn't ${SCHEME} (${luminance === null ? 'no screenshot' : `mean luminance ${Math.round(luminance)}`})`);
