@@ -1,10 +1,11 @@
 // Step 17, Home's hero (docs/step-17-design-v3.md, call 6; HANDOFF.md, "Design v3", Home;
-// Home.dc.html): the headline and lede sit on the backdrop, clear of the route below 768px and of
-// the lungs from 768px; nothing smaller sits there; the lungs are decorative, can't hold up the
-// first paint and show nothing if their image doesn't load; the red dot left the backdrop (V26);
-// the two badges show from 1200px, from the data in the page, with nothing fetched for them; their
-// text is legible on its glass, measured over the lungs. Against the sample build (npm run
-// build:sample).
+// Home.dc.html): the headline and lede sit on the backdrop, clear of the route and its stops below
+// 768px and of the lungs from 768px; with a default text size too large for the screen, the route
+// and its stops go (before production, 20 Nov 2026); nothing smaller sits there; the lungs are
+// decorative, can't hold up the first paint and show nothing if their image doesn't load; the red
+// dot left the backdrop (V26); the two badges show from 1200px, from the data in the page, with
+// nothing fetched for them; their text is legible on its glass, measured over the lungs. Against
+// the sample build (npm run build:sample).
 import type { Page } from '@playwright/test';
 import { decodePng } from '../../scripts/compare-screens.mjs';
 import { expect, test } from './fixtures.ts';
@@ -21,6 +22,16 @@ const PHONES = [320, 390];
 // took the lungs off phones, not that layout.
 const ROUTE_WIDTHS = [320, 360, 390, 414, 600, 620, 767];
 const CASING = 21; // half the casing's stroke (home.css, .map-casing)
+// With a larger default text size, or a viewport zoomed in below 320px, the route and its stops go
+// at 10em + 64px or narrower, an em being the default text size (home.css). The cells are the
+// riskiest of the lead's sweep (20 Nov 2026; docs/AUDIT-build.md, step 17), on each side of the
+// rule's edge: the default 16px zoomed in (200% on a 390pt iPhone is 195px), then larger sizes.
+const hiddenUpTo = (px: number) => 10 * px + 64;
+const PHONE_TO_TABLET = [320, 360, 375, 390, 414, 600, 767];
+const LARGER_TEXT: [number, number[]][] = [
+  [16, [190, 200, 224, 230, 240]],
+  ...[20, 24, 26, 28, 29, 30, 31, 32].map((px): [number, number[]] => [px, PHONE_TO_TABLET]),
+];
 // The lungs' shape inside their square box: the first mask of icons/lungs-v3.webp (540 × 540 of
 // the 1620 × 540 sprite) is opaque (alpha over 8) from x 46 to 494 and y 5 to 487.
 const SHAPE = { left: 46 / 540, right: 494 / 540, top: 5 / 540, bottom: 487 / 540 };
@@ -51,21 +62,33 @@ function geometry(page: Page) {
 const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 type Point = { x: number; y: number };
+// The stops' ring: .map-dot's box-shadow (home.css), drawn around the disc.
+const RING = 8;
 
 /**
- * The route's centre line in the viewport (the casing's vertices through its screen matrix, so the
- * phones' shift is in), --hero-x resolved on the map, and every line box of the headline and the lede.
+ * Whether the route shows, its centre line in the viewport when it does (the casing's vertices
+ * through its screen matrix, so the phones' shift is in), --hero-x resolved on the map, the three
+ * stops (whether each shows, its centre, and its radius with the ring), the root's font size, and
+ * every line box of the headline and the lede.
  */
 function routeAndText(page: Page) {
-  return page.evaluate(() => {
-    const casing = document.querySelector<SVGPathElement>('.map-casing')!;
-    const matrix = casing.getScreenCTM()!;
-    const numbers = casing.getAttribute('d')!.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+  return page.evaluate((ring) => {
+    const shown = (el: Element) => getComputedStyle(el).display !== 'none';
+    const routeShown = shown(document.querySelector('.hero-route')!);
     const points: { x: number; y: number }[] = [];
-    for (let i = 0; i < numbers.length; i += 2) {
-      const p = new DOMPoint(numbers[i], numbers[i + 1]).matrixTransform(matrix);
-      points.push({ x: p.x, y: p.y });
+    if (routeShown) {
+      const casing = document.querySelector<SVGPathElement>('.map-casing')!;
+      const matrix = casing.getScreenCTM()!;
+      const numbers = casing.getAttribute('d')!.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+      for (let i = 0; i < numbers.length; i += 2) {
+        const p = new DOMPoint(numbers[i], numbers[i + 1]).matrixTransform(matrix);
+        points.push({ x: p.x, y: p.y });
+      }
     }
+    const stops = [...document.querySelectorAll<HTMLElement>('.map-dot')].map((dot) => {
+      const r = dot.getBoundingClientRect();
+      return { shown: shown(dot), x: r.left + r.width / 2, y: r.top + r.height / 2, radius: r.width / 2 + ring };
+    });
     const map = document.querySelector<HTMLElement>('.planner-map')!;
     const box = map.getBoundingClientRect();
     const heroX = box.left + (parseFloat(getComputedStyle(map).getPropertyValue('--hero-x')) / 100) * box.width;
@@ -74,9 +97,13 @@ function routeAndText(page: Page) {
       range.selectNodeContents(document.querySelector(selector)!);
       return [...range.getClientRects()].map((r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }));
     };
-    return { points, heroX, text: [...lines('.hero-text h1'), ...lines('.hero-lede')] };
-  });
+    const root = getComputedStyle(document.documentElement).fontSize;
+    return { routeShown, points, stops, heroX, root, text: [...lines('.hero-text h1'), ...lines('.hero-lede')] };
+  }, RING);
 }
+
+/** The shortest distance from a point to a box. */
+const distance = (p: Point, box: Box) => Math.hypot(Math.max(box.left - p.x, 0, p.x - box.right), Math.max(box.top - p.y, 0, p.y - box.bottom));
 
 /** The shortest distance from the route's centre line to a box, sampled every pixel along the line. */
 function clearance(points: Point[], box: Box) {
@@ -84,13 +111,16 @@ function clearance(points: Point[], box: Box) {
   for (let i = 1; i < points.length; i++) {
     const [a, b] = [points[i - 1], points[i]];
     const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)));
-    for (let s = 0; s <= steps; s++) {
-      const x = a.x + ((b.x - a.x) * s) / steps;
-      const y = a.y + ((b.y - a.y) * s) / steps;
-      best = Math.min(best, Math.hypot(Math.max(box.left - x, 0, x - box.right), Math.max(box.top - y, 0, y - box.bottom)));
-    }
+    for (let s = 0; s <= steps; s++) best = Math.min(best, distance({ x: a.x + ((b.x - a.x) * s) / steps, y: a.y + ((b.y - a.y) * s) / steps }, box));
   }
   return best;
+}
+
+/** The lines that cross the route's casing or sit on a stop's disc or ring, of the route and stops that show. */
+function onRoute({ routeShown, points, stops, text }: Awaited<ReturnType<typeof routeAndText>>) {
+  return text
+    .map((line) => ({ ...line, clearance: routeShown ? clearance(points, line) : Infinity, onStop: stops.some((stop) => stop.shown && distance(stop, line) < stop.radius) }))
+    .filter((line) => line.clearance < CASING || line.onStop);
 }
 
 test.describe('the headline and the lede (Home.dc.html:56–65)', () => {
@@ -112,17 +142,45 @@ test.describe('the headline and the lede (Home.dc.html:56–65)', () => {
 
   for (const lang of ['en', 'fil'] as const) {
     for (const width of ROUTE_WIDTHS) {
-      test(`${lang} at ${width}px: no line of the headline or the lede crosses the route's casing`, async ({ page }) => {
+      test(`${lang} at ${width}px: no line of the headline or the lede crosses the route's casing or a stop`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
         await page.goto(lang === 'fil' ? '/fil' : '/');
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
-        const { points, heroX, text } = await routeAndText(page);
+        const measured = await routeAndText(page);
+        const { routeShown, points, stops, heroX, text } = measured;
+        // At the default text size the route and its three stops show (larger sizes: below).
+        expect(routeShown).toBe(true);
+        expect(stops.map((stop) => stop.shown)).toEqual([true, true, true]);
         // The route's first leg runs down --hero-x, which the reservations are measured from.
         expect(Math.abs(points[0].x - heroX)).toBeLessThan(1);
         expect(Math.abs(points[1].x - heroX)).toBeLessThan(1);
         expect(text.length).toBeGreaterThanOrEqual(2);
-        const crossing = text.map((line) => ({ ...line, clearance: clearance(points, line) })).filter((line) => line.clearance < CASING);
-        expect(crossing).toEqual([]);
+        expect(onRoute(measured)).toEqual([]);
+      });
+    }
+
+    // Before production (the lead's call, 20 Nov 2026): with text this large for the screen the
+    // headline and lede grow down the hero onto the route's diagonal, where the red headline can't
+    // be read on the teal route (1.06:1 in light, 1.77:1 in dark). At 10em + 64px or narrower the
+    // route and its stops go (home.css). At every cell here no line crosses what shows. The
+    // clearance is checked before the rule, so a build without the rule fails on the clearance.
+    // Chromium only: the default text size is set through the DevTools protocol (textsize.spec.ts).
+    for (const [px, widths] of LARGER_TEXT) {
+      test(`${lang} with a ${px}px default text size, ${widths[0]} to ${widths.at(-1)}px: no line crosses the route or a stop that shows, and at ${hiddenUpTo(px)}px or narrower they don't show`, async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'sets the default text size through CDP');
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Page.setFontSizes', { fontSizes: { standard: px } });
+        for (const width of widths) {
+          await page.setViewportSize({ width, height: 844 });
+          await page.goto(lang === 'fil' ? '/fil' : '/');
+          await page.evaluate(() => document.fonts.ready.then(() => undefined));
+          const measured = await routeAndText(page);
+          const at = `at ${width}px`;
+          expect(measured.root, at).toBe(`${px}px`);
+          expect(onRoute(measured), at).toEqual([]);
+          const shown = width > hiddenUpTo(px);
+          expect([measured.routeShown, ...measured.stops.map((stop) => stop.shown)], at).toEqual([shown, shown, shown, shown]);
+        }
       });
     }
 
