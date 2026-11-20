@@ -100,11 +100,14 @@
   padding: max(84px, calc(132px - 5vw)) max(clamp(12px, 4vw, 64px), env(safe-area-inset-right)) clamp(28px, 5vw, 80px) max(clamp(12px, 4vw, 64px), env(safe-area-inset-left));
 }
 
-/* The headline and lede sit on the backdrop, clear of the lungs at every width (the hero test
-   measures it). Only display-size text and the lede, at 4.5:1 on every backdrop colour, sit here. */
+/* The headline and lede sit on the backdrop, clear of the route at every width and of the lungs
+   from 768px (the hero test measures both). The widths are the prototype's reservations
+   (theme.css:708 and :714): V32 took the lungs off phones, not this layout. Only display-size text
+   and the lede, at 4.5:1 on every backdrop colour, sit here. */
 .hero-text {
   display: grid;
   gap: clamp(10px, 1.6vw, 18px);
+  max-width: calc(100% - 104px);
   padding: 0 4px clamp(22px, 3.6vw, 40px);
 }
 
@@ -190,6 +193,10 @@
   .hero-route {
     transform: none;
   }
+
+  .hero-text {
+    max-width: calc(100% - 295px);
+  }
 }
 
 @media (min-width: 48em) {
@@ -227,10 +234,6 @@
     background: var(--lung-spec);
     -webkit-mask-position: 100% 0;
     mask-position: 100% 0;
-  }
-
-  .hero-text {
-    max-width: calc(100% - 295px);
   }
 }
 

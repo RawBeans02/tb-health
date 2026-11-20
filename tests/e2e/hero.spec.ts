@@ -1,9 +1,10 @@
 // Step 17, Home's hero (docs/step-17-design-v3.md, call 6; HANDOFF.md, "Design v3", Home;
-// Home.dc.html): the headline and lede sit on the backdrop and never overlap the lungs; nothing
-// smaller sits there; the lungs are decorative, can't hold up the first paint and show nothing if
-// their image doesn't load; the red dot left the backdrop (V26); the two badges show from 1200px,
-// from the data in the page, with nothing fetched for them; their text is legible on its glass,
-// measured over the lungs. Against the sample build (npm run build:sample).
+// Home.dc.html): the headline and lede sit on the backdrop, clear of the route below 768px and of
+// the lungs from 768px; nothing smaller sits there; the lungs are decorative, can't hold up the
+// first paint and show nothing if their image doesn't load; the red dot left the backdrop (V26);
+// the two badges show from 1200px, from the data in the page, with nothing fetched for them; their
+// text is legible on its glass, measured over the lungs. Against the sample build (npm run
+// build:sample).
 import type { Page } from '@playwright/test';
 import { decodePng } from '../../scripts/compare-screens.mjs';
 import { expect, test } from './fixtures.ts';
@@ -15,6 +16,11 @@ const SHOT_STYLE = /^CSP violation: style-src-elem blocked inline$/;
 // The lungs show from 768px only (V32): the overlap is measured where they show.
 const WIDTHS = [768, 1000, 1280, 1440];
 const PHONES = [320, 390];
+// The route runs down --hero-x (92% on phones, 80% from 620px) in a casing 42px wide. Below 768px
+// the headline and lede keep the prototype's reservations clear of it (theme.css:708 and :714): V32
+// took the lungs off phones, not that layout.
+const ROUTE_WIDTHS = [320, 360, 390, 414, 600, 620, 767];
+const CASING = 21; // half the casing's stroke (home.css, .map-casing)
 // The lungs' shape inside their square box: the first mask of icons/lungs-v3.webp (540 × 540 of
 // the 1620 × 540 sprite) is opaque (alpha over 8) from x 46 to 494 and y 5 to 487.
 const SHAPE = { left: 46 / 540, right: 494 / 540, top: 5 / 540, bottom: 487 / 540 };
@@ -44,6 +50,49 @@ function geometry(page: Page) {
 }
 const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
+type Point = { x: number; y: number };
+
+/**
+ * The route's centre line in the viewport (the casing's vertices through its screen matrix, so the
+ * phones' shift is in), --hero-x resolved on the map, and every line box of the headline and the lede.
+ */
+function routeAndText(page: Page) {
+  return page.evaluate(() => {
+    const casing = document.querySelector<SVGPathElement>('.map-casing')!;
+    const matrix = casing.getScreenCTM()!;
+    const numbers = casing.getAttribute('d')!.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+    const points: { x: number; y: number }[] = [];
+    for (let i = 0; i < numbers.length; i += 2) {
+      const p = new DOMPoint(numbers[i], numbers[i + 1]).matrixTransform(matrix);
+      points.push({ x: p.x, y: p.y });
+    }
+    const map = document.querySelector<HTMLElement>('.planner-map')!;
+    const box = map.getBoundingClientRect();
+    const heroX = box.left + (parseFloat(getComputedStyle(map).getPropertyValue('--hero-x')) / 100) * box.width;
+    const lines = (selector: string) => {
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelector(selector)!);
+      return [...range.getClientRects()].map((r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }));
+    };
+    return { points, heroX, text: [...lines('.hero-text h1'), ...lines('.hero-lede')] };
+  });
+}
+
+/** The shortest distance from the route's centre line to a box, sampled every pixel along the line. */
+function clearance(points: Point[], box: Box) {
+  let best = Infinity;
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = [points[i - 1], points[i]];
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)));
+    for (let s = 0; s <= steps; s++) {
+      const x = a.x + ((b.x - a.x) * s) / steps;
+      const y = a.y + ((b.y - a.y) * s) / steps;
+      best = Math.min(best, Math.hypot(Math.max(box.left - x, 0, x - box.right), Math.max(box.top - y, 0, y - box.bottom)));
+    }
+  }
+  return best;
+}
+
 test.describe('the headline and the lede (Home.dc.html:56–65)', () => {
   for (const lang of ['en', 'fil'] as const) {
     for (const width of WIDTHS) {
@@ -52,7 +101,7 @@ test.describe('the headline and the lede (Home.dc.html:56–65)', () => {
         await page.goto(lang === 'fil' ? '/fil' : '/');
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
         const { box, shape, text } = await geometry(page);
-        // The lungs show at every width: small and cropped on phones, large on desktop.
+        // From 768px the lungs show (V32), square: 300px wide, then up to 520px from 1000px.
         expect(box.width).toBeGreaterThan(100);
         expect(box.height).toBe(box.width);
         expect(text.length).toBeGreaterThanOrEqual(2);
@@ -61,20 +110,34 @@ test.describe('the headline and the lede (Home.dc.html:56–65)', () => {
     }
   }
 
-  for (const width of PHONES) {
-    test(`at ${width}px, no lungs (V32): no box is kept for them, the headline and lede take the width, and no request goes out for the image`, async ({ page }) => {
-      const asked: string[] = [];
-      page.on('request', (request) => {
-        if (request.url().includes('lungs-v3.webp')) asked.push(request.url());
+  for (const lang of ['en', 'fil'] as const) {
+    for (const width of ROUTE_WIDTHS) {
+      test(`${lang} at ${width}px: no line of the headline or the lede crosses the route's casing`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(lang === 'fil' ? '/fil' : '/');
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        const { points, heroX, text } = await routeAndText(page);
+        // The route's first leg runs down --hero-x, which the reservations are measured from.
+        expect(Math.abs(points[0].x - heroX)).toBeLessThan(1);
+        expect(Math.abs(points[1].x - heroX)).toBeLessThan(1);
+        expect(text.length).toBeGreaterThanOrEqual(2);
+        const crossing = text.map((line) => ({ ...line, clearance: clearance(points, line) })).filter((line) => line.clearance < CASING);
+        expect(crossing).toEqual([]);
       });
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto('/', { waitUntil: 'networkidle' });
-      await expect(page.locator('.hero-lungs')).toBeHidden();
-      const [text, inner] = await page.evaluate(() => [document.querySelector('.hero-text')!.getBoundingClientRect().width, document.querySelector('.planner-inner')!.clientWidth]);
-      const padding = await page.locator('.planner-inner').evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight));
-      expect(Math.round(text)).toBe(Math.round(inner - padding));
-      expect(asked).toEqual([]);
-    });
+    }
+
+    for (const width of PHONES) {
+      test(`${lang} at ${width}px, no lungs (V32): they don't show and no request goes out for their image`, async ({ page }) => {
+        const asked: string[] = [];
+        page.on('request', (request) => {
+          if (request.url().includes('lungs-v3.webp')) asked.push(request.url());
+        });
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(lang === 'fil' ? '/fil' : '/', { waitUntil: 'networkidle' });
+        await expect(page.locator('.hero-lungs')).toBeHidden();
+        expect(asked).toEqual([]);
+      });
+    }
   }
 
   test('from 768px the lungs show and their image is requested (1280px)', async ({ page }) => {
