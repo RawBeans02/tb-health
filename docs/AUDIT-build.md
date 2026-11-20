@@ -66,11 +66,11 @@ Before production, on 20 November 2026, the large-text fix (8f01e7b; `_local/ste
 - **Measured first.** The lead's sweep ran on 0ca8364's sample build (`src` is unchanged since). It covered every default text size from 16 to 32px at 20 widths from 320 to 1600px, plus the default size at 160 to 310px (a page zoomed in), in both languages: 698 cells (`sweep-before.txt`).
   - Clear everywhere: every line of the headline and lede stayed clear of the stops (208px or more past their rings) and of the lungs (52px or more). English stayed clear of the route (78px or more from its centre line).
   - Filipino crossed the route's casing (under 21px) in 18 cells: at 320 to 360px with a 28 to 32px default size, and at 160 to 200px with the default size. The crossing starts below about ten times the default size plus 40px.
-  - The first plan, 12em, would have left the 200px cell crossing (19.4px). A 390px-wide page zoomed to 200% lays out at 195px.
-- **The rule:** `@media (max-width: calc(10em + 64px))` hides the route and its stops. Chromium and WebKit parse it, and its em follows the default size (`mq.txt`). With it, the same sweep finds no problem in the 698 cells. Wherever the route still shows, the text keeps 38px or more from its centre line; the closest is Filipino at 31px and 375px (`sweep-fix.txt`).
+  - The first plan, 12em, would have left the 200px cell crossing (19.4px). Browser zoom that narrows the page would put a 390px-wide screen at 200% there (195px). Whether phones' zoom and text settings do that is the owner's phone check, still open.
+- **The rule:** `@media (max-width: calc(10em + 64px))` hides the route and its stops. Chromium and WebKit parse it, and its em follows the default size (`mq.txt`). The build ships it as `(width<=calc(10em + 64px))`, the range form the site's other breakpoints already ship in. The 16px rows of the new test run in WebKit too, on the built site. With it, the same sweep finds no problem in the 698 cells. Wherever the route still shows, the text keeps 38px or more from its centre line; the closest is Filipino at 31px and 375px (`sweep-fix.txt`).
 - **The chain at 8f01e7b** (`verify/chain.log`):
   - the negative control: the new test, run against 0ca8364's build, fails on the clearance at 320px (two lines at 14px and 0px);
-  - hero.spec: 60 passed in Chromium, 39 in WebKit (its 21 Chromium-only tests skipped);
+  - hero.spec: 60 passed in Chromium, 39 in WebKit (its 21 Chromium-only tests skipped). After the advisor's review the 16px rows run in WebKit as well: 41 passed there, 19 skipped, and 60 in Chromium (`after-advisor.log`);
   - textsize.spec: 68 passed;
   - screenshots: 40 of 40 identical to 0ca8364's in each scheme, so nothing changes at the default size;
   - unit 2,785 passed; `npm run check` 0 errors;
@@ -123,7 +123,7 @@ Before production, on 20 November 2026, the large-text fix (8f01e7b; `_local/ste
   - At 26px, Filipino's "Lumaktaw sa nilalaman" wraps to two lines on a 320px phone and shows 38px at the top of every page.
   - From 28px, it shows in both languages at every phone width: 2 to 8px in English, up to 56px in Filipino (`_local/step17/large-text/skip.txt`).
   - The live code (ddb4317) has the same rule. In the owner queue.
-- Below 320px wide, outside WCAG's 320px reflow width, the tab bar's last tab is cut off: at 195px, which is what a 390px-wide page zoomed to 200% lays out at. This is information for the owner's zoom check.
+- Below 320px wide, outside WCAG's 320px reflow width, the tab bar's last tab is cut off, as seen at 195px. Browser zoom that narrows the page reaches that width, so this is information for the owner's zoom check.
 - The prototype pairs and the calm Lighthouse rerun were done on 20 November (QA).
 - Pre-existing, not step 17: on phones, Data's charts first draw in the wide form and switch to the phone form when the first chart (#d1) scrolls into view, so the page grows from 28,554 to 33,842px at 390px, on the live code (ddb4317) as on 0ca8364. Lighthouse's CLS stays 0 because it happens below the first screen; whether a reader sees content move while scrolling is unchecked. The tests already wait for it (B84). In the owner queue's later list.
 

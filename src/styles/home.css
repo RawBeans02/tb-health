@@ -71,11 +71,12 @@
 
 /* With text this large for the screen, the headline and lede grow down onto the route's diagonal,
    where red on teal can't be read. In Filipino that starts below about ten times the default text
-   size plus 40px: 364px wide with a 32px default text size, or 202px with the default 16px (a
-   390pt iPhone zoomed to 200% is 195px). The route and its stops are decorative, so at 10em + 64px
-   or narrower they go and the text stays on the plain map. An em in a media query is the
-   browser's default text size, so the rule follows that setting; page zoom narrows the width it
-   compares. hero.spec measures it; the lead's sweep is in docs/AUDIT-build.md (step 17). */
+   size plus 40px: 364px wide with a 32px default text size, or 202px with the default 16px, which
+   browser zoom that narrows the page can reach. The route and its stops are decorative, so at
+   10em + 64px or narrower they go and the text stays on the plain map. An em in a media query is
+   the browser's default text size, so the rule follows that setting; zoom that narrows the page
+   narrows the width it compares. hero.spec measures it; the lead's sweep is in
+   docs/AUDIT-build.md (step 17). */
 @media (max-width: calc(10em + 64px)) {
   .hero-route,
   .map-dot {

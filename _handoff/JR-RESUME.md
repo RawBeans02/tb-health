@@ -14,6 +14,7 @@
     - before/after shots in `shots/`.
   - Chromium's element and full-page screenshots drop a CDP default size back to 16px, so the shots are window screenshots.
 - **Found, pre-existing:** the skip link hides at `top: -64px`, so from a 26px default text size it peeks out (Filipino at 320px, 38px). From 28px it shows in both languages (`skip.txt`). In the owner queue, with the lead's offer to fix it before production.
+- **Open: whether phones reach either case.** The measured conditions are a 28 to 32px default text size at 320 to 360px wide, and the default 16px at 160 to 200px wide. Whether iOS Safari's aA zoom or Android's text scaling narrows the page, raises the default size, or does something else isn't known. The owner's zoom check on the test copy (owner queue) answers it. If phones only enlarge the text, the rule may not fire there: measure that case next.
 - **Next:** the owner's yes in the Account Admin's chat. Then line 5, the live check. Production only on the owner's OK, built from 8f01e7b and the docs commit after it.
 
 ## Before (20 Nov 2026, 16:36): step 17 done for the test copy; the lead's calls on the builder's items

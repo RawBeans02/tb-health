@@ -22,10 +22,11 @@ const PHONES = [320, 390];
 // took the lungs off phones, not that layout.
 const ROUTE_WIDTHS = [320, 360, 390, 414, 600, 620, 767];
 const CASING = 21; // half the casing's stroke (home.css, .map-casing)
-// With a larger default text size, or a viewport zoomed in below 320px, the route and its stops go
+// With a larger default text size, or a viewport narrower than 320px, the route and its stops go
 // at 10em + 64px or narrower, an em being the default text size (home.css). The cells are the
 // riskiest of the lead's sweep (20 Nov 2026; docs/AUDIT-build.md, step 17), on each side of the
-// rule's edge: the default 16px zoomed in (200% on a 390pt iPhone is 195px), then larger sizes.
+// rule's edge: the default 16px at 190 to 240px wide (browser zoom that narrows the page reaches
+// it), then larger sizes.
 const hiddenUpTo = (px: number) => 10 * px + 64;
 const PHONE_TO_TABLET = [320, 360, 375, 390, 414, 600, 767];
 const LARGER_TEXT: [number, number[]][] = [
@@ -164,12 +165,12 @@ test.describe('the headline and the lede (Home.dc.html:56–65)', () => {
     // be read on the teal route (1.06:1 in light, 1.77:1 in dark). At 10em + 64px or narrower the
     // route and its stops go (home.css). At every cell here no line crosses what shows. The
     // clearance is checked before the rule, so a build without the rule fails on the clearance.
-    // Chromium only: the default text size is set through the DevTools protocol (textsize.spec.ts).
+    // A larger default text size is set through the DevTools protocol, so those rows run in
+    // Chromium only (textsize.spec.ts); the 16px row needs none and runs in WebKit too.
     for (const [px, widths] of LARGER_TEXT) {
       test(`${lang} with a ${px}px default text size, ${widths[0]} to ${widths.at(-1)}px: no line crosses the route or a stop that shows, and at ${hiddenUpTo(px)}px or narrower they don't show`, async ({ page, browserName }) => {
-        test.skip(browserName !== 'chromium', 'sets the default text size through CDP');
-        const cdp = await page.context().newCDPSession(page);
-        await cdp.send('Page.setFontSizes', { fontSizes: { standard: px } });
+        test.skip(px !== 16 && browserName !== 'chromium', 'sets the default text size through CDP');
+        if (px !== 16) await (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: px } });
         for (const width of widths) {
           await page.setViewportSize({ width, height: 844 });
           await page.goto(lang === 'fil' ? '/fil' : '/');
