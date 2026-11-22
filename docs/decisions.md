@@ -4,6 +4,50 @@ Decisions the owner (Rovince) made, recorded by the TB Health lead. Question num
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 22 November 2026 (owner, in the Account Admin's chat)
+
+### R5. The design v3 release ships the strings that wait on the clinical review (release key [review])
+- **The owner accepts the release check's [review] key for the steps 16 and 17 release.** 20 strings ship before their clinical review:
+  - `care.stopTitle_xray`, `care.stopTitle_test` and `care.stopTitle_meds`;
+  - `care.stopText_xray`, `care.stopText_test` and `care.stopText_meds` (V31);
+  - 14 Learn strings, L6's figure among them (V30).
+- **The yes:** the owner typed "yes TB part B" in the Account Admin's chat at about 22:38 on 22 Nov 2026. Part B, as it was put to him, was production with `--accept=review`, including the five overnight calls (V37).
+- **What follows:** the release ran `npm run release-check -- --accept=review`, and the gate accepted [review] only (`docs/release-2026-11-22.md`). Like R1 and R3, this covers one release; a later release asks again.
+- **Still open:** the clinical review itself. The [REVIEW] flags stay on these strings until it's recorded.
+
+### V37. The five overnight calls of 21 November stand
+- **The calls the Account Admin made for the owner overnight on 21 Nov stand, as the lead recommended them.** Part B's yes (R5) included them.
+- They were "overnight D1" to "D5" in `docs/owner-queue.md`. Those numbers were that night's only; they aren't this file's D-series.
+  - Data keeps design v3's display title, with its phone Lighthouse score at 99, as V33 allows for Learn.
+  - Home's location note stays Design v2's short "Your location stays on your device." for this release. It gets another look with My care's privacy work.
+  - Check's three open items wait while Check is off (V15).
+  - The drop's three stakeholder reference images stay out of the public repository.
+  - This release went without the Linux check (`scripts/linux-check.sh`), as R2 and step 15 did.
+
+## 21 November 2026, evening (owner, in chat with the lead)
+
+### V36. My care is built now, on the plan's recommended defaults
+- **"also do it, stop dragging things, stop deciding what to build or not"**: the owner's words at 18:12:55 on 21 Nov 2026.
+  - They came right after his "Yes, after release" to the question "Go through My care's open decisions after the release?".
+  - The lead had just said the accounts weren't built, because of V28's phase A limit.
+- **The lead's reading:** it lifts V28's limit for local work, meaning code that stores data, on a branch, with made-up data only, on a local Worker and a local D1.
+  - The plan's "Recommended default" column (`docs/MY-CARE-PLAN.md`, section 11) is taken as the answer to decisions 1 to 6 and N1 to N12.
+  - These are defaults taken, not answers given one by one, so each can still change.
+- **Still the owner's, asked when they block:**
+  - any Cloudflare resource, and any push;
+  - an SMS or email provider (production only);
+  - Workers Paid (N8);
+  - which Cloudflare account (N11);
+  - the DPO (decision 5);
+  - the handover (decision 9).
+
+  Decision 8 and the [REVIEW] items go to the consulting doctor.
+- **Unchanged:**
+  - no real patient data, at any point;
+  - medical wording only from the design files or the content pack;
+  - the stage names stay provisional until the doctor confirms them.
+- The work is on the local branch `build/18-my-care`.
+
 ## 21 November 2026 (owner, in chat with the lead)
 
 ### V35. The skip link hides by its own height

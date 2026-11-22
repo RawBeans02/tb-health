@@ -1,6 +1,19 @@
 # JR resume — TB Health
 
-## Now (21 Nov 2026, 05:20): step 17 to production this morning; the skip link fixed (V35, 799eb04)
+## Now (22 Nov 2026, after the release): design v3 is live; My care continues on `build/18-my-care`
+- **Released:** steps 16 and 17 went live on 22 Nov 2026 at 22:55:55, as Cloudflare deployment 09307cdc of 9e48e7c (`docs/release-2026-11-22.md`).
+  - The test copy (deployment 99800336, 21 Nov) and the live site both passed `post-deploy-check`. The live site's run ended at 23:40:04, with nothing incomplete.
+  - The owner's decisions:
+    - R5: the 20 [review] strings, for this release only;
+    - V36: My care is built now, on the plan's recommended defaults;
+    - V37: the five overnight calls stand.
+- **My care:** the builder works on the local branch `build/18-my-care` in `~/Documents/tb-health-sr`, from `_handoff/JR-MY-CARE.md` on that branch. None of it is in the site.
+- **Still the owner's:**
+  - the clinical review of the [review] strings;
+  - the items in `docs/owner-queue.md`;
+  - for My care: any Cloudflare resource or push, an SMS provider, Workers Paid, which Cloudflare account, the DPO and the handover.
+
+## Before (21 Nov 2026, 05:20): step 17 to production this morning; the skip link fixed (V35, 799eb04)
 - **The plan (the owner, through the Account Admin, 04:30):**
   - Step 17 goes live before about 12:00 Manila. Everything the owner runs is ready by about 09:30.
   - SR, the Sr. Builder, works with the lead in its own worktree (`~/Documents/tb-health-sr`, branch `sr/overnight`).
@@ -22,11 +35,11 @@
   - D4: the reference images stay out.
   - D5: no Linux check this release.
   - They go into `docs/decisions.md` once the owner confirms.
-- **The pre-production gate passed on 8a883db** (SR, 04:45 to 05:13; `_local/step17/final-gate/tb-health-sr/`):
+- **The pre-production gate passed on 8a883db** (SR, 04:45 to 05:13; `_local/step17/final-gate/tb-health-sr/`). 8a883db was a local commit with the same code, redone as 9e48e7c before anything was pushed:
   - unit, check; every e2e file in both engines; qa in dark; pwa, iphone, pixel and no-check;
   - the test copy's build;
   - the production build: release-check stops on [review] alone and passes with `--accept=review`.
-  - This docs commit only corrects what the docs say about the test copy, now built from the same commit as production. The gate runs again on it.
+  - Correction (22 Nov): 9e48e7c, the commit that carries this section, does more than correct what the docs said about the test copy. It also records V35's checks and the overnight decisions. The gate ran again on 9e48e7c (05:23 to 06:11) and passed, identical to the first run.
 - **Next:** the morning package (`_local/step17/morning-package.md`) goes to the Account Admin, pinned to this commit:
   1. push the two branches;
   2. the test copy at this commit (it supersedes `test-copy-lines.md`'s 4eb6500 lines);

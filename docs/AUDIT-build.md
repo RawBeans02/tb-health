@@ -2,7 +2,7 @@
 
 The builder's release audit in the SOT format (`design/design_handoff_tb_ph/reference/ultimate-build-source-of-truth.md`). It brings the lead's interim audit (`docs/audit-2026-11-05.md`, snapshot 6f759ff) up to the current build: that audit's findings, N/A rationale and Check routing result stand unless a row below says otherwise. What waits on the owner is in `docs/owner-queue.md`; the release steps are in `docs/HANDOVER.md`.
 
-The first four sections are current: step 17, design v3 on the public pages (`docs/step-17-design-v3.md`), checked on 19 and 20 November 2026 and not released yet; step 16, the Learn figures and Design v2's shorter copy and motion (`docs/step-16-learn-visuals.md`), checked on 18 November 2026 and not released yet; step 15, the v8 fix pass (`docs/step-15-fix-pass.md`), checked at 15.7 on 12 November 2026; and the launch of 9 November. From "Audit record" on, the document is step 14's audit of 5 November, kept as it was, except the rows step 15 changed, which say so.
+The first four sections are current: step 17, design v3 on the public pages (`docs/step-17-design-v3.md`), checked on 19 and 20 November 2026 and released on 22 November 2026 (`docs/release-2026-11-22.md`); step 16, the Learn figures and Design v2's shorter copy and motion (`docs/step-16-learn-visuals.md`), checked on 18 November 2026 and released with it; step 15, the v8 fix pass (`docs/step-15-fix-pass.md`), checked at 15.7 on 12 November 2026; and the launch of 9 November. From "Audit record" on, the document is step 14's audit of 5 November, kept as it was, except the rows step 15 changed, which say so.
 
 ## Step 17: design v3 on the public pages (QA 19 and 20 November 2026)
 
