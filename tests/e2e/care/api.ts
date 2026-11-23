@@ -197,6 +197,15 @@ export async function stubApi(context: BrowserContext, me: Me | null = PATIENT):
     }
     if (!stub.me) return error(route, 401, 'no_session');
     if (path === '/me') return json(route, 200, stub.me);
+    // Phase E (worker/routes/privacy.ts): the export, and the deletion with the PIN again.
+    if (path === '/me/export' && method === 'GET') {
+      return json(route, 200, { format: 'tb-ph-my-care', version: 1, exported_at: '2026-11-23T02:00:00.000Z', account: { id: stub.me.id, role: stub.me.role, display_name: stub.me.display_name }, consents: [] });
+    }
+    if (path === '/me/delete' && method === 'POST') {
+      if (body?.pin !== PIN) return error(route, 401, 'invalid_pin');
+      stub.me = null;
+      return json(route, 204);
+    }
     // A health worker's routes (worker/routes/patients.ts): WORKER's refusals, as worker/access.ts gives them.
     if (path === '/worker' || path.startsWith('/worker/')) {
       if (stub.me.role !== 'worker') return error(route, 403, 'wrong_role');
