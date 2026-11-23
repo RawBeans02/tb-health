@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import type { Db, Stmt } from '../../../worker/db/d1.ts';
 
-const MIGRATIONS = ['0001_auth.sql', '0002_people.sql', '0003_audit.sql', '0004_record.sql', '0005_daily.sql', '0006_sharing.sql'];
+const MIGRATIONS = ['0001_auth.sql', '0002_people.sql', '0003_audit.sql', '0004_record.sql', '0005_daily.sql', '0006_sharing.sql', '0007_retention.sql'];
 
 interface Query extends Stmt {
   readonly sql: string;

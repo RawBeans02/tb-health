@@ -1,6 +1,6 @@
 #!/bin/bash
 # My care's API tests (MY-CARE-PLAN 8.2). The real Worker (worker/index.ts) runs on the cached
-# Wrangler with a fresh local D1: migrations 0001 to 0006 and a seeded admin
+# Wrangler with a fresh local D1: migrations 0001 to 0007 and a seeded admin
 # (scripts/care-seed-admin.mjs). Then Vitest runs tests/api/*.test.ts against it, and the
 # Worker stops. Heavy, so run it through the guard, from the repository root, after
 # `npm ci --ignore-scripts` in worker/:

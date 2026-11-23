@@ -72,7 +72,7 @@ export async function addPerson(db: Db, now: number, requestId: string, person: 
   const actor = { actorId: person.userId, actorRole: person.role } as const;
   await db.batch([
     db
-      .prepare('INSERT INTO profiles (user_id, role, display_name, lang, adult_confirmed_at, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?5)')
+      .prepare('INSERT INTO profiles (user_id, role, display_name, lang, adult_confirmed_at, created_at, updated_at, last_seen_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?5, ?5)')
       .bind(person.userId, person.role, person.displayName, person.lang, now),
     db
       .prepare("INSERT INTO consents (id, user_id, kind, notice_version, lang, agreed_at) VALUES (?1, ?2, 'health_records', ?3, ?4, ?5)")
@@ -84,6 +84,20 @@ export async function addPerson(db: Db, now: number, requestId: string, person: 
     audit(db, now, requestId, { ...actor, action: 'signup', target: `profiles:${person.userId}` }),
     audit(db, now, requestId, { ...actor, action: 'consent_agreed', target: `consents:${consentId}` }),
   ]);
+}
+
+/** A day: a signed-in request marks the account as used at most this often. */
+const SEEN_EVERY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Marks the account as used (0007), at most once a day, so the retention job's inactive-account
+ * rule counts from real use, even through a long session (MY-CARE-PLAN 3.4).
+ */
+export async function markSeen(db: Db, userId: string, now: number): Promise<void> {
+  await db
+    .prepare('UPDATE profiles SET last_seen_at = ?2 WHERE user_id = ?1 AND (last_seen_at IS NULL OR last_seen_at <= ?3)')
+    .bind(userId, now, now - SEEN_EVERY_MS)
+    .run();
 }
 
 /** A health worker's open invitation for this code and number, or null (T5). */

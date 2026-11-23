@@ -50,16 +50,19 @@ export type Attempt =
  * (the lead's call on data-A1). Tries sent at the same moment each get their own place, so at
  * most LOCK.tries of a run ever have their PIN checked. A right PIN then clears the record
  * (succeed); a wrong one leaves the count. window_start marks a run's first try; nothing reads it.
+ * last_try_at is when the last counted try came: the retention job deletes the row some days
+ * after it (0007; MY-CARE-PLAN 3.4).
  */
 export async function beginAttempt(db: Db, key: PhoneKey, now: number): Promise<Attempt> {
   const [upserted, read] = await db.batch([
     db
       .prepare(
-        `INSERT INTO login_guards (phone_hmac, failures, window_start, wrong_since_login) VALUES (?1, 1, ?2, 1)
+        `INSERT INTO login_guards (phone_hmac, failures, window_start, wrong_since_login, last_try_at) VALUES (?1, 1, ?2, 1, ?2)
          ON CONFLICT (phone_hmac) DO UPDATE SET
            failures = failures + 1,
            wrong_since_login = wrong_since_login + 1,
-           window_start = CASE WHEN failures = 0 THEN ?2 ELSE window_start END
+           window_start = CASE WHEN failures = 0 THEN ?2 ELSE window_start END,
+           last_try_at = ?2
          WHERE locked_until IS NULL OR locked_until <= ?2
          RETURNING failures, lockouts, wrong_since_login`,
       )

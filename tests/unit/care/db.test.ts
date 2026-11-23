@@ -1,4 +1,4 @@
-// The Worker's SQL against the real schema (migrations 0001 to 0006), on Node's own SQLite through
+// The Worker's SQL against the real schema (migrations 0001 to 0007), on Node's own SQLite through
 // a stand-in for D1's API (MY-CARE-PLAN 8.2; the lead's call on data-A4). It reaches what the API
 // tests can't easily: an invitation reopened after a failed sign-up, every guard and code step in
 // order, and the people functions one by one. D1 is SQLite; db.batch() is one transaction in both.
@@ -14,6 +14,7 @@ import {
   auditPinReset,
   clearVerification,
   issueInvitation,
+  markSeen,
   openInvitation,
   reopenInvitation,
   updateProfile,
@@ -43,6 +44,18 @@ describe('people (db/people.ts against the schema)', () => {
     expect(raw.prepare('SELECT kind, notice_version, lang FROM consents').all()).toEqual([{ kind: 'health_records', notice_version: 'care-draft-1', lang: 'fil' }]);
     expect(raw.prepare('SELECT action FROM audit_log ORDER BY id').all()).toEqual([{ action: 'signup' }, { action: 'consent_agreed' }]);
     expect(raw.prepare('SELECT count(*) AS n FROM workers').get()).toEqual({ n: 0 });
+  });
+
+  it('marks an account as used at sign-up, then at most once a day (0007, for the retention job)', async () => {
+    const { db, raw } = sqlite();
+    user(raw, 'u1', P(1));
+    await addPerson(db, NOW, 'r1', { userId: 'u1', role: 'patient', displayName: 'Sample patient', lang: 'en', noticeVersion: 'care-draft-1' });
+    const seen = () => (raw.prepare("SELECT last_seen_at FROM profiles WHERE user_id = 'u1'").get() as { last_seen_at: number }).last_seen_at;
+    expect(seen()).toBe(NOW);
+    await markSeen(db, 'u1', NOW + 60 * MINUTE);
+    expect(seen()).toBe(NOW);
+    await markSeen(db, 'u1', NOW + 24 * 60 * MINUTE);
+    expect(seen()).toBe(NOW + 24 * 60 * MINUTE);
   });
 
   it('opens an invitation only for its number, while open; uses it once; reopens it for the same user only (auth-6)', async () => {
@@ -113,6 +126,17 @@ describe('the lockout (guard.ts against the schema; data-A1, T24)', () => {
     for (let i = 0; i < LOCK.tries; i++) await beginAttempt(db, key, later);
     await lock(db, key, 1, later);
     expect((await standing(db, key, later)).lockedMs).toBe(lockLength(1));
+  });
+
+  it("keeps the last counted try's time, for the retention job (0007), and not a refused try's", async () => {
+    const { db, raw } = sqlite();
+    await beginAttempt(db, key, NOW);
+    await beginAttempt(db, key, NOW + MINUTE);
+    expect(raw.prepare('SELECT last_try_at FROM login_guards').get()).toEqual({ last_try_at: NOW + MINUTE });
+    for (let i = 0; i < LOCK.tries; i++) await beginAttempt(db, key, NOW + 2 * MINUTE);
+    await lock(db, key, 0, NOW + 2 * MINUTE);
+    await beginAttempt(db, key, NOW + 3 * MINUTE);
+    expect(raw.prepare('SELECT last_try_at FROM login_guards').get()).toEqual({ last_try_at: NOW + 2 * MINUTE });
   });
 
   it('gives a try past the 5th its own place, so it can be refused unchecked, and that try can lock', async () => {

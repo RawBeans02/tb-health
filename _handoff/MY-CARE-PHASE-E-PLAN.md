@@ -33,14 +33,14 @@
 - **Copy:** no string without a source. A source is the design, the content pack or an owner-approved entry (MC9).
 - **Placeholders:** policy placeholders are named constants in `worker/retention.ts`, marked `PLACEHOLDER (decision 5)`.
 - **Migrations are additive:** 0007 is new, and 0001 to 0006 don't change.
-- **Review:** export, deletion and the access matrix each get a fresh-context review of the diff before the slice is accepted.
+- **Review:** a fresh-context review of the export, the deletion and the access matrix, on the diff, before E5 is accepted.
 
 ## 1. Scope (P:1238: "Privacy pack: notice and consent slots, export, deletion, retention jobs, DPO contact")
 
 ### 1.1 What phase E builds
 
 1. **Migration 0007:**
-   - `login_guards.last_wrong_at`: the time of the last wrong PIN (P:550 says phase E adds it).
+   - `login_guards.last_try_at`: when the last counted try came (P:550 says phase E adds it). Tries are counted before their PIN is checked, and a right PIN deletes the row or takes its try back, so a row that stays was left by wrong tries.
    - `profiles.last_seen_at`: a signed-in request sets it, at most once a day. The inactive-account rule (P:548) counts from it, because a long session can stay in use without a new log-in.
 2. **The retention job:** daily, through the Worker's `scheduled` handler. It writes one `retention_purge` audit row per run.
 
@@ -95,13 +95,14 @@
 | Slice | Work | Proof |
 |---|---|---|
 | E0 | This plan; the handoff's notes on the one-commit line and the phase D calls | grep for names and paths |
-| E1 | 0007 and its writers (the guard's wrong try, `last_seen_at`) | unit tests on the real migrations; Worker `tsc` |
-| E2 | `worker/retention.ts`, the `scheduled` handler, the production gate | unit tests per rule; the hygiene test allows audit deletes in `retention.ts` only |
-| E3 | The export | a test that lists every table from the schema; access matrix rows; fresh-context review |
-| E4 | The deletion | a test that finds no row holding the id, the number or its hash, except as 1.1 says; fresh-context review |
-| E5 | The account area's controls (needs MC9) | `test:care`; the public proof |
-| E6 | Browser tests: download, delete, the sheet | `test:care` |
-| E7 | Records: `docs/decisions.md` (MC9), the plan's open points, the handoff | full checks; grep |
+| E1 | 0007 and its writers: the guard's tries, `last_seen_at` at sign-up and on signed-in requests | unit tests on the real migrations; Worker `tsc` |
+| E2 | The deletion's data layer, `worker/db/erase.ts`, which E3's job and E5's route share | a test that seeds every table in the schema and finds nothing of the person left except what 1.1 item 4 keeps |
+| E3 | `worker/retention.ts`, the `scheduled` handler, the production gate | unit tests per rule; the hygiene test allows audit deletes in `retention.ts` only |
+| E4 | The export's data layer | a test that seeds every table and checks each is exported or left out with a reason |
+| E5 | The routes, `GET /me/export` and `POST /me/delete`, and their access matrix rows | API tests; fresh-context review of E2 to E5 |
+| E6 | The account area's controls (needs MC9) | `test:care`; the public proof |
+| E7 | Browser tests: download, delete, the sheet | `test:care` |
+| E8 | Records: `docs/decisions.md` (MC9), the plan's open points, the handoff | full checks; grep |
 
 ## 3. Copy (MC9)
 
