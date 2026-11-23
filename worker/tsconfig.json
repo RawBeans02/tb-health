@@ -1,0 +1,25 @@
+{
+  // The Worker's own type check (MY-CARE-PLAN 2.4), apart from the site's:
+  //   npx tsc -p worker/tsconfig.json
+  // Run `npm ci` in worker/ first: the account library is worker/'s own dependency
+  // (worker/package.json), never the site's.
+  // worker/ uses its own narrow types for D1 and the assets binding (db/d1.ts, env.ts), so it
+  // needs only the web platform's types, and Node's for pin.ts's scrypt (nodejs_compat).
+  // tests/unit/care/hygiene.test.ts keeps every other Node API out of worker/. The care unit
+  // tests and the API tests read files, so they use Node's types too.
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "WebWorker"],
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true
+  },
+  "include": ["./**/*.ts", "../tests/unit/care/**/*.ts", "../tests/api/**/*.ts"]
+}

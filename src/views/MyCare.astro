@@ -1,0 +1,49 @@
+---
+// My care (MY-CARE-PLAN; design/v8/MyCare.dc.html). Built only when TBPH_CARE=true: its pages, in
+// src/care-pages, are added by astro.config.mjs (B22), and nothing in src/pages leads here. The
+// record is the server's, so the island (src/islands/care/MyCare.tsx) renders the loading state
+// here (MyCare.dc.html:42-49) and fills it from the API. Kept out of search (noindex), and no in-place language switch:
+// the other language's page loads the record again (B14).
+import MyCareIsland from '../islands/care/MyCare.tsx';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { account } from '../content/account.ts';
+import { careChecked, careDow, careFeel, careKind, careMeta, careStage, careWhy, myCare } from '../content/mycare.ts';
+import { pick } from '../content/types.ts';
+import { toLang, type Lang } from '../lib/i18n.ts';
+import { CARE_PATIENTS_PAGE } from '../lib/care-paths.ts';
+import '../styles/care.css';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = pick(myCare, lang);
+// The alpha's banner (B15): a release build (TBPH_PRODUCTION=true) leaves it out. Read from the
+// environment, as build-headers.mjs reads it.
+const banner = process.env.TBPH_PRODUCTION !== 'true';
+---
+<BaseLayout lang={lang} title={careMeta.careTitle} description={careMeta.careDescription} current="care" noindex>
+  {banner && <p class="tb-banner" role="note"><i aria-hidden="true">!</i><span>{t.banner}</span></p>}
+  <main id="main" tabindex="-1" class="care">
+    <div class="c-wrap">
+      <MyCareIsland
+        client:load
+        lang={lang}
+        t={t}
+        stages={pick(careStage, lang)}
+        kinds={pick(careKind, lang)}
+        dow={pick(careDow, lang)}
+        feel={pick(careFeel, lang)}
+        why={pick(careWhy, lang)}
+        checked={pick(careChecked, lang)}
+        eLogout={pick(account, lang).eLogout}
+        eCodeInvalid={pick(account, lang).eCodeInvalid}
+        eLocked={pick(account, lang).eLocked}
+        eLocked1={pick(account, lang).eLocked1}
+        accountHref={toLang('/care/account', lang)}
+        patientsHref={toLang(CARE_PATIENTS_PAGE, lang)}
+      />
+    </div>
+  </main>
+</BaseLayout>

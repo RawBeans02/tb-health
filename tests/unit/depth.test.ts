@@ -11,6 +11,8 @@ const STYLES = readdirSync('src/styles').filter((f) => f.endsWith('.css')).map((
 const RULES = STYLES.flatMap(styleRules);
 const value = (r: StyleRule, property: string) => r.decls.filter(([p]) => p === property).map(([, v]) => v);
 const where = (r: StyleRule) => `${r.file}: ${r.selectors.join(', ')}${r.at.length ? ` in ${r.at.join(' ')}` : ''}`;
+/** My care's stylesheet: only the care views import it, and only care builds have them (D1). */
+const CARE_CSS = join('src', 'styles', 'care.css');
 
 describe('card depth (design v3: every white group gets --card-shadow; call 8)', () => {
   // A white group: the group radius on a surface fill (README's grouped list, About's cards, Data's
@@ -26,7 +28,18 @@ describe('card depth (design v3: every white group gets --card-shadow; call 8)',
   it('every white group carries the card shadow, and nothing else does', () => {
     expect(white.filter((r) => !value(r, 'box-shadow').includes('var(--card-shadow)')).map(where)).toEqual([]);
     const shadowed = RULES.filter((r) => r.decls.some(([p, v]) => p === 'box-shadow' && v.includes('--card-shadow')));
-    expect(shadowed.filter((r) => !white.includes(r)).map(where)).toEqual([]);
+    expect(shadowed.filter((r) => !white.includes(r) && r.file !== CARE_CSS).map(where)).toEqual([]);
+  });
+
+  it("My care's white groups (care.css, care builds only) are theme.css's three: a card, a list and the hero, each on a surface fill with its own radius", () => {
+    const care = RULES.filter((r) => r.file === CARE_CSS && r.decls.some(([p, v]) => p === 'box-shadow' && v.includes('--card-shadow')));
+    // And the QR's card (theme.css:868; phase D), white in both themes so scanners read it.
+    expect(care.map(where)).toEqual([`${CARE_CSS}: .c-card`, `${CARE_CSS}: .c-list`, `${CARE_CSS}: .c-hero`, `${CARE_CSS}: .c-qr`]);
+    for (const r of care) {
+      expect(value(r, 'box-shadow'), where(r)).toEqual(['var(--card-shadow)']);
+      expect(value(r, 'background'), where(r)).toEqual([r.selectors.includes('.c-qr') ? 'var(--qr-bg)' : 'var(--surface)']);
+    }
+    expect(care.map((r) => value(r, 'border-radius')[0])).toEqual(['22px', '22px', '28px', '20px']); // theme.css:766, :767, :825, :868
   });
 
   it('print has no card shadow: a page prints flat, as before design v3', () => {

@@ -11,6 +11,7 @@
 //   node scripts/serve-dist.mjs [--port 4322]   (0: any free port; it prints the address it got)
 // The browser tests start it on their own port (scripts/test-port.mjs), Lighthouse on port 0.
 
+import { headersFor as readHeaders } from './headers-file.mjs';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
@@ -57,28 +58,10 @@ function nearest404(urlPath) {
   }
 }
 
-// dist/_headers as Cloudflare Pages and Netlify read it: a path pattern (`*` matches
-// anything), then its headers indented below. Every matching rule applies, and a header two
-// rules set is joined with a comma, as Cloudflare does. Read per request, since a rebuild
-// rewrites it while the server runs.
+// dist/_headers, read per request, since a rebuild rewrites it while the server runs.
 function headersFor(urlPath) {
   const file = join(root, '_headers');
-  if (!isFile(file)) return {};
-  const out = {};
-  let applies = false;
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
-    if (!line.trim() || line.trim().startsWith('#')) continue;
-    if (!/^\s/.test(line)) {
-      const pattern = line.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
-      applies = new RegExp(`^${pattern}$`).test(urlPath);
-    } else if (applies) {
-      const colon = line.indexOf(':');
-      const name = line.slice(0, colon).trim();
-      const value = line.slice(colon + 1).trim();
-      out[name] = out[name] ? `${out[name]}, ${value}` : value;
-    }
-  }
-  return out;
+  return isFile(file) ? readHeaders(readFileSync(file, 'utf8'), urlPath) : {};
 }
 
 const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.webmanifest', '.svg', '.txt', '.xml']);

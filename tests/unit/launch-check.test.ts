@@ -15,7 +15,7 @@ import { pick } from '../../src/content/types.ts';
 import { headersFile } from '../../src/lib/headers.ts';
 import { forBuild } from '../../src/lib/nav.ts';
 import { PLACEHOLDER_SITE } from '../../src/lib/site.ts';
-import { ACCEPTABLE, applyAccept, assess, manilaToday, parseArgs, readBuild, viewTitleDashes } from '../../scripts/launch-check.mjs';
+import { ACCEPTABLE, applyAccept, assess, CARE_DICTS, manilaToday, parseArgs, readBuild, viewTitleDashes } from '../../scripts/launch-check.mjs';
 
 type Str = { id: string; en: string; fil: string; origin: string; src: string[]; flags?: string[] };
 const str = (id: string, flags?: string[], extra: Partial<Str> = {}): Str => ({ id, en: 'Text', fil: 'Teksto', origin: 'pack', src: ['pack', 'pack'], flags, ...extra });
@@ -111,6 +111,22 @@ describe('assess: each key and its trigger', () => {
     expect(keys(ready({ build: { home: LIVE, check: BOTH, headers: null } }))).toEqual(['no-headers']);
     expect(keys(ready({ build: { home: LIVE, check: BOTH, headers: HEADERS.replace('max-age=31536000', 'max-age=0') } }))).toEqual(['headers']);
     expect(keys(ready({ build: { home: LIVE, check: BOTH, headers: '' } }))).toEqual(['headers']);
+  });
+
+  it("care's copy counts only in a build with My care, so a public build's verdict is as before (B12)", () => {
+    const careStrings = [str('myCare.h1', ['REVIEW']), str('account.eLogin', undefined, { en: '', fil: '', origin: 'owner', src: ['owner', 'owner'] }), str('careChrome.nav_care'), str('myPatients.h1', ['REVIEW']), str('careStatus.check', ['REVIEW']), str('careHow.call', ['REVIEW'])];
+    expect(keys(ready({ strings: [str('nav.home'), str('check.q1'), ...careStrings] }))).toEqual([]);
+    const care = ready({ strings: [str('nav.home'), str('check.q1'), ...careStrings], build: { home: LIVE, check: BOTH, headers: headersFile(true, true) } });
+    expect(keys(care)).toEqual(['owner-strings', 'review', 'care', 'headers']);
+  });
+
+  it("lists every dictionary of My care's copy as care-only, so none counts in a public build (B12)", async () => {
+    const exported = await Promise.all(['mycare', 'account', 'careChrome', 'patients'].map(async (file) => Object.keys(await import(`../../src/content/${file}.ts`))));
+    expect(exported.flat().sort()).toEqual([...CARE_DICTS].sort());
+  });
+
+  it("care: My care in the build (TBPH_CARE=true) blocks, and no --accept clears it (V27)", () => {
+    expect(keys(ready({ build: { home: LIVE, check: BOTH, headers: headersFile(true, true) } }))).toEqual(['care', 'headers']);
   });
 
   it('check-pages: Check in one language only blocks, and its review still counts (B74)', () => {
@@ -347,7 +363,7 @@ describe('parseArgs and applyAccept: the exit-2 refusals', () => {
   });
 
   it('refuses the keys that can never be accepted', () => {
-    for (const key of ['privacy-row', 'synthetic', 'no-build', 'no-data', 'no-headers', 'headers', 'check-pages', 'domain', 'not-production']) {
+    for (const key of ['privacy-row', 'synthetic', 'no-build', 'no-data', 'no-headers', 'headers', 'check-pages', 'domain', 'not-production', 'care']) {
       expect(ACCEPTABLE).not.toContain(key);
       expect(applyAccept([...blocking, { key, text: '' }], [key])).toHaveProperty('error');
     }

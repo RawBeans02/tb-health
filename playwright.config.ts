@@ -11,6 +11,8 @@ import { testPort } from './scripts/test-port.mjs';
 // iphone and pixel (the @phone smoke set); no-check runs through `npm run test:no-check`, which
 // builds without Check, then the sample again:
 //   GUARD_NO_DOCKER=1 _handoff/lowmem-run.sh bash -c '. ~/.nvm/nvm.sh && nvm use >/dev/null && npm run test:e2e -- --project=chromium'
+// My care's tests (tests/e2e/care/) run against a care build through `npm run test:care`, which
+// builds the sample with TBPH_CARE=true, runs the care project, then builds the sample again.
 const port = testPort();
 
 export default defineConfig({
@@ -33,14 +35,28 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /(pwa|no-check|phone)\.spec\.ts/ },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: /(pwa|no-check|phone)\.spec\.ts/ },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /(pwa|no-check|phone)\.spec\.ts|[\\/]care[\\/]/ },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: /(pwa|no-check|phone)\.spec\.ts|[\\/]care[\\/]/ },
     { name: 'pwa', use: { ...devices['Desktop Chrome'], serviceWorkers: 'allow' }, testMatch: /pwa\.spec\.ts/ },
     // Against a build without Check (Q9): run through `npm run test:no-check`, which builds it.
     { name: 'no-check', use: { ...devices['Desktop Chrome'] }, testMatch: /no-check\.spec\.ts/ },
+    // Against a build with My care (TBPH_CARE=true), its API answered by synthetic fixtures: run
+    // through `npm run test:care`, which builds it.
+    // Chromium's fake camera, allowed, for My patients' scanner (phase D, D11): a test pattern with no
+    // QR in it, so the tests read codes through a stand-in BarcodeDetector. Real scanning is
+    // checked on phones (MY-CARE-PLAN 8.6).
+    {
+      name: 'care',
+      use: {
+        ...devices['Desktop Chrome'],
+        permissions: ['camera'],
+        launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
+      },
+      testMatch: /[\\/]care[\\/].*\.spec\.ts/,
+    },
     // Real phone settings (user agent, touch, screen) on the @phone smoke set (audit B42).
-    { name: 'iphone', use: { ...devices['iPhone 13'] }, grep: /@phone/, testIgnore: /(pwa|no-check)\.spec\.ts/ },
-    { name: 'pixel', use: { ...devices['Pixel 7'] }, grep: /@phone/, testIgnore: /(pwa|no-check)\.spec\.ts/ },
+    { name: 'iphone', use: { ...devices['iPhone 13'] }, grep: /@phone/, testIgnore: /(pwa|no-check)\.spec\.ts|[\\/]care[\\/]/ },
+    { name: 'pixel', use: { ...devices['Pixel 7'] }, grep: /@phone/, testIgnore: /(pwa|no-check)\.spec\.ts|[\\/]care[\\/]/ },
   ],
   webServer: {
     command: `node scripts/serve-dist.mjs --port ${port}`,

@@ -1,6 +1,7 @@
 ---
 // Both languages' strings for everything outside <main>, inlined as JSON for
 // scripts/inplace.ts. Only on pages that can switch language in place (PLAN §4.2).
+import { careChrome } from '../content/careChrome.ts';
 import { chrome } from '../content/chrome.ts';
 import { fill, pick, type Str } from '../content/types.ts';
 import { formatDate, LAST_UPDATED } from '../lib/dates.ts';
@@ -18,7 +19,9 @@ const strings = Object.fromEntries(
   LANGS.map((lang) => {
     // Without Check (Q9) its nav label stays out too: nothing would show it, but it would ship.
     const t = forBuild(pick(chrome, lang), features);
-    return [lang, { ...t, credit: fill(t.credit, { date: formatDate(LAST_UPDATED, lang) }), title: title[lang], description: description?.[lang] ?? '' }];
+    // My care's labels only in a build with it (TBPH_CARE=true), so a public page's JSON is unchanged (B12).
+    const care = features.care ? pick(careChrome, lang) : {};
+    return [lang, { ...t, ...care, credit: fill(t.credit, { date: formatDate(LAST_UPDATED, lang) }), title: title[lang], description: description?.[lang] ?? '' }];
   }),
 );
 // "<" escaped so the JSON can't close the <script> element.

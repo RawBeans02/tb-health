@@ -1,0 +1,1920 @@
+/* My care (MY-CARE-PLAN; design/v8/MyCare.dc.html, Account.dc.html), from theme.css's "My care
+   (v3)" rules on the site's own tokens. Only the care views import this file, and only builds with
+   My care (TBPH_CARE=true) have those pages, so none of it reaches the public site
+   (tests/unit/care-pages.test.ts). The design's inline style attributes are classes here: the
+   CSP allows no inline styles. */
+
+/* Care-only tokens (design v3's --tb-skel and --tb-sheet-fill, theme.css:20, :87, :604), on the care
+   pages' <main class="care"> and the sheet: never in tokens.css, whose name sets are pinned
+   (tests/unit/tokens.test.ts). Dark values follow the site's screen-only dark query. The QR's
+   colours (theme.css:36-37) are dark on white in both themes, as scanners read them best. */
+.care,
+.tb-sheet-root {
+  --skel: color-mix(in srgb, var(--ink) 10%, transparent);
+  --sheet-fill: rgba(244, 246, 247, 0.92);
+  --qr-bg: #FFFFFF;
+  --qr-fg: #101820;
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  .care,
+  .tb-sheet-root {
+    --sheet-fill: rgba(20, 28, 33, 0.92);
+  }
+}
+
+/* The test version's banner (theme.css .tb-banner), under the header on both pages. Alpha builds
+   only: a build with TBPH_PRODUCTION=true leaves it out (B15). */
+.tb-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+  background: var(--ink-fill);
+  color: var(--on-ink);
+  font-size: var(--text-15);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The ! sits in a fixed 20px circle, so it keeps the design's 13px. */
+.tb-banner > i {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* The page column (theme.css .c-wrap): 760px for My care, 560px for the account page, 1180px for
+   My patients' list and record side by side (Doctor.dc.html:41). */
+.c-wrap {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 760px;
+  padding: clamp(20px, 4.5vw, 44px) max(clamp(16px, 4vw, 48px), env(safe-area-inset-right)) clamp(96px, 12vw, 120px) max(clamp(16px, 4vw, 48px), env(safe-area-inset-left));
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+
+.c-wrap--narrow {
+  max-width: 560px;
+}
+
+.c-wrap--wide {
+  max-width: 1180px;
+}
+
+/* Loading blocks (theme.css .tb-skel): the record's shape while it loads.
+   They pulse unless motion is reduced (global.css stops every animation then). */
+.tb-skel {
+  display: block;
+  border-radius: 10px;
+  background: var(--skel);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tb-skel {
+    animation: tb-pulse 1.1s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes tb-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* MyCare.dc.html:44-48: the title's width, then the three cards. */
+.c-loading {
+  display: grid;
+  gap: 24px;
+}
+
+.c-loading > .tb-skel:nth-of-type(1) {
+  width: 46%;
+  height: 44px;
+}
+
+.c-loading > .tb-skel:nth-of-type(2) {
+  height: 236px;
+  border-radius: 28px;
+}
+
+.c-loading > .tb-skel:nth-of-type(3) {
+  height: 168px;
+  border-radius: 22px;
+}
+
+.c-loading > .tb-skel:nth-of-type(4) {
+  height: 300px;
+  border-radius: 22px;
+}
+
+/* My patients' list while it loads (Doctor.dc.html:43-47): the title, the chips, the list. */
+.c-loading--patients {
+  gap: 16px;
+  max-width: 392px;
+}
+
+.c-loading--patients > .tb-skel:nth-of-type(1) {
+  width: 70%;
+  height: 44px;
+}
+
+.c-loading--patients > .tb-skel:nth-of-type(2) {
+  height: 44px;
+  border-radius: 999px;
+}
+
+.c-loading--patients > .tb-skel:nth-of-type(3) {
+  height: 380px;
+  border-radius: 22px;
+}
+
+/* The account page's layouts (Account.dc.html:41, :65, :68: the design's inline grids). */
+.c-form {
+  display: grid;
+  gap: 20px;
+}
+
+.c-panel {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+
+/* My care's layouts and text (MyCare.dc.html's inline styles, as classes). */
+.c-stack {
+  display: grid;
+  gap: 24px;
+}
+
+/* Small stacks: the eyebrow over the title (MC:78), a bar over its line (MC:147), the end of the page (MC:235). */
+.c-titles {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.c-gap-6 {
+  gap: 6px;
+}
+
+.c-gap-10 {
+  gap: 10px;
+}
+
+.c-gap-20 {
+  gap: 20px;
+}
+
+/* A card's heading with its note on the right (MC:84, :126, :141). */
+.c-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+
+/* The month's title with its arrows (MC:153). */
+.c-head--center {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+
+.c-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.c-start {
+  justify-self: start;
+}
+
+/* The signed-out, failed and other short states (MC:51, :59, :68). */
+.c-narrow {
+  max-width: 34rem;
+}
+
+.c-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+
+.c-dose-text {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+/* A medicine's name, the next visit's date (MC:95, :171). */
+.c-name {
+  font-size: var(--text-18);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.c-taken-at {
+  font-size: var(--text-18);
+  font-weight: 700;
+  color: var(--teal-deep);
+}
+
+/* No medicines yet (MC:117-120). */
+.c-empty {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 8px 0 4px;
+}
+
+.c-empty > p {
+  color: var(--secondary);
+}
+
+/* A card's text (MC:118, :127). */
+.c-body {
+  font-size: var(--text-18);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.c-body-17 {
+  font-size: var(--text-17);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* The design's muted lines at 17px (MC:133, :175, :185, :197, :208). */
+.c-muted.c-17 {
+  font-size: var(--text-17);
+}
+
+/* The stage's name (MC:145). */
+.c-stage {
+  font-size: var(--text-19);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.c-next {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.c-place {
+  font-size: var(--text-17);
+  line-height: 1.4;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+
+/* The emergency line (MC:236). */
+.c-safety {
+  font-size: var(--text-17);
+  line-height: 1.5;
+  color: var(--secondary);
+  text-wrap: pretty;
+}
+
+/* C9's sections (MC:126-220). */
+.c-gap-4 {
+  gap: 4px;
+}
+
+.c-muted.c-16 {
+  font-size: var(--text-16);
+}
+
+.c-wrap-any {
+  overflow-wrap: anywhere;
+}
+
+.c-none {
+  flex: none;
+}
+
+/* The weight now, its change and date, with the trend beside them (MC:181). */
+.c-weight {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* My records: a section, not a card (MC:189). */
+.c-section {
+  display: grid;
+  gap: 14px;
+}
+
+.c-seg--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.c-row--top {
+  align-items: flex-start;
+}
+
+.c-entry {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.c-entry-meta {
+  font-size: var(--text-15);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A question (MC:207). */
+.c-q {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--separator);
+}
+
+.c-q-text {
+  font-size: var(--text-17);
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- The account page's sign-up (Account.dc.html:48-127) ---------- */
+
+.c-gap-8 {
+  gap: 8px;
+}
+
+.c-gap-22 {
+  gap: 22px;
+}
+
+.c-seg--2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* A role: its name over its note (AC:71). */
+.c-role {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+/* The consent and 18+ ticks, each a card holding one checkbox row (AC:103-109). */
+.c-card--tight {
+  padding: 4px 16px;
+}
+
+.c-consent {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 12px 0;
+  border: 0;
+}
+
+.c-consent-text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-17);
+  line-height: 1.45;
+}
+
+/* The test version's "Draft" on the consent (MC6): a small outlined tag above its words. */
+.c-draft {
+  display: table;
+  margin-bottom: 6px;
+  padding: 0 8px;
+  border: 1.5px solid var(--control-edge);
+  border-radius: 8px;
+  font-size: var(--text-14);
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--secondary);
+}
+
+.c-mark--sm {
+  width: 36px;
+  height: 36px;
+}
+
+.c-mark--sm > svg {
+  width: 20px;
+  height: 20px;
+}
+
+.c-privacy {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text-16);
+  font-weight: 700;
+}
+
+/* The alpha's privacy note, opened in place by the privacy link (MC7). */
+.c-privacy-note {
+  justify-self: start;
+  display: grid;
+  gap: 6px;
+}
+
+summary.c-privacy {
+  color: var(--teal-deep);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.c-back > span {
+  font-size: max(26px, 1.625rem);
+  line-height: 1;
+}
+
+/* Next, pinned above the floating tab bar while the tab bar shows (theme.css:806-807), and in
+   the flow from the nav's width: 1140px in English and 1240px in Filipino (HANDOFF.md:236;
+   src/lib/breakpoints.ts), as Check's pinned Next is. */
+.c-pin {
+  position: sticky;
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+}
+
+/* A focused field or the error line lands clear of the pinned Next (review a11y-1), as global.css
+   does for Check's Next bar: the tab bar's 88px, Next's 58px and a gap; at most half the window. */
+html:has(.c-pin) {
+  scroll-padding-bottom: min(calc(158px + env(safe-area-inset-bottom)), 50vh);
+}
+
+@media (min-width: 71.25em) {
+  html[lang='en'] .c-pin {
+    position: static;
+  }
+
+  html[lang='en']:has(.c-pin) {
+    scroll-padding-bottom: 0;
+  }
+}
+
+@media (min-width: 77.5em) {
+  html[lang='fil'] .c-pin {
+    position: static;
+  }
+
+  html[lang='fil']:has(.c-pin) {
+    scroll-padding-bottom: 0;
+  }
+}
+
+/* ---------- Type (theme.css:760-765) ---------- */
+
+/* A heading that takes focus when its screen appears (a step, a log-out): no ring for that. */
+.c-h1:focus {
+  outline: none;
+}
+
+.c-h1 {
+  font-weight: 700;
+  font-size: var(--text-h1);
+  line-height: 1.06;
+  letter-spacing: -0.022em;
+  color: var(--tb-red);
+  text-wrap: balance;
+}
+
+.c-h2 {
+  font-size: clamp(1.2rem, 1.1rem + 0.5vw, 1.4rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.c-lede {
+  font-size: var(--text-19);
+  line-height: 1.5;
+  color: var(--secondary);
+  text-wrap: pretty;
+}
+
+.c-eyebrow {
+  font-size: var(--text-15);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.c-muted {
+  font-size: var(--text-15);
+  line-height: 1.45;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.c-label {
+  font-size: var(--text-16);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.c-err {
+  font-size: var(--text-16);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--tb-red);
+}
+
+/* ---------- Cards and lists (theme.css:766-772): white groups with the card shadow ---------- */
+
+.c-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  min-width: 0;
+}
+
+.c-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.c-list > li {
+  padding-left: 16px;
+}
+
+.c-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 16px 12px 0;
+  border-top: 1px solid var(--separator);
+  min-width: 0;
+}
+
+.c-list > li:first-child .c-row {
+  border-top: 0;
+}
+
+/* A row that is a button: a choice in a sheet's list. */
+.c-opt {
+  width: 100%;
+  background: none;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+/* A choice's words (the design's inline 18px, bold when chosen). */
+.c-opt-label {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-18);
+  line-height: 1.3;
+}
+
+.c-opt[aria-checked='true'] .c-opt-label {
+  font-weight: 700;
+}
+
+/* The list clips (radius, overflow hidden), so a row's ring is drawn inside, as ui.css's link
+   rows do (review C6, care-1). */
+.c-opt:focus-visible {
+  outline-offset: -3px;
+}
+
+.c-plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.c-tick {
+  flex: none;
+  width: 24px;
+  text-align: center;
+  font-size: var(--text-20);
+  font-weight: 700;
+  color: var(--teal-ink);
+}
+
+.c-chev {
+  flex: none;
+  font-size: max(24px, 1.5rem);
+  line-height: 1;
+  color: var(--chevron);
+}
+
+/* A choose-several list shows an empty box on every row that isn't chosen (theme.css:899-901). */
+.c-pickbox {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 2px solid var(--control-edge);
+  display: grid;
+  place-items: center;
+  font-size: var(--text-17);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--on-teal);
+}
+
+.c-pickbox[data-on='1'] {
+  background: var(--teal);
+  border-color: var(--teal);
+}
+
+/* ---------- Fields (theme.css:773-776) ---------- */
+
+/* A field with its label above (the design's inline grid). */
+.c-fieldset {
+  display: grid;
+  gap: 8px;
+}
+
+.c-field {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 14px;
+  border: 1.5px solid var(--control-edge);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-18);
+}
+
+textarea.c-field {
+  padding: 12px 14px;
+  min-height: 104px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.c-field[aria-invalid='true'] {
+  border-color: var(--tb-red);
+}
+
+.c-field-code {
+  text-align: center;
+  font-size: max(28px, 1.75rem);
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  padding-left: 0.32em;
+  font-variant-numeric: tabular-nums;
+  min-height: 64px;
+}
+
+/* ---------- Buttons and links (theme.css:777-782) ---------- */
+
+.c-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--teal);
+  color: var(--on-teal);
+  font: inherit;
+  font-size: var(--text-19);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: center;
+}
+
+.c-btn-sm {
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: var(--text-17);
+  flex: none;
+}
+
+.c-btn-block {
+  width: 100%;
+}
+
+.c-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--teal-tint-13);
+  color: var(--teal-deep);
+  font: inherit;
+  font-size: var(--text-17);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: center;
+}
+
+.c-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  font: inherit;
+  font-size: var(--text-16);
+  font-weight: 700;
+  color: var(--teal-deep);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  text-align: left;
+}
+
+.c-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: -2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-17);
+  font-weight: 700;
+  color: var(--teal-deep);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.c-iconbtn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--teal-tint-13);
+  color: var(--teal-deep);
+  font: inherit;
+  font-size: max(24px, 1.5rem);
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.c-iconbtn[disabled] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* The segmented switch (theme.css:792-794). */
+.c-seg {
+  display: grid;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  border: 1.5px solid var(--control-edge);
+  background: var(--surface);
+}
+
+.c-seg button {
+  overflow-wrap: normal;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-16);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.c-seg button[aria-pressed='true'] {
+  background: var(--ink-fill);
+  color: var(--on-ink);
+  font-weight: 700;
+}
+
+/* Hover only for a mouse (theme.css:783-791), as every :hover on the site. */
+@media (hover: hover) and (pointer: fine) {
+  .c-btn:hover {
+    background: var(--teal-hover);
+    color: var(--on-teal);
+  }
+
+  .c-cap:hover {
+    background: var(--teal-tint-22);
+    color: var(--teal-deep);
+  }
+
+  .c-opt:hover {
+    background: var(--row-hover);
+  }
+
+  .c-link:hover,
+  .c-back:hover {
+    color: var(--ink);
+  }
+
+  .tb-sheet-act:hover {
+    color: var(--ink);
+  }
+
+  .tb-sheet-act[data-primary]:hover {
+    background: var(--teal-hover);
+    color: var(--on-teal);
+  }
+}
+
+/* ---------- Steps, stage strip and bars (theme.css:799-816) ---------- */
+
+.c-steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 5px;
+  max-width: 320px;
+}
+
+.c-steps > i {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.c-steps > i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: var(--teal);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 320ms var(--tb-ease);
+}
+
+.c-steps > i[data-on='1']::after {
+  transform: scaleX(1);
+}
+
+/* A step that enters: a short fade and rise, with motion only. */
+@media (prefers-reduced-motion: no-preference) {
+  .c-enter {
+    animation: c-enter 260ms var(--tb-ease) both;
+  }
+}
+
+@keyframes c-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.c-strip {
+  display: flex;
+  align-items: center;
+}
+
+.c-strip .l {
+  flex: 1;
+  height: 4px;
+  background: var(--track);
+}
+
+.c-strip .l[data-on='1'] {
+  background: var(--teal);
+}
+
+.c-strip .s {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: var(--text-15);
+  font-weight: 700;
+  border: 2px solid var(--control-edge);
+  background: var(--surface);
+  color: var(--secondary);
+}
+
+.c-strip .s[data-state='done'] {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--on-teal);
+}
+
+.c-strip .s[data-state='cur'] {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--on-teal);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--teal);
+}
+
+/* The progress bar: its width is set on the span after hydration (CSSOM; no style attribute). */
+.c-bar {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.c-bar > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--teal);
+}
+
+/* ---------- Today's medicines: the hero (theme.css:825-838) ---------- */
+
+.c-hero {
+  display: grid;
+  gap: 4px;
+  padding: 20px 20px 18px;
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  min-width: 0;
+}
+
+.c-dose {
+  display: grid;
+  gap: 14px;
+  padding: 16px 0;
+  border-top: 1px solid var(--separator);
+}
+
+.c-dose:first-of-type {
+  border-top: 0;
+  padding-top: 10px;
+}
+
+.c-dose-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  align-items: center;
+}
+
+.c-time {
+  font-size: clamp(2.25rem, 1.8rem + 2vw, 3rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.c-mark {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--control-edge);
+  display: grid;
+  place-items: center;
+}
+
+.c-mark::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--teal);
+  opacity: 0;
+  transform: scale(0.82);
+  transition: opacity 180ms var(--tb-ease), transform 320ms var(--tb-ease);
+}
+
+.c-mark > svg {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: var(--on-teal);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 160ms var(--tb-ease) 70ms, transform 280ms var(--tb-ease) 70ms;
+}
+
+.c-mark[data-on='1']::before,
+.c-mark[data-on='1'] > svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Mark and Taken in one place, one fading into the other. Only opacity and transform move, so
+   theme.css's visibility transition (:836-837) isn't ported: the island makes the hidden one
+   inert instead, which also keeps it from focus and the accessibility tree. */
+.c-swap {
+  display: grid;
+}
+
+.c-swap > * {
+  grid-area: 1 / 1;
+  transition: opacity 200ms var(--tb-ease), transform 240ms var(--tb-ease);
+}
+
+.c-swap > [data-show='0'] {
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition: opacity 120ms var(--tb-ease), transform 120ms var(--tb-ease);
+}
+
+.c-taken {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Month view (theme.css:846-859) ---------- */
+
+.c-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 2px;
+  text-align: center;
+}
+
+.c-cal-h {
+  padding: 2px 0 6px;
+  font-size: max(13px, 0.8125rem);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.c-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  font-size: var(--text-16);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.c-day > span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+
+.c-day[data-s='1'] > span {
+  background: var(--teal);
+  color: var(--on-teal);
+  font-weight: 700;
+}
+
+.c-day[data-s='0'] > span {
+  border-color: var(--tb-red);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.c-day[data-s='t'] > span {
+  border: 2px dashed var(--teal);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.c-day[data-today='1']::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.c-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: var(--text-15);
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.c-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.c-key i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+
+.c-key i[data-s='1'] {
+  background: var(--teal);
+}
+
+.c-key i[data-s='0'] {
+  border-color: var(--tb-red);
+}
+
+.c-key i[data-s='t'] {
+  border: 2px dashed var(--teal);
+}
+
+/* ---------- Next visit and weight (theme.css:863-865, 894-896) ---------- */
+
+.c-date {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 64px;
+  height: 68px;
+  border-radius: 16px;
+  background: var(--teal-tint-13);
+  color: var(--teal-deep);
+}
+
+/* The date block is a fixed 64 by 68 box (theme.css:863), so its text stays at the design's px:
+   larger text would spill out of it. */
+.c-date b {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.c-date span {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* The weight trend: each bar's height is set after hydration (CSSOM; no style attribute). */
+.c-spark {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 56px;
+  flex: none;
+}
+
+.c-spark > span {
+  width: 14px;
+  min-height: 8px;
+  border-radius: 5px 5px 2px 2px;
+  background: var(--teal-tint-22);
+}
+
+.c-spark > span:last-child {
+  background: var(--teal);
+}
+
+/* ---------- The form sheet (theme.css:733-756; src/islands/care/FormSheet.tsx) ----------
+   A bottom sheet on phones, with a grabber and swipe down to close, and a centred card from 45em
+   (720px). Glass on the floating layer, as theme.css has it, solid where blur is missing or the
+   person asks for less transparency, more contrast or forced colours. It opens and closes by the
+   root's classes (is-shown, is-closing); only transform and opacity move. */
+.tb-sheet-root {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.tb-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  opacity: 0;
+  transition: opacity 300ms var(--tb-ease);
+}
+
+.tb-sheet-root.is-shown .tb-scrim {
+  opacity: 1;
+}
+
+.tb-sheet-root.is-closing .tb-scrim {
+  opacity: 0;
+  transition-duration: 240ms;
+}
+
+.tb-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  /* Of the visible height, below the status bar (theme.css:735), as the site's own sheet is. */
+  max-height: calc(100dvh - 44px - env(safe-area-inset-top, 0px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 28px 28px 0 0;
+  background: var(--sheet-fill);
+  -webkit-backdrop-filter: blur(30px) saturate(1.5);
+  backdrop-filter: blur(30px) saturate(1.5);
+  border: 1px solid var(--glass-edge);
+  border-bottom: 0;
+  box-shadow: inset 0 1px 0 var(--glass-shine), var(--float-shadow);
+  color: var(--ink);
+  outline: none;
+  transform: translateY(100%);
+  transition: transform 420ms var(--tb-ease-sheet);
+}
+
+.tb-sheet-root.is-shown .tb-sheet {
+  transform: none;
+}
+
+.tb-sheet-root.is-closing .tb-sheet {
+  transform: translateY(100%);
+  transition-duration: 280ms;
+}
+
+.tb-sheet.is-dragging {
+  transition: none;
+}
+
+/* The form wraps the head and body without a box of its own (the design's display: contents). */
+.tb-sheet-form {
+  display: contents;
+}
+
+/* The drag strip: Cancel, the title and Save, under the grabber. It takes every touch itself.
+   theme.css's minmax(0, 1fr) auto minmax(0, 1fr) gave a long title its full width and squeezed
+   Cancel and Save under it at 320px (review care-3). Here Cancel and Save keep their own width and
+   the title takes what is left, wrapping; with room to spare, the sides share it and the title
+   stays centred, as in theme.css. */
+.tb-sheet-head {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 6px max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
+  touch-action: none;
+  cursor: grab;
+}
+
+.tb-sheet-head::before {
+  content: '';
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 38px;
+  height: 5px;
+  margin: 2px 0 6px;
+  border-radius: 999px;
+  background: var(--control-edge);
+}
+
+.tb-sheet-head > :nth-child(1) {
+  justify-self: start;
+}
+
+.tb-sheet-head > :nth-child(3) {
+  justify-self: end;
+}
+
+.tb-sheet-title {
+  font-size: var(--text-18);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+/* Focus lands on the title when the sheet opens, so it is read out; no ring for that. */
+.tb-sheet-title:focus {
+  outline: none;
+}
+
+/* The body scrolls on its own, to the end of a long list, and never moves the page. */
+.tb-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px max(20px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left));
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  grid-auto-rows: max-content;
+}
+
+.tb-sheet-act {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: var(--text-17);
+  color: var(--teal-deep);
+  cursor: pointer;
+}
+
+.tb-sheet-act[data-primary] {
+  padding: 0 18px;
+  background: var(--teal);
+  color: var(--on-teal);
+  font-weight: 700;
+}
+
+/* Save while the server answers. */
+.tb-sheet-act[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (min-width: 45em) {
+  .tb-sheet-root {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .tb-sheet {
+    max-width: 520px;
+    max-height: min(760px, calc(100dvh - 48px));
+    border-radius: 28px;
+    border-bottom: 1px solid var(--glass-edge);
+    opacity: 0;
+    transform: scale(0.96);
+    transition: opacity 200ms var(--tb-ease), transform 200ms var(--tb-ease);
+  }
+
+  .tb-sheet-root.is-shown .tb-sheet {
+    opacity: 1;
+    transform: none;
+  }
+
+  .tb-sheet-root.is-closing .tb-sheet {
+    opacity: 0;
+    transform: scale(0.98);
+    transition-duration: 160ms;
+  }
+
+  /* A card away from the screen's edges: theme.css's own padding, not the phone's safe-area gutters. */
+  .tb-sheet-head {
+    cursor: default;
+    touch-action: auto;
+    padding: 14px 12px 10px;
+  }
+
+  .tb-sheet-head::before {
+    display: none;
+  }
+
+  .tb-sheet-body {
+    padding: 6px 20px 24px;
+  }
+}
+
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .tb-sheet {
+    background: var(--surface);
+    border-color: var(--rule);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .tb-sheet {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--rule);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .tb-sheet {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--ink);
+  }
+}
+
+/* Forced colours (Windows contrast themes): what is chosen, done or taken keeps a system mark,
+   as global.css does for the site's own segmented control and switch (audit B11; review C6). */
+@media (forced-colors: active) {
+  .tb-sheet {
+    background: Canvas;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  html .c-seg button[aria-pressed='true'],
+  html .c-pickbox[data-on='1'],
+  html .c-strip .s[data-state='done'],
+  html .c-strip .s[data-state='cur'],
+  html .c-day[data-s='1'] > span {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+    outline-color: CanvasText;
+  }
+
+  html .c-mark[data-on='1']::before,
+  html .c-bar > span,
+  html .c-steps > i::after,
+  html .c-strip .l[data-on='1'],
+  html .c-spark > span:last-child,
+  html .c-key i[data-s='1'] {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  html .c-mark > svg {
+    forced-color-adjust: none;
+    stroke: HighlightText;
+  }
+}
+
+/* ---------- My patients (theme.css:817-823, :871-897; Doctor.dc.html; phase D) ---------- */
+
+/* The list's filter chips (DR:73-75). */
+.c-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.c-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--control-edge);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-16);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.c-count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A patient's row (DR:78-86): name and status, then the stage, the week's dots and count, then why. */
+.c-plist > li {
+  padding-left: 0;
+}
+
+.c-prow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 11px 14px 11px 16px;
+  border: 0;
+  border-top: 1px solid var(--separator);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.c-plist > li:first-child .c-prow {
+  border-top: 0;
+}
+
+/* Hover (theme.css:786, :790), before the pressed chip and the open row so they keep their look. */
+@media (hover: hover) and (pointer: fine) {
+  .c-prow:hover {
+    background: var(--row-hover);
+  }
+
+  .c-chip:hover {
+    border-color: var(--ink);
+  }
+}
+
+.c-chip[aria-pressed='true'] {
+  border-color: var(--ink-fill);
+  background: var(--ink-fill);
+  color: var(--on-ink);
+  font-weight: 700;
+}
+
+.c-prow[aria-current='true'] {
+  background: var(--teal-tint-13);
+}
+
+.c-pname {
+  font-size: var(--text-18);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.c-pmeta {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: var(--text-15);
+  line-height: 1.35;
+  color: var(--secondary);
+}
+
+/* Why a patient needs a check-in (theme.css:897), in a row (DR:83) and on the record (DR:101). */
+.c-pwhy {
+  font-size: var(--text-15);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--tb-red);
+  overflow-wrap: anywhere;
+}
+
+.c-pwhy--row {
+  grid-column: 1 / -1;
+}
+
+.c-pwhy--lg {
+  font-size: var(--text-17);
+}
+
+/* The record's header (DR:97): name, status, updated, why, last check-in. */
+.c-rhead {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+/* A status badge (theme.css:821-823). */
+.c-status {
+  justify-self: start;
+  flex: none;
+  padding: 2px 9px;
+  border: 1.5px solid var(--control-edge);
+  border-radius: 8px;
+  color: var(--secondary);
+  font-size: var(--text-14);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.c-status[data-s='check'] {
+  border-color: var(--tb-red);
+  color: var(--tb-red);
+}
+
+.c-status[data-s='ok'] {
+  border-color: var(--teal);
+  color: var(--teal-deep);
+}
+
+/* A day as a dot (theme.css:817-820): filled, every dose taken; a ring, a dose missed. */
+.c-dots {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.c-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--track);
+}
+
+.c-dot[data-on='1'] {
+  background: var(--teal);
+}
+
+.c-dot[data-on='0'] {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--tb-red);
+}
+
+/* The list and the record (theme.css:882-891): one at a time on a phone, side by side from 64em,
+   the list sticky beside a long record. Cards in two columns from 45em. */
+.c-split {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+.c-detail {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.c-grid2 {
+  display: grid;
+  gap: 16px;
+}
+
+.c-card--start {
+  align-content: start;
+}
+
+.c-stage-name {
+  font-size: var(--text-18);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.c-head--end {
+  align-items: flex-end;
+  gap: 10px 12px;
+}
+
+.c-gap-12 {
+  gap: 12px;
+}
+
+.c-gap-14 {
+  gap: 14px;
+}
+
+/* The record while it loads: its header, then its cards. */
+.c-loading--record > .tb-skel:nth-of-type(1) {
+  width: 60%;
+  height: 44px;
+}
+
+.c-loading--record > .tb-skel:nth-of-type(2) {
+  height: 260px;
+  border-radius: 22px;
+}
+
+@media (min-width: 45em) {
+  .c-grid2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64em) {
+  .c-split {
+    grid-template-columns: minmax(320px, 392px) minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  /* The design's own (theme.css:886): the list stays in view beside a record, below the header. */
+  .c-pane {
+    position: sticky;
+    top: 88px;
+    max-height: calc(100dvh - 112px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: -2px -4px 0 -2px;
+    padding: 2px 4px 12px 2px;
+  }
+
+  .c-only-narrow {
+    display: none;
+  }
+}
+
+@media (max-width: 63.99875em) {
+  .c-only-wide,
+  .c-split[data-open='1'] > .c-pane,
+  .c-split[data-open='0'] > .c-detail {
+    display: none;
+  }
+}
+
+/* ---------- My patients' sheets (Doctor.dc.html:147-197; theme.css:867; phase D, D9) ---------- */
+
+/* Update stage sits at the foot of its card (DR:115). */
+.c-end {
+  align-self: end;
+}
+
+/* Add a patient, "Show my code" (DR:180-183): the code, then codeNote, centred. No QR (DB33). */
+.c-mycode {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  text-align: center;
+}
+
+.c-mycode > .c-muted {
+  max-width: 22rem;
+}
+
+.c-codebig {
+  font-size: clamp(1.6rem, 1.2rem + 2vw, 2.1rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.c-skel-code {
+  width: 70%;
+  height: 40px;
+}
+
+/* The question being answered (DR:167). */
+.c-ansq {
+  font-size: var(--text-18);
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Who can see my record (MyCare.dc.html:221-233; phase D, D10) ---------- */
+
+/* A share (MC:226): the health worker and since when, then Stop sharing. */
+.c-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--separator);
+}
+
+.c-share-who {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.c-share-name {
+  font-size: var(--text-17);
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* Enter a code, and Show my QR code from D11 (MC:229). */
+.c-share-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* The code sheet's step 2 question takes focus when it appears: no ring for that, as .c-h1. */
+.c-ask:focus {
+  outline: none;
+}
+
+/* ---------- QR codes and the scanner (theme.css:868-870; phase D, D11) ---------- */
+
+/* My QR code (MC:280): the code's modules on a white card, one SVG path. */
+.c-qr {
+  justify-self: center;
+  width: min(232px, 64vw);
+  aspect-ratio: 1 / 1;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--qr-bg);
+  box-shadow: var(--card-shadow);
+}
+
+.c-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--qr-fg);
+  shape-rendering: crispEdges;
+}
+
+.c-skel-qr {
+  width: min(232px, 64vw);
+  aspect-ratio: 1 / 1;
+  border-radius: 20px;
+}
+
+/* The camera's box (DR:187): its text until the video shows, then the video filling it. */
+.c-finder {
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: min(260px, 72vw);
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  padding: 16px;
+  border: 2px dashed var(--control-edge);
+  border-radius: 24px;
+  background: repeating-linear-gradient(135deg, var(--skel) 0 10px, transparent 10px 20px);
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-14);
+  line-height: 1.4;
+  text-align: center;
+}
+
+.c-finder > * {
+  grid-area: 1 / 1;
+}
+
+.c-finder > video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+}
+
+.c-finder[data-live='1'] {
+  padding: 0;
+  border-style: solid;
+}
+
+.c-finder[data-live='1'] > video {
+  opacity: 1;
+}
+
+/* What the scanner found that isn't ours, or the camera's trouble (DR:189). */
+.c-scan-note {
+  font-size: var(--text-16);
+}
+
+.c-scan-note:empty {
+  display: none;
+}

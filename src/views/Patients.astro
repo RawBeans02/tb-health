@@ -1,0 +1,55 @@
+---
+// My patients, a health worker's page (MY-CARE-PLAN 6.1, N10; design/v8/Doctor.dc.html; phase D).
+// Built only when TBPH_CARE=true, as My care is (MyCare.astro). The list and each record are the
+// server's, so the island (src/islands/care/Patients.tsx) renders the loading state here
+// (Doctor.dc.html:42-49) and fills it from the API. Kept out of search (noindex), with no in-place
+// language switch (B14).
+import PatientsIsland from '../islands/care/Patients.tsx';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { account } from '../content/account.ts';
+import { careChecked, careFeel, careKind, careMeta, careStage, careWhy, myCare } from '../content/mycare.ts';
+import { careHow, careStatus, myPatients } from '../content/patients.ts';
+import { pick } from '../content/types.ts';
+import { toLang, type Lang } from '../lib/i18n.ts';
+import '../styles/care.css';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = pick(myPatients, lang);
+const accountWords = pick(account, lang);
+const careWords = pick(myCare, lang);
+// The alpha's banner (B15): a release build (TBPH_PRODUCTION=true) leaves it out, as on My care.
+const banner = process.env.TBPH_PRODUCTION !== 'true';
+---
+<BaseLayout lang={lang} title={careMeta.patientsTitle} description={careMeta.patientsDescription} current="care" noindex>
+  {banner && <p class="tb-banner" role="note"><i aria-hidden="true">!</i><span>{t.banner}</span></p>}
+  <main id="main" tabindex="-1" class="care">
+    <div class="c-wrap c-wrap--wide">
+      <PatientsIsland
+        client:load
+        lang={lang}
+        t={t}
+        status={pick(careStatus, lang)}
+        stages={pick(careStage, lang)}
+        kinds={pick(careKind, lang)}
+        feel={pick(careFeel, lang)}
+        why={pick(careWhy, lang)}
+        checked={pick(careChecked, lang)}
+        how={pick(careHow, lang)}
+        safety={careWords.safety}
+        eLogout={accountWords.eLogout}
+        eUnavailable={accountWords.eUnavailable}
+        eOffline={accountWords.eOffline}
+        eSave={careWords.eSave}
+        eTooLong={careWords.eTooLong}
+        eCodeInvalid={accountWords.eCodeInvalid}
+        eLocked={accountWords.eLocked}
+        eLocked1={accountWords.eLocked1}
+        accountHref={toLang('/care/account', lang)}
+      />
+    </div>
+  </main>
+</BaseLayout>

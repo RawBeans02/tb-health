@@ -179,3 +179,33 @@ The owner made design v3 the design to build (V24) and asked for the Learn figur
 | `care.stopText_meds` | "If you have TB, a TB-DOTS center gives you free medicines and checks on you until you finish, usually in 6 months. Pick one near your home or work, because you'll go back often." / "Kung may TB ka, bibigyan ka ng TB-DOTS center ng libreng gamot at susubaybayan ka hanggang matapos, karaniwang sa loob ng 6 na buwan. Pumili ng malapit sa bahay o trabaho, dahil madalas kang babalik doon." | "A TB-DOTS center gives you free medicines and checks on you until you finish, usually in 6 months." / "Bibigyan ka ng TB-DOTS center ng libreng gamot at susubaybayan ka hanggang matapos, karaniwang sa loob ng 6 na buwan." | tbph-core.js:180, :201. [REVIEW], FIL-REVIEW. |
 
 **Kept, for the owner:** `meta.checkDescription`'s Filipino ("Sagutin ang ilang tanong para malaman kung dapat kang magpasuri para sa TB. Mga 2 minuto lang ito. Mananatili lang sa iyong device ang mga sagot mo.") is three pack sentences matched to the English: two from the v8 pack's Check intro body (v8 :198), which the drop's trim shortened (now :252), and one from the privacy line (:253). Its text is unchanged; the first two sentences are no longer in the pack. Check's English description (Check.dc.html) is unchanged in the drop.
+
+## My care (care builds only)
+
+### MC1: My care's error lines (23 November 2026)
+- The owner's English for 16 of My care's owner slots, and the lead's Filipino draft for the Filipino review, quoted in `docs/decisions.md` MC1: `myCare.eSave`, `myCare.eMark`, `myCare.eTooLong`, `myCare.eHomeRange`, `myCare.eKgDecimals`, `account.eLogin`, `account.eLocked`, `account.eLocked1`, `account.eCodeNeeded`, `account.wrongTries`, `account.wrongTries1`, `account.eCodeInvalid`, `account.ePhoneTaken`, `account.ePinCommon`, `account.eInvite`, `account.eNameInvalid`, `account.eLogout`, `account.eUnavailable`, `account.eOffline`.
+- Care builds only (TBPH_CARE=true): the public site ships none of them, and the release gate counts them in a care build only (B12).
+
+### MC2: My care's offline page, the patient role, the account page's title (23 November 2026)
+- The owner's English and the lead's Filipino draft, quoted in `docs/decisions.md` MC2: `myCare.offline`, `account.rPatient`, `careMeta.accountTitle`.
+- MC2 also respells three of MC1's Filipino lines: `myCare.eMark`, `account.eLogout`, `account.eOffline`.
+
+### MC3: the Filipino descriptions of My care's two pages (23 November 2026)
+- The English stays the design's; the lead's Filipino draft, quoted in `docs/decisions.md` MC3: `careMeta.careDescription`, `careMeta.accountDescription`.
+
+### MC4: My care's line for an account that can't open it, and the 18 or older tick (23 November 2026)
+- The owner's English and the lead's Filipino draft, quoted in `docs/decisions.md` MC4: `myCare.wrongRole`, `account.adult`, `account.eAdult`.
+
+### MC5: the alpha's test-code hint (23 November 2026)
+- The owner's English and the lead's Filipino draft, quoted in `docs/decisions.md` MC5: `account.testCode`. Shown in the alpha only, as the banner is.
+
+### MC6: the consent tick's draft marker in the test version (23 November 2026)
+- The owner's English and the lead's Filipino draft, quoted in `docs/decisions.md` MC6: `account.consentDraft`. Shown in the alpha only, as the banner is; the consent wording itself stays the design's until the DPO's (W34).
+
+### MC7: the test version's privacy note (23 November 2026)
+- The owner's English and the lead's Filipino draft, quoted in `docs/decisions.md` MC7: `account.privacyNote`.
+- **Behaviour, alpha only:** sign-up's privacy link (Account.dc.html:110 links to About's privacy section) opens this note in place instead, so the public About page doesn't change. A release build (`TBPH_PRODUCTION=true`) keeps the design's link.
+
+### MC8: phase D's lines (23 November 2026)
+- The owner's English (W35's stays the design's) and the lead's Filipino drafts, quoted in `docs/decisions.md` MC8: `careMeta.patientsDescription` (Filipino), `myPatients.notAllowed`, `myPatients.eAnswered`, `myCare.shareAsk`, `myCare.shareConfirm`, `myCare.codeOnce`, `myPatients.eNotCode`, `myPatients.eCamera` and `myPatients.codeNote`.
+- **`myPatients.codeNote` replaces the design's line** (`Doctor.dc.html` codeNote, "Patients scan this, or type the code, to share their record with you."), because patients can't scan in My care. The health worker's card shows no QR for patients to scan.

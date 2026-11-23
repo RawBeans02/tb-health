@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { headersFile } from '../src/lib/headers.ts';
 
 const production = process.env.TBPH_PRODUCTION === 'true';
+// My care's rules only in builds with it (TBPH_CARE=true, off by default: MY-CARE-PLAN 2.5).
+const care = process.env.TBPH_CARE === 'true';
 
 // /_astro/* is cached for a year as immutable: every file there must carry a content hash
 // (Astro's name.HASH.ext, or the fonts' hash.woff2), or a release could serve a stale copy.
@@ -21,5 +23,5 @@ if (unhashed.length) {
   console.error(`build-headers: files in dist/_astro without a content hash, which can't be cached as immutable: ${unhashed.join(', ')}`);
   process.exit(1);
 }
-writeFileSync(fileURLToPath(new URL('../dist/_headers', import.meta.url)), headersFile(production));
-console.log(`build-headers: dist/_headers (${production ? 'production' : 'not production: noindex'})`);
+writeFileSync(fileURLToPath(new URL('../dist/_headers', import.meta.url)), headersFile(production, care));
+console.log(`build-headers: dist/_headers (${production ? 'production' : 'not production: noindex'}${care ? ', with My care' : ''})`);

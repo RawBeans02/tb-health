@@ -1,0 +1,10 @@
+# The spike's local secrets. run.sh copies this file to .dev.vars (git-ignored) when there is
+# none. Every value is made up, for a local Worker only: never reuse one anywhere.
+BETTER_AUTH_SECRET=made-up-spike-session-secret-for-a-local-worker-only
+PIN_PEPPER=made-up-spike-pin-pepper-for-a-local-worker-only
+CODE_HMAC_KEY=made-up-spike-code-key-for-a-local-worker-only
+ALPHA_TEST_CODE=246810
+# The hasher the sign-up and log-in routes use. run.sh sets it per measurement.
+PIN_HASH=library-scrypt
+# Turns on the /api/v1/_spike routes. Only this local spike sets it.
+SPIKE=on

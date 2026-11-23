@@ -3,6 +3,7 @@
 // the language links again, data credit, the OpenStreetMap credit for the clinic positions
 // (Q8) and wordmark. "Install the app" hides when the
 // site runs as an installed app (html[data-standalone="true"]).
+import { careChrome } from '../content/careChrome.ts';
 import { chrome } from '../content/chrome.ts';
 import { fill, pick } from '../content/types.ts';
 import { formatDate, LAST_UPDATED } from '../lib/dates.ts';
@@ -18,7 +19,8 @@ interface Props {
 }
 
 const { lang, current, togglePath, features } = Astro.props;
-const t = pick(chrome, lang);
+// My care's label only in a build with it (TBPH_CARE=true): kept out of chrome.ts (B12).
+const t = { ...pick(chrome, lang), ...(features.care ? pick(careChrome, lang) : undefined) };
 const items = navKeys('footer', features).map((key) => ({
   key,
   href: navHref(key, lang),

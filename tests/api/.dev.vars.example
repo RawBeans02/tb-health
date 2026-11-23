@@ -1,0 +1,6 @@
+# The API tests' local secrets. run.sh copies this file to .dev.vars (git-ignored) when there is
+# none. Every value is made up, for a local Worker only: never reuse one anywhere.
+BETTER_AUTH_SECRET=made-up-api-test-session-secret-for-a-local-worker
+PIN_PEPPER=made-up-api-test-pin-pepper-for-a-local-worker-only
+CODE_HMAC_KEY=made-up-api-test-code-key-for-a-local-worker-only
+ALPHA_TEST_CODE=246810

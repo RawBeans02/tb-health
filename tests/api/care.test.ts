@@ -1,0 +1,62 @@
+// The patient's record on the real Worker and a local D1 (MY-CARE-PLAN 5.3, 8.2; T8, T10). The
+// route-by-route rules are in tests/unit/care/care-routes.test.ts; this file proves them on
+// workerd: Manila's date from the runtime's Intl (plan 4.2), D1's batches and RETURNING, the
+// headers, and the log. Number 1, shared with smoke.test.ts. Every record value contains
+// "Sample record fixture", which run.sh's log scan looks for (T10).
+import { describe, expect, it } from 'vitest';
+import { adminCookie, api, apiHeaders, API_HEADERS, patientCookie, phone } from './helpers.ts';
+
+const FIXTURE = 'Sample record fixture';
+let patient = '';
+
+/** Manila's date by Node's clock: +08:00 all year. */
+const manilaToday = () => new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
+
+describe('the record on workerd (5.3, 4.2)', () => {
+  it("gives today as Manila's date: workerd's Intl knows Asia/Manila (plan 4.2)", async () => {
+    patient = await patientCookie(await adminCookie(), phone(1));
+    const care = await api('GET', '/care', { cookie: patient });
+    expect(care.status).toBe(200);
+    expect(care.json.today).toBe(manilaToday());
+    expect(apiHeaders(care)).toEqual(API_HEADERS);
+  });
+
+  it("adds a medicine, marks today's dose once, and undoes it with a {} body", async () => {
+    const name = `${FIXTURE} tablet ${Date.now()}`;
+    const added = await api('POST', '/care/medicines', { body: { name, amount: `${FIXTURE} 1 tablet`, times: ['06:00'] }, cookie: patient });
+    expect(added.status).toBe(201);
+    const dose = (await api('GET', '/care', { cookie: patient })).json.doses.find((d: { name: string }) => d.name === name);
+    expect(dose).toMatchObject({ time: '06:00', taken_at: null });
+    const taken = await api('PUT', `/care/doses/${dose.time_id}`, { body: {}, cookie: patient });
+    expect(taken.status).toBe(200);
+    expect(apiHeaders(taken)).toEqual(API_HEADERS);
+    expect((await api('PUT', `/care/doses/${dose.time_id}`, { body: {}, cookie: patient })).json).toEqual({ error: { code: 'already_taken' } });
+    expect((await api('PUT', '/care/doses/madeUpTimeId0000000000000000001', { body: {}, cookie: patient })).status).toBe(404);
+    // DELETE carries JSON like every write (the lead's call on http-A16).
+    expect((await api('DELETE', `/care/doses/${dose.time_id}`, { cookie: patient, headers: { 'Content-Type': 'application/json' } })).status).toBe(400);
+    expect((await api('DELETE', `/care/doses/${dose.time_id}`, { body: {}, cookie: patient })).status).toBe(204);
+    const after = (await api('GET', '/care', { cookie: patient })).json.doses.find((d: { name: string }) => d.name === name);
+    expect(after.taken_at).toBeNull();
+  });
+
+  it('refuses a write from another origin, or with none (T8)', async () => {
+    expect((await api('POST', '/care/questions', { body: { text: `${FIXTURE}?` }, cookie: patient, origin: 'https://example.org' })).status).toBe(403);
+    expect((await api('POST', '/care/questions', { body: { text: `${FIXTURE}?` }, cookie: patient, origin: null })).status).toBe(403);
+  });
+
+  it('saves the day-to-day entries through D1 batches, and reads them back', async () => {
+    expect((await api('POST', '/care/feelings', { body: { items: ['nausea', 'vision'], note: `${FIXTURE} note` }, cookie: patient })).json).toMatchObject({ flagged: true });
+    expect((await api('POST', '/care/feelings', { body: { items: ['nausea'] }, cookie: patient })).json).toMatchObject({ flagged: false });
+    expect((await api('POST', '/care/weights', { body: { kg: 54.1 }, cookie: patient })).status).toBe(201);
+    expect((await api('PUT', '/care/household', { body: { total: 3, under_5: 1, checked: 'some' }, cookie: patient })).status).toBe(200);
+    const question = (await api('POST', '/care/questions', { body: { text: `${FIXTURE} question?` }, cookie: patient })).json.id;
+    const care = (await api('GET', '/care', { cookie: patient })).json;
+    expect(care.feeling_today).toMatchObject({ items: ['nausea'], flagged: false });
+    expect(care.weights[0]).toEqual({ weighed_on: manilaToday(), kg: 54.1 });
+    expect(care.household).toEqual({ total: 3, under_5: 1, checked: 'some' });
+    expect(care.questions.some((q: { id: string }) => q.id === question)).toBe(true);
+    const month = await api('GET', `/care/month?m=${manilaToday().slice(0, 7)}`, { cookie: patient });
+    expect(month.json.days.find((d: { date: string }) => d.date === manilaToday())).toBeDefined();
+    expect((await api('GET', '/care/records?kind=medicines', { cookie: patient })).json.entries.length).toBeGreaterThan(0);
+  });
+});

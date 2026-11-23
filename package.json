@@ -23,7 +23,8 @@
     "serve": "node scripts/serve-dist.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:no-check": "node scripts/test-no-check.mjs"
+    "test:no-check": "node scripts/test-no-check.mjs",
+    "test:care": "node scripts/test-care.mjs"
   },
   "dependencies": {
     "@astrojs/preact": "6.1.1",
@@ -32,6 +33,7 @@
     "astro": "7.4.5",
     "leaflet": "1.9.4",
     "preact": "11.1.1",
+    "qr": "0.7.2",
     "workbox-core": "7.4.1",
     "workbox-precaching": "7.4.1",
     "workbox-routing": "7.4.1",

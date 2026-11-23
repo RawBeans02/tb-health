@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { about } from '../../src/content/about.ts';
 import { care } from '../../src/content/care.ts';
+import { careChrome } from '../../src/content/careChrome.ts';
 import { chrome } from '../../src/content/chrome.ts';
 import { dotStory } from '../../src/content/dotstory.ts';
 import { home } from '../../src/content/home.ts';
@@ -12,7 +13,7 @@ import { notFound } from '../../src/content/notfound.ts';
 import { places } from '../../src/content/places.ts';
 import { pick } from '../../src/content/types.ts';
 import { formatDate, LAST_UPDATED } from '../../src/lib/dates.ts';
-import { href, LANGS, langOf, pagePath, toLang } from '../../src/lib/i18n.ts';
+import { href, LANGS, langOf, pagePath, ROUTES, toLang } from '../../src/lib/i18n.ts';
 import { CHECK_NAMES, forBuild, navHref, navKeys, navOrder } from '../../src/lib/nav.ts';
 
 describe('toLang', () => {
@@ -85,25 +86,46 @@ describe('the tab bar: five tabs in one ordered list (V27, V28; design v3, step 
     expect(navOrder('tabs')).toEqual(['home', 'check', 'learn', 'data', 'care']);
   });
 
-  it('shows a tab only when its page is live, and a hidden one leaves no gap: Check with the Q9 switch, My care in no build yet (V28)', () => {
+  it('shows a tab only when its page is live, and a hidden one leaves no gap: Check with the Q9 switch, My care with TBPH_CARE', () => {
     expect(navKeys('tabs', { check: true })).toEqual(['home', 'check', 'learn', 'data']);
     expect(navKeys('tabs', { check: false })).toEqual(['home', 'learn', 'data']);
+    expect(navKeys('tabs', { check: true, care: false })).toEqual(['home', 'check', 'learn', 'data']);
+    expect(navKeys('tabs', { check: true, care: true })).toEqual(['home', 'check', 'learn', 'data', 'care']);
+    expect(navKeys('tabs', { check: false, care: true })).toEqual(['home', 'learn', 'data', 'care']);
     for (const check of [true, false]) {
-      const live = navKeys('tabs', { check });
-      expect(live).toEqual(navOrder('tabs').filter((key) => (live as string[]).includes(key)));
-      expect(Object.keys(live)).toEqual(live.map((_, i) => String(i)));
-      expect(live).not.toContain('care');
+      for (const care of [undefined, false, true]) {
+        const live = navKeys('tabs', { check, care });
+        expect(live).toEqual(navOrder('tabs').filter((key) => (live as string[]).includes(key)));
+        expect(Object.keys(live)).toEqual(live.map((_, i) => String(i)));
+        expect(live.includes('care')).toBe(care === true);
+      }
     }
-    // My care is in no other list either, so it links nowhere.
-    for (const place of ['header', 'footer', 'shortcuts'] as const) expect(navOrder(place)).not.toContain('care');
   });
 
-  it("every tab that can show has a short label in both languages, from HANDOFF.md; My care's isn't in the dictionary, so it ships nowhere", () => {
+  it("puts My care after Data in the header and footer, in a care build only, and never in the shortcuts (SiteHeader.dc.html:61-68, SiteFooter.dc.html:50-59)", () => {
+    expect(navKeys('header', { check: true })).toEqual(['home', 'check', 'learn', 'data', 'about']);
+    expect(navKeys('header', { check: true, care: true })).toEqual(['home', 'check', 'learn', 'data', 'care', 'about']);
+    expect(navKeys('footer', { check: true })).toEqual(['home', 'check', 'learn', 'data', 'a11y', 'install', 'about']);
+    expect(navKeys('footer', { check: true, care: true })).toEqual(['home', 'check', 'learn', 'data', 'care', 'a11y', 'install', 'about']);
+    expect(navOrder('shortcuts')).not.toContain('care');
+    expect(navKeys('shortcuts', { check: true, care: true })).toEqual(['home', 'check', 'learn', 'data']);
+  });
+
+  it("links My care's page in each language, outside the routes the sitemap and precache list", () => {
+    expect(navHref('care', 'en')).toBe('/care');
+    expect(navHref('care', 'fil')).toBe('/fil/care');
+    expect(Object.values(ROUTES)).not.toContain('/care');
+  });
+
+  it("every tab has a short label in both languages, from HANDOFF.md; My care's is in careChrome, so a public build's chrome ships none", () => {
     expect(Object.keys(chrome).filter((key) => key.startsWith('tab_'))).toEqual(['tab_home', 'tab_check', 'tab_learn', 'tab_data']);
-    expect(LANGS.map((lang) => navKeys('tabs', { check: true }).map((key) => chrome[`tab_${key}`][lang]))).toEqual([
-      ['Find care', 'Check', 'Learn', 'Data'],
-      ['Hanapin', 'Suriin', 'Alamin', 'Datos'],
+    expect(Object.keys(careChrome)).toEqual(['nav_care', 'tab_care']);
+    const labels = { ...chrome, ...careChrome };
+    expect(LANGS.map((lang) => navKeys('tabs', { check: true, care: true }).map((key) => labels[`tab_${key}`][lang]))).toEqual([
+      ['Find care', 'Check', 'Learn', 'Data', 'My care'],
+      ['Hanapin', 'Suriin', 'Alamin', 'Datos', 'Aking gamutan'],
     ]);
+    expect(LANGS.map((lang) => careChrome.nav_care[lang])).toEqual(['My care', 'Aking gamutan']);
     for (const lang of LANGS) expect(JSON.stringify(pick(chrome, lang))).not.toMatch(/My care|Aking gamutan/);
   });
 });

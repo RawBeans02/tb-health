@@ -4,7 +4,7 @@
 // strings so in-place pages can carry both languages.
 import { createHash } from 'node:crypto';
 import { Font } from 'astro:assets';
-import { TBPH_CHECK } from 'astro:env/server';
+import { TBPH_CARE, TBPH_CHECK } from 'astro:env/server';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import InPlaceLanguage from '../components/InPlaceLanguage.astro';
@@ -32,6 +32,8 @@ interface Props {
       addresses: noindex, no canonical or alternates (scripts/lang.ts points the language
       links at the real address's twin). */
   standIn?: boolean;
+  /** My care's pages (MY-CARE-PLAN 2.5): noindex, no canonical or alternates, kept out of search. */
+  noindex?: boolean;
   /** Check, Places, Home: the language can switch without a navigation (PLAN §4.2). */
   inPlace?: boolean;
   /** English path to name as canonical when it isn't this page's (an alias of a place, Q6). */
@@ -43,11 +45,11 @@ interface Props {
   display?: boolean;
 }
 
-const { lang, title, description, current = '', notFound = false, standIn = false, inPlace = false, canonicalPath, shareText, display = false } = Astro.props;
+const { lang, title, description, current = '', notFound = false, standIn = false, noindex = false, inPlace = false, canonicalPath, shareText, display = false } = Astro.props;
 // 400 and 700 on every page; Home adds the display weight, 500.
 const preload = [{ weight: 400, style: 'normal' } as const, ...(display ? [{ weight: 500, style: 'normal' } as const] : []), { weight: 700, style: 'normal' } as const];
-const indexed = !notFound && !standIn;
-const features: Features = { check: TBPH_CHECK };
+const indexed = !notFound && !standIn && !noindex;
+const features: Features = { check: TBPH_CHECK, care: TBPH_CARE };
 const site = Astro.site!; // SITE_URL, or the placeholder until Q7 (launch-check flags it)
 const path = canonicalPath ?? toLang(pagePath(Astro.url.pathname), 'en');
 const links = headLinks(path, lang, site);

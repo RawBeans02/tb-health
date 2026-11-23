@@ -4,6 +4,7 @@
 // that, the tab bar, with its short labels (design v3).
 // Layout and glass fallbacks are CSS only (src/styles/chrome.css). Elements marked
 // data-t / data-t-label are the ones inplace.ts swaps.
+import { careChrome } from '../content/careChrome.ts';
 import { chrome } from '../content/chrome.ts';
 import { pick } from '../content/types.ts';
 import type { Lang } from '../lib/i18n.ts';
@@ -20,7 +21,8 @@ interface Props {
 }
 
 const { lang, current, togglePath, features } = Astro.props;
-const t = pick(chrome, lang);
+// My care's labels only in a build with it (TBPH_CARE=true): kept out of chrome.ts (B12).
+const t = { ...pick(chrome, lang), ...(features.care ? pick(careChrome, lang) : undefined) };
 
 const item = (key: LiveNavKey) => ({
   key,

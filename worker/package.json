@@ -1,0 +1,9 @@
+{
+  "name": "tbph-care-worker",
+  "private": true,
+  "type": "module",
+  "description": "My care's API Worker (MY-CARE-PLAN 2.4). Its own package, so the account library is never the public site's dependency: the site's package.json and lockfile stay as they are, and a fresh clone's root npm ci, npm test, npm run check and release gate don't need this folder (the lead, 23 Nov 2026). Install with npm ci --ignore-scripts in this folder.",
+  "dependencies": {
+    "better-auth": "1.7.18"
+  }
+}

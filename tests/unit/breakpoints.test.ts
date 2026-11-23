@@ -56,7 +56,9 @@ describe('the nav breakpoints: one source (src/lib/breakpoints.ts)', () => {
     expect(rule(`${html} .story`)).toEqual(['--nav-h: 0px']);
     expect(rule(html)).toEqual(['scroll-padding-bottom: 0']);
     expect(rule(`${html}:has(.next-bar)`)).toEqual(['scroll-padding-bottom: 78px']);
-    expect(new Set(at.map((r) => r.file))).toEqual(new Set(['chrome.css', 'global.css', 'check.css', 'data.css'].map((f) => join('src', 'styles', f))));
+    // My care's pinned Next on the account page (care.css, care builds only; the plan's C11).
+    expect(rule(`${html} .c-pin`)).toEqual(['position: static']);
+    expect(new Set(at.map((r) => r.file))).toEqual(new Set(['chrome.css', 'global.css', 'check.css', 'data.css', 'care.css'].map((f) => join('src', 'styles', f))));
   });
 
   it("sets Filipino's header tighter (HANDOFF: links 6px at the sides, 2px apart, a 12px row gap; from 1280px 8px, 4px and 14px)", () => {

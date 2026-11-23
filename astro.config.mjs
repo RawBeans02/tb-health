@@ -1,4 +1,6 @@
 // @ts-check
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, envField, fontProviders } from 'astro/config';
 import preact from '@astrojs/preact';
@@ -39,6 +41,55 @@ function checkPages() {
   };
 }
 
+// TBPH_CARE=true builds My care (MY-CARE-PLAN 2.5): /care, /care/account, /care/patients, the care
+// offline page and their Filipino twins. Off by default, so the public site never ships it.
+const TBPH_CARE = envField.boolean({ context: 'server', access: 'public', default: false });
+
+/** My care's pages: the routes TBPH_CARE=true adds. */
+const CARE_ROUTES = [
+  ['/care', './src/care-pages/care.astro'],
+  ['/fil/care', './src/care-pages/fil/care.astro'],
+  ['/care/account', './src/care-pages/care/account.astro'],
+  ['/fil/care/account', './src/care-pages/fil/care/account.astro'],
+  // A health worker's page, My patients (phase D; N10).
+  ['/care/patients', './src/care-pages/care/patients.astro'],
+  ['/fil/care/patients', './src/care-pages/fil/care/patients.astro'],
+  // The offline page the service worker serves at a care page's address (MY-CARE-PLAN 6.4).
+  ['/care/offline', './src/care-pages/care/offline.astro'],
+  ['/fil/care/offline', './src/care-pages/fil/care/offline.astro'],
+];
+
+/**
+ * My care's pages, outside src/pages for the reason Check's are (above). Unlike Check's switch,
+ * this one is read from the environment only, never a .env file (B22): build-sw.mjs,
+ * build-headers.mjs and check-links.mjs read only the environment, so a .env value would build
+ * the care pages behind the public service worker and headers. A .env file that sets it is an
+ * error, so the pages' astro:env reading can't differ from this one.
+ * @returns {import('astro').AstroIntegration}
+ */
+function carePages() {
+  return {
+    name: 'tbph-care-pages',
+    hooks: {
+      'astro:config:setup': ({ config, injectRoute }) => {
+        const envDir = config.vite.envDir === false ? undefined : (config.vite.envDir ?? fileURLToPath(config.root));
+        const dotEnv = envDir && existsSync(envDir) ? readdirSync(envDir, { withFileTypes: true }).filter((entry) => entry.isFile() && (entry.name === '.env' || entry.name.startsWith('.env.'))).map((entry) => [entry.name, join(envDir, entry.name)]) : [];
+        for (const [name, file] of dotEnv) {
+          if (/^\s*(?:export\s+)?TBPH_CARE\s*[=:]/m.test(readFileSync(file, 'utf8'))) {
+            throw new Error(`${name} sets TBPH_CARE: My care's switch is read from the environment only (B22). Remove it from ${name}.`);
+          }
+        }
+        const value = process.env.TBPH_CARE;
+        if (value !== undefined && value !== '' && value !== 'true' && value !== 'false') {
+          throw new Error(`TBPH_CARE is ${JSON.stringify(value)}: it must be true or false (MY-CARE-PLAN 2.5).`);
+        }
+        if (value !== 'true') return;
+        for (const [pattern, entrypoint] of CARE_ROUTES) injectRoute({ pattern, entrypoint });
+      },
+    },
+  };
+}
+
 export default defineConfig({
   output: 'static',
   // The origin canonical, hreflang, Open Graph, sitemap and robots use: SITE_URL at build
@@ -47,9 +98,9 @@ export default defineConfig({
   // Slashless URLs served from flat files: /places -> places.html (PLAN §2).
   trailingSlash: 'never',
   build: { format: 'file' },
-  integrations: [preact(), checkPages()],
+  integrations: [preact(), checkPages(), carePages()],
   env: {
-    schema: { TBPH_CHECK },
+    schema: { TBPH_CHECK, TBPH_CARE },
   },
   // Self-hosted from the Fontsource npm packages (README:89, OFL 1.1), latin subset.
   // Astro writes the @font-face rules and metric-matched fallbacks, so the swap doesn't shift layout.

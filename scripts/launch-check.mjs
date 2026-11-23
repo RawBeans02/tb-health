@@ -55,8 +55,14 @@ const PRIVACY_ROW = 'about.privacyServices';
 
 /**
  * The blocking keys the owner may accept for a release. The rest (privacy-row, synthetic,
- * no-build, no-data, no-headers, headers, check-pages, domain, not-production) can't be.
+ * no-build, no-data, no-headers, headers, check-pages, domain, not-production) can't be,
+ * nor can care: My care in a public build (V27).
  */
+/** My care's rules in _headers: only a build with TBPH_CARE=true writes them (src/lib/headers.ts). */
+const CARE_HEADERS = /^\/(?:fil\/)?care\b/m;
+/** My care's dictionaries (src/content/mycare.ts, account.ts, careChrome.ts, patients.ts): in no public build. */
+export const CARE_DICTS = ['careMeta', 'myCare', 'careStage', 'careKind', 'careDow', 'careFeel', 'careWhy', 'careChecked', 'account', 'careChrome', 'myPatients', 'careStatus', 'careHow'];
+
 export const ACCEPTABLE = ['check-review', 'sample', 'owner-strings', 'review', 'verify', 'placeholders', 'check-mentions'];
 
 /** `--release` and `--accept=key,key`; anything else is an error. */
@@ -126,7 +132,11 @@ export function assess({ strings, build, facilities, worst = false, today, check
   // counts as in, and the split blocks.
   const checkBuilt = build ? build.check.en || build.check.fil : true;
   const isCheck = (s) => s.id.startsWith('check.');
-  const shipped = checkBuilt ? strings.filter((s) => !NO_CHECK_ONLY.includes(s.id)) : strings.filter((s) => !isCheck(s) && !CHECK_ONLY.includes(s.id));
+  // My care's copy ships only in a build with it (TBPH_CARE=true, which writes its rules into
+  // _headers): a public build's strings, and so its verdict and output, are as before (B12).
+  const careBuilt = !!build && build.headers !== null && CARE_HEADERS.test(build.headers);
+  const isCare = (s) => CARE_DICTS.includes(s.id.split('.')[0]);
+  const shipped = (checkBuilt ? strings.filter((s) => !NO_CHECK_ONLY.includes(s.id)) : strings.filter((s) => !isCheck(s) && !CHECK_ONLY.includes(s.id))).filter((s) => careBuilt || !isCare(s));
 
   // Copy. The privacy row is its own block, which can't be accepted: without it About doesn't
   // say who else sees what (RA 10173's transparency; the lead's ruling, B73).
@@ -207,6 +217,11 @@ export function assess({ strings, build, facilities, worst = false, today, check
       block('domain', `Domain is a placeholder (${canonical ? new URL(canonical).origin : 'none'}): build with SITE_URL once the owner picks the domain (Q7).`);
     }
     if (build.check.en !== build.check.fil) block('check-pages', `Only ${build.check.en ? '/check' : '/fil/check'} is in dist/: Check is in one language only. Rebuild with npm run build.`);
+    // My care never ships on the public site (V27, MY-CARE-PLAN 2.5). A care build writes its
+    // rules into _headers (src/lib/headers.ts), and no --accept lets it through.
+    if (build.headers !== null && CARE_HEADERS.test(build.headers)) {
+      block('care', 'My care is in this build (TBPH_CARE=true). The public site never ships it: that is a separate owner decision (V27, MY-CARE-PLAN 2.5). Rebuild without TBPH_CARE.');
+    }
     if (!checkBuilt) {
       decide.push('Check is left out of this build (TBPH_CHECK=false, Q9).');
       if (checkMentions.length) block('check-mentions', `Without Check, these strings still mention it; the owner rewords or drops them (Q9): ${checkMentions.join(', ')}.`);

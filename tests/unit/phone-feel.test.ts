@@ -65,6 +65,8 @@ const base = (selectors: string) => {
 };
 
 const HOVER_GATE = /^@media \(hover: hover\) and \(pointer: fine\)$/;
+/** My care's stylesheet: only the care views import it, and only care builds have them (D1). */
+const CARE_CSS = join('src', 'styles', 'care.css');
 /** Leaflet's own stylesheet, which placesMap.ts loads with the map (outside src/). */
 const LEAFLET_CSS = 'node_modules/leaflet/dist/leaflet.css';
 
@@ -99,7 +101,16 @@ describe('phone feel (step 15.3, mobile-native "Never ship")', () => {
       expect(value(rule, property), selector).toEqual([unit]);
     }
     // dvh nowhere else: it resizes while the page scrolls, wrong for a hero or a stage.
-    expect(RULES.filter((r) => r.decls.some(([, v]) => /\bdvh\b|\d+dvh/.test(v))).map((r) => r.selectors.join(', ')).sort()).toEqual(['.page', '.sheet', 'body']);
+    const dvh = RULES.filter((r) => r.decls.some(([, v]) => /\bdvh\b|\d+dvh/.test(v)));
+    expect(dvh.filter((r) => r.file !== CARE_CSS).map((r) => r.selectors.join(', ')).sort()).toEqual(['.page', '.sheet', 'body']);
+    // My care's form sheet (care.css, care builds only; D1): of the visible height below the
+    // status bar on phones, and inside the window as a centred card from 45em (theme.css:735, :750).
+    // My patients' list beside a record from 64em, sticky below the header (theme.css:886; D8).
+    expect(dvh.filter((r) => r.file === CARE_CSS).map(where)).toEqual([
+      `${CARE_CSS}: .tb-sheet`,
+      `${CARE_CSS}: .tb-sheet in @media (min-width: 45em)`,
+      `${CARE_CSS}: .c-pane in @media (min-width: 64em)`,
+    ]);
     expect(FILES.filter((f) => /\d(lvh|dvh|svh)\b/.test(read(f)) && !f.endsWith('.css'))).toEqual([]);
     expect(RULES.filter((r) => r.decls.some(([, v]) => /\d+lvh/.test(v))).map(where)).toEqual([]);
   });
@@ -133,8 +144,10 @@ describe('phone feel (step 15.3, mobile-native "Never ship")', () => {
     expect(manipulation).toEqual(expect.arrayContaining(['a', 'button', 'input', 'select', 'textarea', 'label', 'summary', "[role='button']", "[role='tab']", "[role='option']", "[role='switch']"]));
   });
 
-  it('touch-action: none only on the Filters sheet’s drag strip, which takes every touch itself', () => {
-    expect(RULES.filter((r) => value(r, 'touch-action').includes('none')).map(where)).toEqual(['src/styles/ui.css: .sheet-grab']);
+  it('touch-action: none only on the sheets’ drag strips, which take every touch themselves: the Filters sheet’s, and My care’s form sheet’s on phones', () => {
+    expect(RULES.filter((r) => value(r, 'touch-action').includes('none')).map(where)).toEqual([`${CARE_CSS}: .tb-sheet-head`, 'src/styles/ui.css: .sheet-grab']);
+    // The form sheet is a centred card from 45em, with no drag: its strip takes touches as usual there.
+    expect(rulesFor('.tb-sheet-head', /^@media \(min-width: 45em\)$/).flatMap((r) => value(r, 'touch-action'))).toEqual(['auto']);
   });
 
   it('on a touch screen one finger scrolls the page past the Places map (audit O9, V22)', () => {
@@ -209,16 +222,17 @@ describe('phone feel (step 15.3, mobile-native "Never ship")', () => {
       }
       throw new Error('an unclosed block');
     };
-    let handlers = 0;
+    const handlers: Record<string, number> = {};
     for (const file of FILES) {
       const source = read(file);
       expect(/addEventListener\(\s*['"]touchmove/.test(source), `${file}: a touchmove listener`).toBe(false);
       for (const m of source.matchAll(/function onTouch\w+\(/g)) {
-        handlers++;
+        handlers[file] = (handlers[file] ?? 0) + 1;
         expect(block(source, m.index), `${file}: ${m[0]}`).not.toContain('preventDefault');
       }
     }
-    expect(handlers).toBe(4); // the Filters sheet's drag (src/ui/controls.tsx)
+    // The Filters sheet's drag, and My care's form sheet's (care builds only; D1).
+    expect(handlers).toEqual({ [join('src', 'islands', 'care', 'FormSheet.tsx')]: 4, [join('src', 'ui', 'controls.tsx')]: 4 });
   });
 
   it('the installed app has no overscroll; the browser keeps its own', () => {

@@ -1,0 +1,9 @@
+{
+  "name": "tbph-care-auth-spike",
+  "private": true,
+  "type": "module",
+  "description": "My care phase B spike (MY-CARE-PLAN 10): Better Auth's phone-number plugin on a local Worker and a local D1. Local only, never deployed. Its own package so the site's package.json and lockfile stay as they are.",
+  "dependencies": {
+    "better-auth": "1.7.18"
+  }
+}

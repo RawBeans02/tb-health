@@ -1,0 +1,488 @@
+// The patient's record (MY-CARE-PLAN 3.2: 0004 and 0005; 5.3; 5.5). Every function takes a
+// PatientScope, which only access.ts makes, so no handler reaches a record without the check;
+// every query by a child id is also matched with the patient's own id, so another patient's
+// id finds nothing (5.5, T4). Entries are never edited in place: a change adds a row and marks
+// the old one superseded, ended, undone or retracted (3.1). A patient's own writes aren't
+// audited (3.2). Each write also makes sure the patient's row exists and bumps its updated_at,
+// which a health worker's list shows (B1, B10).
+import type { PatientScope } from '../access.ts';
+import { randomId } from '../crypto.ts';
+import { HttpError } from '../http.ts';
+import type { CheckInHow, Feeling, HouseholdChecked, MissedReason, ResultKind, Stage } from '../labels.ts';
+import type { DoseTime, Mark, StageRow } from '../record.ts';
+import type { Db, Stmt } from './d1.ts';
+import { liveSharesStatement, shareOf, type LiveShare } from './sharing.ts';
+
+type Role = 'patient' | 'worker';
+
+/**
+ * More statements for a write's batch, given the new or changed row's id: a health worker's audit
+ * row (3.2; DB13). Where the change may not happen, they go just before it, conditional on the
+ * change's own condition (db/audit.ts auditWhen). A patient's own writes pass none (B9).
+ */
+export type Also = (id: string) => Stmt[];
+const none: Also = () => [];
+
+/** The patient's row, made if it's missing: every record table points at it (0004, 0005). */
+const ensure = (db: Db, scope: PatientScope, now: number): Stmt =>
+  db.prepare('INSERT INTO patients (user_id, updated_at) VALUES (?1, ?2) ON CONFLICT (user_id) DO NOTHING').bind(scope.patientId, now);
+const touch = (db: Db, scope: PatientScope, now: number): Stmt => db.prepare('UPDATE patients SET updated_at = ?2 WHERE user_id = ?1').bind(scope.patientId, now);
+/** A batch's RETURNING rows for one statement. */
+const returned = (results: { results: unknown[] }[], i: number): unknown[] => results[i]?.results ?? [];
+
+// --- Reads ----------------------------------------------------------------------------------
+
+export interface PatientRow {
+  treatment_start_on: string | null;
+  planned_months: number;
+  next_visit_on: string | null;
+  next_visit_place: string | null;
+  next_visit_place_id: string | null;
+}
+
+export interface MedicineRow {
+  id: string;
+  name: string;
+  amount: string | null;
+  note: string | null;
+  starts_on: string;
+  ends_on: string | null;
+}
+
+export interface FeelingRow {
+  id: string;
+  feel_on: string;
+  recorded_at: number;
+  note: string | null;
+  items: Feeling[];
+}
+
+export interface QuestionRow {
+  id: string;
+  text: string;
+  asked_at: number;
+  answer: string | null;
+  answered_by_name: string | null;
+  answered_at: number | null;
+}
+
+/** The history the derived values need from one date to another: stages, medicine times, live marks. */
+export interface History {
+  stages: StageRow[];
+  times: (DoseTime & Pick<MedicineRow, 'name' | 'amount' | 'note'>)[];
+  marks: Mark[];
+}
+
+const historyStatements = (db: Db, scope: PatientScope, from: string, to: string): Stmt[] => [
+  db.prepare('SELECT stage, effective_on, created_at FROM stage_changes WHERE patient_id = ?1 AND effective_on <= ?2 ORDER BY effective_on, created_at').bind(scope.patientId, to),
+  db
+    .prepare(
+      `SELECT t.id AS time_id, m.id AS medicine_id, t.time_of_day, m.starts_on, m.ends_on, m.name, m.amount, m.note
+       FROM medicines m JOIN medicine_times t ON t.medicine_id = m.id
+       WHERE m.patient_id = ?1 AND m.starts_on <= ?2 AND (m.ends_on IS NULL OR m.ends_on >= ?3)`,
+    )
+    .bind(scope.patientId, to, from),
+  db.prepare('SELECT medicine_time_id, dose_on, taken_at FROM doses WHERE patient_id = ?1 AND dose_on BETWEEN ?2 AND ?3 AND undone_at IS NULL').bind(scope.patientId, from, to),
+];
+
+const historyOf = (results: { results: unknown[] }[], at: number): History => ({
+  stages: returned(results, at) as StageRow[],
+  times: returned(results, at + 1) as History['times'],
+  marks: returned(results, at + 2) as Mark[],
+});
+
+/** Groups feeling rows (one per item) into feelings, items in the labels list's order. */
+function feelingsOf(rows: { id: string; feel_on: string; recorded_at: number; note: string | null; item: Feeling }[], order: readonly Feeling[]): FeelingRow[] {
+  const byId = new Map<string, FeelingRow>();
+  for (const row of rows) {
+    const feeling = byId.get(row.id) ?? { id: row.id, feel_on: row.feel_on, recorded_at: row.recorded_at, note: row.note, items: [] };
+    feeling.items.push(row.item);
+    byId.set(row.id, feeling);
+  }
+  for (const feeling of byId.values()) feeling.items.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  return [...byId.values()];
+}
+
+export interface CareRows {
+  patient: PatientRow | null;
+  history: History;
+  explained: string[];
+  feelingToday: FeelingRow | null;
+  feelingLast: FeelingRow | null;
+  weights: { weighed_on: string; kg_tenths: number }[];
+  weightFirst: { weighed_on: string; kg_tenths: number } | null;
+  questions: QuestionRow[];
+  household: { total: number; under_5: number; checked: HouseholdChecked } | null;
+  /** Live shares, newest first (phase D). */
+  shares: LiveShare[];
+}
+
+const FEELING_SELECT = 'SELECT f.id, f.feel_on, f.recorded_at, f.note, i.item FROM feelings f JOIN feeling_items i ON i.feeling_id = f.id';
+
+/** Everything GET /care shows first, in one batch: one query against the 50 a request (plan 5.6). */
+export async function careRows(db: Db, scope: PatientScope, today: string, windowFrom: string, order: readonly Feeling[]): Promise<CareRows> {
+  const id = scope.patientId;
+  const results = await db.batch([
+    db.prepare('SELECT treatment_start_on, planned_months, next_visit_on, next_visit_place, next_visit_place_id FROM patients WHERE user_id = ?1').bind(id),
+    ...historyStatements(db, scope, windowFrom, today),
+    db.prepare('SELECT missed_on FROM missed_reasons WHERE patient_id = ?1 AND missed_on BETWEEN ?2 AND ?3 AND superseded_at IS NULL').bind(id, windowFrom, today),
+    db.prepare(`${FEELING_SELECT} WHERE f.patient_id = ?1 AND f.feel_on = ?2 AND f.superseded_at IS NULL`).bind(id, today),
+    db
+      .prepare(`${FEELING_SELECT} WHERE f.patient_id = ?1 AND f.superseded_at IS NULL AND f.feel_on = (SELECT max(feel_on) FROM feelings WHERE patient_id = ?1 AND feel_on < ?2 AND superseded_at IS NULL)`)
+      .bind(id, today),
+    db.prepare('SELECT weighed_on, kg_tenths FROM weights WHERE patient_id = ?1 AND superseded_at IS NULL ORDER BY weighed_on DESC LIMIT 6').bind(id),
+    db.prepare('SELECT weighed_on, kg_tenths FROM weights WHERE patient_id = ?1 AND superseded_at IS NULL ORDER BY weighed_on ASC LIMIT 1').bind(id),
+    db.prepare('SELECT id, text, asked_at, answer, answered_by_name, answered_at FROM questions WHERE patient_id = ?1 AND retracted_at IS NULL ORDER BY asked_at DESC LIMIT 50').bind(id),
+    db.prepare('SELECT total, under_5, checked FROM households WHERE patient_id = ?1').bind(id),
+    liveSharesStatement(db, scope),
+  ]);
+  const today_ = feelingsOf(returned(results, 5) as never, order);
+  const last = feelingsOf(returned(results, 6) as never, order);
+  return {
+    patient: (returned(results, 0)[0] as PatientRow | undefined) ?? null,
+    history: historyOf(results, 1),
+    explained: (returned(results, 4) as { missed_on: string }[]).map((row) => row.missed_on),
+    feelingToday: today_[0] ?? null,
+    feelingLast: last[0] ?? null,
+    weights: returned(results, 7) as CareRows['weights'],
+    weightFirst: (returned(results, 8)[0] as CareRows['weightFirst'] | undefined) ?? null,
+    questions: returned(results, 9) as QuestionRow[],
+    household: (returned(results, 10)[0] as CareRows['household'] | undefined) ?? null,
+    shares: (returned(results, 11) as Parameters<typeof shareOf>[0][]).map(shareOf),
+  };
+}
+
+/** The history of one stretch of days (GET /care/month, and a missed-dose reason's check), with the treatment start. */
+export async function historyRows(db: Db, scope: PatientScope, from: string, to: string): Promise<{ history: History; startOn: string | null }> {
+  const results = await db.batch([...historyStatements(db, scope, from, to), db.prepare('SELECT treatment_start_on FROM patients WHERE user_id = ?1').bind(scope.patientId)]);
+  return { history: historyOf(results, 0), startOn: (returned(results, 3)[0] as { treatment_start_on: string | null } | undefined)?.treatment_start_on ?? null };
+}
+
+export type RecordKind = 'visits' | 'results' | 'medicines';
+export const PAGE = 50;
+
+/**
+ * A page of entries, newest first (GET /care/records): consultations, results, or medicines with
+ * their times. `before` is the id of the last entry of the page before, from the same list.
+ */
+export async function recordsPage(db: Db, scope: PatientScope, kind: RecordKind, before: string | null): Promise<Record<string, unknown>[]> {
+  const id = scope.patientId;
+  if (kind === 'visits') {
+    const cursor = before ? 'AND (seen_on, created_at, id) < (SELECT seen_on, created_at, id FROM consultations WHERE id = ?2 AND patient_id = ?1)' : '';
+    const { results } = await db
+      .prepare(
+        `SELECT id, seen_on, place, seen_by, notes, next_visit_on, author_role, created_at FROM consultations
+         WHERE patient_id = ?1 AND retracted_at IS NULL ${cursor} ORDER BY seen_on DESC, created_at DESC, id DESC LIMIT ${PAGE}`,
+      )
+      .bind(...(before ? [id, before] : [id]))
+      .all();
+    return results;
+  }
+  if (kind === 'results') {
+    const cursor = before ? 'AND (result_on, created_at, id) < (SELECT result_on, created_at, id FROM results WHERE id = ?2 AND patient_id = ?1)' : '';
+    const { results } = await db
+      .prepare(
+        `SELECT id, result_on, kind, text, author_role, created_at FROM results
+         WHERE patient_id = ?1 AND retracted_at IS NULL ${cursor} ORDER BY result_on DESC, created_at DESC, id DESC LIMIT ${PAGE}`,
+      )
+      .bind(...(before ? [id, before] : [id]))
+      .all();
+    return results;
+  }
+  const cursor = before ? 'AND (m.created_at, m.id) < (SELECT created_at, id FROM medicines WHERE id = ?2 AND patient_id = ?1)' : '';
+  const { results } = await db
+    .prepare(
+      `SELECT m.id, m.name, m.amount, m.note, m.starts_on, m.ends_on, m.entered_by_role, m.created_at,
+              (SELECT group_concat(time_of_day, ',') FROM (SELECT time_of_day FROM medicine_times WHERE medicine_id = m.id ORDER BY time_of_day)) AS times
+       FROM medicines m WHERE m.patient_id = ?1 ${cursor} ORDER BY m.created_at DESC, m.id DESC LIMIT ${PAGE}`,
+    )
+    .bind(...(before ? [id, before] : [id]))
+    .all<Record<string, unknown> & { times: string | null }>();
+  return results.map((row) => ({ ...row, times: row.times ? row.times.split(',') : [] }));
+}
+
+// --- Doses (plan 5.3: today's only) ---------------------------------------------------------
+
+/**
+ * Marks today's dose of one medicine time taken: one statement, which adds the mark only if
+ * the time is the patient's, due today (started, not ended, treatment not completed) and not
+ * marked already. 409 if it is; 404 otherwise, the same as a time that isn't the patient's (5.5).
+ */
+export async function takeDose(db: Db, scope: PatientScope, timeId: string, today: string, now: number): Promise<number> {
+  let rows: unknown[];
+  try {
+    const results = await db.batch([
+      db
+        .prepare(
+          `INSERT INTO doses (id, patient_id, medicine_time_id, dose_on, taken_at)
+           SELECT ?1, ?2, t.id, ?4, ?5 FROM medicine_times t JOIN medicines m ON m.id = t.medicine_id
+           WHERE t.id = ?3 AND m.patient_id = ?2 AND m.starts_on <= ?4 AND (m.ends_on IS NULL OR m.ends_on >= ?4)
+             AND coalesce((SELECT stage FROM stage_changes WHERE patient_id = ?2 AND effective_on <= ?4 ORDER BY effective_on DESC, created_at DESC LIMIT 1), '') <> 'done'
+             AND NOT EXISTS (SELECT 1 FROM doses d WHERE d.medicine_time_id = ?3 AND d.dose_on = ?4 AND d.undone_at IS NULL)
+           RETURNING taken_at`,
+        )
+        .bind(randomId(), scope.patientId, timeId, today, now),
+      touch(db, scope, now),
+    ]);
+    rows = returned(results, 0);
+  } catch (error) {
+    // Two marks at the same moment: the second trips doses_live. A 409, not a 500.
+    if (/UNIQUE/i.test(String(error))) throw new HttpError(409, 'already_taken');
+    throw error;
+  }
+  if (rows.length > 0) return (rows[0] as { taken_at: number }).taken_at;
+  const live = await db
+    .prepare('SELECT 1 AS live FROM doses d JOIN medicine_times t ON t.id = d.medicine_time_id JOIN medicines m ON m.id = t.medicine_id WHERE d.medicine_time_id = ?1 AND d.dose_on = ?2 AND d.undone_at IS NULL AND m.patient_id = ?3')
+    .bind(timeId, today, scope.patientId)
+    .first();
+  throw live ? new HttpError(409, 'already_taken') : new HttpError(404, 'not_found');
+}
+
+/** Undoes today's mark (plan 5.3): the row stays, with undone_at (0004). 404 if there's none. */
+export async function undoDose(db: Db, scope: PatientScope, timeId: string, today: string, now: number): Promise<void> {
+  const results = await db.batch([
+    db.prepare('UPDATE doses SET undone_at = ?4 WHERE patient_id = ?1 AND medicine_time_id = ?2 AND dose_on = ?3 AND undone_at IS NULL RETURNING id').bind(scope.patientId, timeId, today, now),
+    touch(db, scope, now),
+  ]);
+  if (returned(results, 0).length === 0) throw new HttpError(404, 'not_found');
+}
+
+// --- Medicines and the stage (decision 4: patients may add both) -----------------------------
+
+/** The prototype sets the treatment start at the first medicine, or the first move into treatment (B6). */
+const startTreatment = (db: Db, scope: PatientScope, today: string): Stmt =>
+  db.prepare('UPDATE patients SET treatment_start_on = coalesce(treatment_start_on, ?2) WHERE user_id = ?1').bind(scope.patientId, today);
+
+export interface NewMedicine {
+  name: string;
+  amount: string | null;
+  note: string | null;
+  times: string[];
+  startsOn: string;
+}
+
+/** Adds a medicine with its times of day: a new time is a new medicine (0004). */
+export async function addMedicine(db: Db, scope: PatientScope, by: { userId: string; role: Role }, medicine: NewMedicine, today: string, now: number, also: Also = none): Promise<string> {
+  const id = randomId();
+  await db.batch([
+    ensure(db, scope, now),
+    db
+      .prepare('INSERT INTO medicines (id, patient_id, name, amount, note, starts_on, entered_by, entered_by_role, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)')
+      .bind(id, scope.patientId, medicine.name, medicine.amount, medicine.note, medicine.startsOn, by.userId, by.role, now),
+    ...medicine.times.map((time) => db.prepare('INSERT INTO medicine_times (id, medicine_id, time_of_day) VALUES (?1, ?2, ?3)').bind(randomId(), id, time)),
+    ...also(id),
+    startTreatment(db, scope, today),
+    touch(db, scope, now),
+  ]);
+  return id;
+}
+
+/**
+ * Ends a medicine on a date, today or later (never back-dated: 3.2). A patient ends only a
+ * medicine they entered (decision 4). 404 if it isn't theirs; 409 if it has ended already; 422
+ * if the end is before it starts.
+ */
+export async function endMedicine(db: Db, scope: PatientScope, by: { userId: string; role: Role }, id: string, endsOn: string, now: number, also: Also = none): Promise<void> {
+  const before = also(id);
+  const results = await db.batch([
+    ...before,
+    db
+      .prepare(
+        `UPDATE medicines SET ends_on = ?3, ended_by = ?4, ended_at = ?5
+         WHERE id = ?2 AND patient_id = ?1 AND ended_at IS NULL AND starts_on <= ?3 AND (?6 = 'worker' OR entered_by_role = 'patient')
+         RETURNING id`,
+      )
+      .bind(scope.patientId, id, endsOn, by.userId, now, by.role),
+    touch(db, scope, now),
+  ]);
+  if (returned(results, before.length).length > 0) return;
+  const row = await db.prepare('SELECT starts_on, ended_at, entered_by_role FROM medicines WHERE id = ?1 AND patient_id = ?2').bind(id, scope.patientId).first<{ starts_on: string; ended_at: number | null; entered_by_role: Role }>();
+  if (!row || (by.role === 'patient' && row.entered_by_role !== 'patient')) throw new HttpError(404, 'not_found');
+  if (row.ended_at !== null) throw new HttpError(409, 'already_ended');
+  throw new HttpError(422, 'validation', { ends_on: 'before_start' });
+}
+
+/** Sets the stage from today (plan 5.3): history is never rewritten (4.3). */
+export async function setStage(db: Db, scope: PatientScope, by: { userId: string; role: Role }, stage: Stage, today: string, now: number, also: Also = none): Promise<void> {
+  const id = randomId();
+  await db.batch([
+    ensure(db, scope, now),
+    db.prepare('INSERT INTO stage_changes (id, patient_id, stage, effective_on, set_by, set_by_role, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(id, scope.patientId, stage, today, by.userId, by.role, now),
+    ...also(id),
+    ...(stage === 'intensive' || stage === 'continuation' ? [startTreatment(db, scope, today)] : []),
+    touch(db, scope, now),
+  ]);
+}
+
+// --- Consultations, results and questions --------------------------------------------------------
+
+export interface NewConsultation {
+  seenOn: string;
+  place: string | null;
+  seenBy: string | null;
+  notes: string;
+  nextVisitOn: string | null;
+}
+
+/** A consultation; its next visit, if any, becomes the patient's next visit (B7). */
+export async function addConsultation(db: Db, scope: PatientScope, by: { userId: string; role: Role }, entry: NewConsultation, now: number, also: Also = none): Promise<string> {
+  const id = randomId();
+  await db.batch([
+    ensure(db, scope, now),
+    db
+      .prepare('INSERT INTO consultations (id, patient_id, seen_on, place, seen_by, notes, next_visit_on, author_id, author_role, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)')
+      .bind(id, scope.patientId, entry.seenOn, entry.place, entry.seenBy, entry.notes, entry.nextVisitOn, by.userId, by.role, now),
+    ...also(id),
+    ...(entry.nextVisitOn
+      ? [db.prepare('UPDATE patients SET next_visit_on = ?2, next_visit_place = ?3, next_visit_place_id = NULL WHERE user_id = ?1').bind(scope.patientId, entry.nextVisitOn, entry.place)]
+      : []),
+    touch(db, scope, now),
+  ]);
+  return id;
+}
+
+// --- A health worker's check-ins and answers (5.3; phase D) ---------------------------------------
+
+/**
+ * A health worker's check-in (DB14). When they reached the patient is when it is saved: the
+ * design's sheet has no time (N9 open, C18), so contacted_at = logged_at, the rule's instant.
+ */
+export async function addCheckIn(db: Db, scope: PatientScope, worker: { userId: string; name: string }, entry: { how: CheckInHow; agreed: string }, now: number, also: Also = none): Promise<string> {
+  const id = randomId();
+  await db.batch([
+    ensure(db, scope, now),
+    db
+      .prepare('INSERT INTO check_ins (id, patient_id, worker_id, worker_name, how, agreed, contacted_at, logged_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)')
+      .bind(id, scope.patientId, worker.userId, worker.name, entry.how, entry.agreed, now),
+    ...also(id),
+    touch(db, scope, now),
+  ]);
+  return id;
+}
+
+/**
+ * A health worker answers the patient's question, once (DB14): My care shows "Answered by {who}".
+ * 404 if it isn't this patient's or was taken back; 409 if it has an answer already.
+ */
+export async function answerQuestion(db: Db, scope: PatientScope, worker: { userId: string; name: string }, id: string, answer: string, now: number, also: Also = none): Promise<void> {
+  const before = also(id);
+  const results = await db.batch([
+    ...before,
+    db
+      .prepare('UPDATE questions SET answer = ?3, answered_by = ?4, answered_by_name = ?5, answered_at = ?6 WHERE id = ?2 AND patient_id = ?1 AND retracted_at IS NULL AND answer IS NULL RETURNING id')
+      .bind(scope.patientId, id, answer, worker.userId, worker.name, now),
+  ]);
+  if (returned(results, before.length).length > 0) {
+    await touch(db, scope, now).run();
+    return;
+  }
+  const row = await db.prepare('SELECT answer, retracted_at FROM questions WHERE id = ?1 AND patient_id = ?2').bind(id, scope.patientId).first<{ answer: string | null; retracted_at: number | null }>();
+  if (!row || row.retracted_at !== null) throw new HttpError(404, 'not_found');
+  throw new HttpError(409, 'already_answered');
+}
+
+export async function addResult(db: Db, scope: PatientScope, by: { userId: string; role: Role }, entry: { resultOn: string; kind: ResultKind; text: string }, now: number): Promise<string> {
+  const id = randomId();
+  await db.batch([
+    ensure(db, scope, now),
+    db
+      .prepare('INSERT INTO results (id, patient_id, result_on, kind, text, author_id, author_role, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)')
+      .bind(id, scope.patientId, entry.resultOn, entry.kind, entry.text, by.userId, by.role, now),
+    touch(db, scope, now),
+  ]);
+  return id;
+}
+
+export async function addQuestion(db: Db, scope: PatientScope, text: string, now: number): Promise<string> {
+  const id = randomId();
+  await db.batch([
+    ensure(db, scope, now),
+    db.prepare('INSERT INTO questions (id, patient_id, text, asked_at) VALUES (?1, ?2, ?3, ?4)').bind(id, scope.patientId, text, now),
+    touch(db, scope, now),
+  ]);
+  return id;
+}
+
+export type Retractable = 'consultations' | 'results' | 'questions';
+
+/**
+ * Retracts an entry (plan 5.3): it stays, marked, never deleted (3.1). Only its author: for
+ * consultations and results the author column says who; a question is always the patient's own.
+ * 404 if it isn't the caller's; 409 if it's retracted already.
+ */
+export async function retract(db: Db, scope: PatientScope, userId: string, table: Retractable, id: string, now: number): Promise<void> {
+  const update =
+    table === 'questions'
+      ? db.prepare('UPDATE questions SET retracted_at = ?3 WHERE id = ?2 AND patient_id = ?1 AND retracted_at IS NULL RETURNING id').bind(scope.patientId, id, now)
+      : db.prepare(`UPDATE ${table} SET retracted_at = ?3, retracted_by = ?4 WHERE id = ?2 AND patient_id = ?1 AND author_id = ?4 AND retracted_at IS NULL RETURNING id`).bind(scope.patientId, id, now, userId);
+  const results = await db.batch([update, touch(db, scope, now)]);
+  if (returned(results, 0).length > 0) return;
+  const owner = table === 'questions' ? '' : ' AND author_id = ?3';
+  const row = await db
+    .prepare(`SELECT retracted_at FROM ${table} WHERE id = ?1 AND patient_id = ?2${owner}`)
+    .bind(...(table === 'questions' ? [id, scope.patientId] : [id, scope.patientId, userId]))
+    .first<{ retracted_at: number | null }>();
+  throw row ? new HttpError(409, 'already_retracted') : new HttpError(404, 'not_found');
+}
+
+// --- The next visit, feelings, missed doses, weights, household ------------------------------
+
+export async function setNextVisit(db: Db, scope: PatientScope, visit: { on: string; place: string | null; placeId: string | null } | null, now: number): Promise<void> {
+  await db.batch([
+    ensure(db, scope, now),
+    db
+      .prepare('UPDATE patients SET next_visit_on = ?2, next_visit_place = ?3, next_visit_place_id = ?4 WHERE user_id = ?1')
+      .bind(scope.patientId, visit?.on ?? null, visit?.place ?? null, visit?.placeId ?? null),
+    touch(db, scope, now),
+  ]);
+}
+
+/**
+ * Saves how the patient feels today (plan 5.3): a new entry, with the day's earlier one marked
+ * superseded, in one batch, so a day has one live entry (B25).
+ */
+export async function addFeeling(db: Db, scope: PatientScope, entry: { items: Feeling[]; note: string | null; listVersion: string }, today: string, now: number): Promise<string> {
+  const id = randomId();
+  await db.batch([
+    ensure(db, scope, now),
+    db.prepare('UPDATE feelings SET superseded_at = ?3 WHERE patient_id = ?1 AND feel_on = ?2 AND superseded_at IS NULL').bind(scope.patientId, today, now),
+    db.prepare('INSERT INTO feelings (id, patient_id, feel_on, recorded_at, note, list_version) VALUES (?1, ?2, ?3, ?4, ?5, ?6)').bind(id, scope.patientId, today, now, entry.note, entry.listVersion),
+    ...entry.items.map((item) => db.prepare('INSERT INTO feeling_items (feeling_id, item) VALUES (?1, ?2)').bind(id, item)),
+    touch(db, scope, now),
+  ]);
+  return id;
+}
+
+/** Why a day's dose was missed; a new answer supersedes the last (0005). The route checks the day was missed. */
+export async function addMissedReason(db: Db, scope: PatientScope, missedOn: string, reason: MissedReason, now: number): Promise<void> {
+  await db.batch([
+    ensure(db, scope, now),
+    db.prepare('UPDATE missed_reasons SET superseded_at = ?3 WHERE patient_id = ?1 AND missed_on = ?2 AND superseded_at IS NULL').bind(scope.patientId, missedOn, now),
+    db.prepare('INSERT INTO missed_reasons (id, patient_id, missed_on, reason, recorded_at) VALUES (?1, ?2, ?3, ?4, ?5)').bind(randomId(), scope.patientId, missedOn, reason, now),
+    touch(db, scope, now),
+  ]);
+}
+
+/** Today's weight; a second one today supersedes the first (0005). */
+export async function addWeight(db: Db, scope: PatientScope, kgTenths: number, role: Role, today: string, now: number): Promise<void> {
+  await db.batch([
+    ensure(db, scope, now),
+    db.prepare('UPDATE weights SET superseded_at = ?3 WHERE patient_id = ?1 AND weighed_on = ?2 AND superseded_at IS NULL').bind(scope.patientId, today, now),
+    db.prepare('INSERT INTO weights (id, patient_id, weighed_on, kg_tenths, recorded_at, entered_by_role) VALUES (?1, ?2, ?3, ?4, ?5, ?6)').bind(randomId(), scope.patientId, today, kgTenths, now, role),
+    touch(db, scope, now),
+  ]);
+}
+
+/** The household's counts (0005: counts only, never names or details). One row, set as given: never lowered silently. */
+export async function setHousehold(db: Db, scope: PatientScope, household: { total: number; under5: number; checked: HouseholdChecked }, now: number): Promise<void> {
+  await db.batch([
+    ensure(db, scope, now),
+    db
+      .prepare(
+        `INSERT INTO households (patient_id, total, under_5, checked, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT (patient_id) DO UPDATE SET total = excluded.total, under_5 = excluded.under_5, checked = excluded.checked, updated_at = excluded.updated_at`,
+      )
+      .bind(scope.patientId, household.total, household.under5, household.checked, now),
+    touch(db, scope, now),
+  ]);
+}

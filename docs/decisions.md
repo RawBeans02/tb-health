@@ -4,6 +4,78 @@ Decisions the owner (Rovince) made, recorded by the TB Health lead. Question num
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 23 November 2026 (owner, in chat with the lead)
+
+### MC8. Phase D's lines: My patients, sharing and the scanner
+- **The owner approved the lead's eight drafts for phase D** ("Yes, use them", 23 Nov 2026, before 18:38:10). The English is the owner's, except W35's, which stays the design's. The Filipino is the lead's draft, for the Filipino review (FIL-REVIEW), and the English carries REVIEW as before. The Jr. Builder records this entry at the lead's request, the same one-off exception as MC1 to MC7; any change comes as a new entry.
+- **W35, the description of `/fil/care/patients`** (`careMeta.patientsDescription`): the English stays the design's, "For health workers: the patients who shared their TB care record with you." The Filipino: "Para sa mga health worker: ang mga pasyenteng nagbahagi sa iyo ng record ng kanilang gamutan sa TB."
+- **W36, a health worker not verified yet, or suspended** (`myPatients.notAllowed`): "Your account can't see patients right now. Ask the person who invited you." / "Hindi makikita ng account mo ang mga pasyente sa ngayon. Itanong ito sa nag-imbita sa iyo."
+- **W43, a question that already has an answer (409)** (`myPatients.eAnswered`): "This question already has an answer." / "May sagot na ang tanong na ito."
+- **W46, the check before sharing, above the health worker's name and facility** (`myCare.shareAsk`): "Share your record with this health worker?" / "Ibahagi ang iyong record sa health worker na ito?"
+- **W46, its confirm button** (`myCare.shareConfirm`): "Share" / "Ibahagi".
+- **W51, under the patient's sharing code** (`myCare.codeOnce`): "It works once, for 10 minutes." / "Isang beses lang ito magagamit, sa loob ng 10 minuto."
+- **W53, a scanned QR that isn't ours** (`myPatients.eNotCode`): "That isn't a TB PH code." / "Hindi ito TB PH code."
+- **W54, the camera refused or missing, or the decoder failing** (`myPatients.eCamera`): "The camera isn't available. Type the patient's code instead." / "Hindi magamit ang camera. I-type na lang ang code ng pasyente."
+- **W59, the health worker's code note** (`myPatients.codeNote`): "Patients type this code to share their record with you." / "Ita-type ng pasyente ang code na ito para ibahagi ang kanilang record sa iyo." It replaces the design's line (`Doctor.dc.html` codeNote), because patients can't scan in My care. The health worker's card shows no QR for patients to scan.
+
+### MC7. A privacy note for the test version
+- **The owner approved the lead's draft for W33's test version** ("Yes, use it", 23 Nov 2026, before 14:59:28). The English is the owner's; the Filipino is the lead's draft, for the Filipino review (FIL-REVIEW). The Jr. Builder records this entry at the lead's request, the same one-off exception as MC1 to MC6; any change comes as a new entry.
+- **The note (`account.privacyNote`):** "This is the test version of My care. It holds test data only, never real patient information. A full privacy notice comes before real patients can use it." / "Ito ang pansubok na bersyon ng Aking gamutan. Pansubok na datos lang ang laman nito, hindi totoong impormasyon ng pasyente. Magkakaroon ng buong privacy notice bago ito magamit ng totoong mga pasyente."
+- **Where:** what sign-up's privacy link opens, on alpha pages only (where the test banner shows). The public site's About page doesn't change. Production still needs the real privacy notice (W33) and the final consent wording (W34), both with the DPO (decision 5).
+
+### MC6. The consent tick shows a draft marker in the test version
+- **The owner decided W34's open question** ("Yes, mark it draft", 23 Nov 2026, before 14:58:16). In the test version the consent tick keeps the design's current consent text and shows a visible draft marker. The marker's Filipino is the lead's draft, for the Filipino review (FIL-REVIEW; the reviewer may prefer "Borador"). The Jr. Builder records this entry at the lead's request, the same one-off exception as MC1 to MC5; any change comes as a new entry.
+- **The marker (`account.consentDraft`):** "Draft" / "Draft".
+- **Only in the alpha,** as with the test banner. Production keeps refusing to start without the final consent wording, as the plan says. W34's final wording stays the owner's, waiting for the DPO (decision 5).
+
+### MC5. The alpha's test-code hint
+- **The owner approved the lead's draft** ("Yes, use it", 23 Nov 2026, before 14:56:47). The English is the owner's; the Filipino is the lead's draft, for the Filipino review (FIL-REVIEW). The Jr. Builder records this entry at the lead's request, the same one-off exception as MC1 to MC4; any change comes as a new entry.
+- **W17, the test-code hint (`account.testCode`):** "This is a test version, so no text message is sent. Enter the test code you were given." / "Pansubok na bersyon ito, kaya walang ipapadalang text message. Ilagay ang test code na ibinigay sa iyo."
+- **Only in the alpha,** as with the test banner: production never shows it.
+
+### MC4. My care's line for an account that can't open it, and the 18 or older tick
+- **The owner approved the lead's drafts** ("Yes, use them", 23 Nov 2026, before 14:55:59). The English is the owner's; the Filipino is the lead's draft, for the Filipino review (FIL-REVIEW). The Jr. Builder records this entry at the lead's request, the same one-off exception as MC1 to MC3; any change comes as a new entry.
+- **W4, an account that can't open My care** (`myCare.wrongRole`): "My care can't open for this account." / "Hindi mabubuksan ang Aking gamutan gamit ang account na ito."
+- **W16, the 18 or older tick's label** (`account.adult`): "I am 18 or older." / "Ako ay 18 taong gulang o pataas."
+- **W16, the error when the tick is missing** (`account.eAdult`): "My care is for adults for now. Tick the box if you're 18 or older." / "Para sa mga nasa hustong gulang muna ang Aking gamutan. Lagyan ng tsek ang kahon kung 18 taong gulang o pataas ka."
+- **W16's place:** the tick comes after the consent tick, just above Create account.
+
+### MC3. The Filipino descriptions of My care's two pages
+- **The owner asked the lead to draft them** ("Yes, draft them", 23 Nov 2026, before 14:53:48). The English stays the design's (`MyCare.dc.html`, `Account.dc.html`). The Filipino is the lead's draft, matched to outLede's and segNew's wording, for the Filipino review (FIL-REVIEW). The Jr. Builder records this entry at the lead's request, the same one-off exception as MC1 and MC2; any change comes as a new entry.
+- **W8, My care's description (`careMeta.careDescription`):** "Itala ang iyong mga konsultasyon, gamot at resulta sa TB, at ibahagi ang mga ito sa iyong health worker."
+- **W28, the account page's description (`careMeta.accountDescription`):** "Gumawa ng TB PH account para nasa iisang lugar ang iyong gamutan sa TB."
+
+### MC2. My care's offline page, the patient role and the account page's title; three Filipino respellings
+- **The owner approved three more of the lead's drafts** ("Yes, use them", 23 Nov 2026, before 14:49:14). The Filipino is the lead's draft, for the Filipino review (FIL-REVIEW). The Jr. Builder records this entry at the lead's request, the same one-off exception as MC1; any change to these strings comes as a new entry.
+- **W15, My care's offline page:** "You're offline. My care needs the internet to show your record." / "Wala kang koneksiyon. Kailangan ng internet para maipakita ng Aking gamutan ang iyong record." The page splits it at the first full stop: its heading is the site's offline heading (`offline.h1`, "You're offline." / "Wala kang koneksiyon."), and its line (`myCare.offline`) is "My care needs the internet to show your record." / "Kailangan ng internet para maipakita ng Aking gamutan ang iyong record."
+- **W18, the patient role (`account.rPatient`):** the design's own rShortP words, "Patient" / "Pasyente".
+- **W28, the account page's title (`careMeta.accountTitle`):** "Your account | TB PH" / "Ang iyong account | TB PH". Its description stays as it is; its Filipino is still the owner's to give.
+- **Three of MC1's Filipino drafts are replaced,** to match the site's spelling "koneksiyon" and its existing "Wala kang koneksiyon." for "You're offline.". MC1 stays as it was. W2 (`myCare.eMark`): "Hindi ito natuloy. Tingnan ang koneksiyon mo at subukan ulit." W29 (`account.eLogout`): "Hindi ka na-log out. Tingnan ang koneksiyon mo at subukan ulit." W30 offline (`account.eOffline`): "Wala kang koneksiyon. Tingnan ang internet mo at subukan ulit."
+
+### MC1. My care's error lines (the owner's English; the lead's Filipino draft)
+- **The owner approved the English of the lead's drafts for 16 of My care's owner slots** (the plan's W1, W2, W5 to W7, W19 to W27, W29 and W30). The lead asked whether to use them, and the owner answered "Yes, use them" on 23 Nov 2026 (before 14:13:14). The Filipino is the lead's draft, matched to the account page's register, for the Filipino review (FIL-REVIEW). The Jr. Builder records this entry at the lead's request, a one-off exception to this file's rule; any change to these strings, the Filipino review's included, comes as a new entry.
+- **W1, a save that fails in a sheet** (`myCare.eSave`): "It didn't save. What you typed is still here, so please try again." / "Hindi ito na-save. Nandito pa rin ang inilagay mo, kaya pakisubukan ulit."
+- **W2, Mark or Undo failing on the network** (`myCare.eMark`): "That didn't go through. Check your connection and try again." / "Hindi ito natuloy. Tingnan ang koneksyon mo at subukan ulit."
+- **W5, text too long** (`myCare.eTooLong`): "That's too long. Please keep it to {max} characters." / "Masyadong mahaba. Hanggang {max} na character lang ang puwede."
+- **W6, the household numbers** (`myCare.eHomeRange`): "Enter a whole number, 40 or less." / "Maglagay ng buong numero, 40 o mas mababa."
+- **W7, a weight with more than one decimal** (`myCare.eKgDecimals`): "Use at most one decimal, like 52.5." / "Hanggang isang decimal lang, gaya ng 52.5."
+- **W19, a wrong number or PIN** (`account.eLogin`): "That number and PIN don't match. Please try again." / "Hindi magkatugma ang numero at PIN. Pakisubukan ulit."
+- **W20, a locked number** (`account.eLocked`): "Too many wrong tries. Try again in {minutes} minutes." / "Masyadong maraming maling subok. Subukan ulit pagkalipas ng {minutes} minuto."
+- **W20, for 1 minute** (`account.eLocked1`): "Too many wrong tries. Try again in 1 minute." / "Masyadong maraming maling subok. Subukan ulit pagkalipas ng {minutes} minuto."
+- **W21, a log-in that needs a code** (`account.eCodeNeeded`): "To keep your account safe, you need a code to log in this time. It comes by text message to your phone." / "Para manatiling ligtas ang account mo, kailangan mo ng code para makapag-log in ngayon. Ite-text ito sa phone mo."
+- **W22, wrong PIN tries since the last log-in** (`account.wrongTries`): "There were {n} wrong PIN tries since you last logged in." / "May {n} maling subok sa PIN mula noong huli kang nag-log in."
+- **W22, for 1 try** (`account.wrongTries1`): "There was 1 wrong PIN try since you last logged in." / "May {n} maling subok sa PIN mula noong huli kang nag-log in."
+- **W23, a wrong or expired code** (`account.eCodeInvalid`): "That code is wrong or has expired. Ask for a new one." / "Mali o expired na ang code na ito. Humingi ng bagong code."
+- **W24, a number that already has an account** (`account.ePhoneTaken`): "This number already has an account. Log in instead." / "May account na ang numerong ito. Mag-log in na lang."
+- **W25, a PIN too easy to guess** (`account.ePinCommon`): "This PIN is too easy to guess. Please choose another." / "Masyadong madaling hulaan ang PIN na ito. Pakipili ng iba."
+- **W26, an invitation code that is refused** (`account.eInvite`): "This invitation code doesn't work. Check it with the person who invited you." / "Hindi gumagana ang invitation code na ito. Itanong ito sa nag-imbita sa iyo."
+- **W27, a name too long or that the API refuses** (`account.eNameInvalid`): "Please enter your name, up to {max} characters." / "Pakilagay ang pangalan mo, hanggang {max} na character."
+- **W29, a log-out that fails** (`account.eLogout`): "Couldn't log you out. Check your connection and try again." / "Hindi ka na-log out. Tingnan ang koneksyon mo at subukan ulit."
+- **W30, for 503 paused, 503 unavailable and 500** (`account.eUnavailable`): "My care isn't available right now. Please try again later." / "Hindi magamit ang Aking gamutan ngayon. Pakisubukan ulit mamaya."
+- **W30, for a network failure** (`account.eOffline`): "You're offline. Check your connection and try again." / "Offline ka. Tingnan ang koneksyon mo at subukan ulit."
+- **Placeholders:** {max} is the field's limit; {minutes} comes from Retry-After, rounded up; {n} is the number of wrong tries. The English for 1 has its own line (W20, W22); the Filipino has one form, with 1 filled in.
+- **W21:** the log-in's code step reuses the design's otp, resend and resent strings.
+
 ## 21 November 2026 (owner, in chat with the lead)
 
 ### V35. The skip link hides by its own height

@@ -1,0 +1,44 @@
+---
+// The account page: log in, sign up and log out (MY-CARE-PLAN; design/v8/Account.dc.html), in
+// src/islands/care/Account.tsx, which asks the API whether someone is signed in. Built only when
+// TBPH_CARE=true, as My care is (MyCare.astro). Kept out of search (noindex), with no in-place
+// language switch: typed values aren't carried across (B14).
+import AccountIsland from '../islands/care/Account.tsx';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { account } from '../content/account.ts';
+import { careMeta, myCare } from '../content/mycare.ts';
+import { pick } from '../content/types.ts';
+import type { Lang } from '../lib/i18n.ts';
+import { href, toLang } from '../lib/i18n.ts';
+import { CARE_PATIENTS_PAGE } from '../lib/care-paths.ts';
+import { navHref } from '../lib/nav.ts';
+import '../styles/care.css';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+// The alpha's banner (B15), as on My care, and with it the test-code hint (W17, MC5), the consent's
+// draft marker (MC6) and the test version's privacy note (MC7): a release build
+// (TBPH_PRODUCTION=true) shows none of them. Read from the environment, as build-headers.mjs reads it.
+const banner = process.env.TBPH_PRODUCTION !== 'true';
+const alphaOnly = (key: 'testCode' | 'consentDraft' | 'privacyNote') => (banner ? account[key][lang] : '');
+const t = { ...pick(account, lang), testCode: alphaOnly('testCode'), consentDraft: alphaOnly('consentDraft'), privacyNote: alphaOnly('privacyNote') };
+---
+<BaseLayout lang={lang} title={careMeta.accountTitle} description={careMeta.accountDescription} current="care" noindex>
+  {banner && <p class="tb-banner" role="note"><i aria-hidden="true">!</i><span>{t.banner}</span></p>}
+  <main id="main" tabindex="-1" class="care">
+    <div class="c-wrap c-wrap--narrow">
+      <AccountIsland
+        client:load
+        lang={lang}
+        t={t}
+        safety={pick(myCare, lang).safety}
+        careHref={navHref('care', lang)}
+        patientsHref={toLang(CARE_PATIENTS_PAGE, lang)}
+        privacyHref={href('about', lang, { hash: 'privacy' })}
+      />
+    </div>
+  </main>
+</BaseLayout>

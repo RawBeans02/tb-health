@@ -8,6 +8,8 @@
 // A build without Check (TBPH_CHECK=false, Q9) must not build or link to /check at all, ship
 // its island or stylesheet (which the service worker would save), or name the check anywhere
 // in a page's HTML: text, title, descriptions, island props, the in-place language JSON.
+// A build without My care (TBPH_CARE isn't true, the default: MY-CARE-PLAN 2.5) must not build
+// /care, or name My care or call /api/ in any page or file it ships, _headers included.
 //
 //   node scripts/check-links.mjs
 
@@ -22,6 +24,10 @@ const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 // English paths of pages not built yet; remove each as its step lands.
 const PENDING = new Set([]);
 const withoutCheck = process.env.TBPH_CHECK === 'false';
+// A build without My care (TBPH_CARE isn't true; off by default: MY-CARE-PLAN 2.5) has no
+// /care page, and nothing it ships names My care or calls the API, the public build's proof.
+const withoutCare = process.env.TBPH_CARE !== 'true';
+const CARE_NAMES = /My care|Aking gamutan|\/api\//;
 // Check's island and stylesheet in _astro/. Astro names the island after its component
 // (CheckFlow.<hash>.js) and the stylesheet after what imports check.css: the view
 // (Check.<hash>.css) or a lone page (_check_.<hash>.css). In case check.css's rules land in
@@ -77,6 +83,8 @@ for (const file of htmlFiles(dist)) {
   const page = pagePath(`/${relative(dist, file)}`);
   const named = withoutCheck && CHECK_NAMES.exec(html)?.[0];
   if (named) errors.push(`${page}: names the check ("${named}"), but this build leaves Check out (TBPH_CHECK=false)`);
+  const careNamed = withoutCare && CARE_NAMES.exec(html)?.[0];
+  if (careNamed) errors.push(`${page}: has "${careNamed}", but this build leaves My care out (TBPH_CARE isn't true)`);
   const pageLang = /<html[^>]*\blang="([^"]+)"/.exec(html)?.[1];
   if (pageLang !== 'en' && pageLang !== 'fil') {
     errors.push(`${page}: <html lang> is ${JSON.stringify(pageLang)}`);
@@ -126,6 +134,15 @@ if (withoutCheck) {
   }
 }
 
+if (withoutCare) {
+  for (const path of ['/care', '/fil/care', '/care/account', '/fil/care/account', '/care/patients', '/fil/care/patients', '/care/offline', '/fil/care/offline']) if (builtFile(path)) errors.push(`${path} was built, but this build leaves My care out (TBPH_CARE isn't true)`);
+  const shipped = [...files(dist, /\.(?:js|mjs|css|json|webmanifest|xml|txt)$/), ...(existsSync(join(dist, '_headers')) ? [join(dist, '_headers')] : [])];
+  for (const file of shipped) {
+    const named = CARE_NAMES.exec(readFileSync(file, 'utf8'))?.[0];
+    if (named) errors.push(`${relative(dist, file)}: has "${named}", but this build leaves My care out (TBPH_CARE isn't true)`);
+  }
+}
+
 if (pending.size) {
   const list = [...pending].map(([path, n]) => `${path} (${n})`).join(', ');
   console.warn(`check-links: links to pages from later steps, not built yet: ${list}`);
@@ -137,3 +154,4 @@ if (errors.length) {
 }
 console.log(`check-links: ${links} internal links and ${headLinks} canonical and hreflang links checked, languages match.`);
 if (withoutCheck) console.log('check-links: without Check: no /check page, link, _astro/ file, or page or file naming the check.');
+if (withoutCare) console.log('check-links: without My care: no /care page, and no file naming My care or calling /api/.');

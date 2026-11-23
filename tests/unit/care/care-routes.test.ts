@@ -1,0 +1,263 @@
+// The patient's record routes end to end on the real schema (MY-CARE-PLAN 5.3, 5.5, 8.1-8.3;
+// T4, T9): the router, access, validation and SQL, with the Worker's clock set. Patient A's,
+// patient B's, a health worker's, an admin's and an anonymous caller's requests, made-up
+// people only. The real Worker on a local D1 runs the same routes in tests/api/care.test.ts.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeApp } from '../../../worker/app.ts';
+import { addPerson } from '../../../worker/db/people.ts';
+import { ROUTES } from '../../../worker/routes/index.ts';
+import { fakeAccounts, fakeEnv, ORIGIN } from './fakes.ts';
+import { sqlite } from './sqlite.ts';
+
+const A = 'madeUpPatientA0000000000000000001';
+const B = 'madeUpPatientB0000000000000000002';
+const C = 'madeUpPatientC0000000000000000003';
+const W = 'madeUpWorker00000000000000000004';
+const ADMIN = 'madeUpAdmin000000000000000000005';
+
+/** 10:00 in Manila on a given date. */
+const manila = (date: string, hhmm = '10:00') => new Date(`${date}T${hhmm}:00+08:00`);
+
+async function world() {
+  const { db, raw } = sqlite();
+  const user = (id: string, n: number) =>
+    raw.prepare('INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt, phoneNumber, phoneNumberVerified) VALUES (?, ?, ?, 0, ?, ?, ?, 1)').run(id, 'account', `${id}@users.invalid`, 'x', 'x', `+63900000000${n}`);
+  user(A, 1);
+  user(B, 2);
+  user(C, 3);
+  user(W, 4);
+  user(ADMIN, 9);
+  await addPerson(db, 0, 'r', { userId: A, role: 'patient', displayName: 'Sample patient A', lang: 'en', noticeVersion: 'care-draft-1' });
+  await addPerson(db, 0, 'r', { userId: B, role: 'patient', displayName: 'Sample patient B', lang: 'en', noticeVersion: 'care-draft-1' });
+  await addPerson(db, 0, 'r', { userId: W, role: 'worker', displayName: 'Sample worker', lang: 'en', noticeVersion: 'care-draft-1', facilityId: 'sample-facility' });
+  raw.prepare('UPDATE workers SET verified_at = 1 WHERE user_id = ?').run(W);
+  // C has a profile but no consent in force (5.2: PATIENT needs it); the admin has no record.
+  raw.prepare("INSERT INTO profiles (user_id, role, display_name, lang, created_at, updated_at) VALUES (?, 'patient', 'Sample patient C', 'en', 0, 0)").run(C);
+  raw.prepare("INSERT INTO profiles (user_id, role, display_name, lang, created_at, updated_at) VALUES (?, 'admin', 'Sample admin', 'en', 0, 0)").run(ADMIN);
+  const env = fakeEnv({ DB: db });
+  const as = (userId: string | null) => {
+    const app = makeApp(ROUTES, () => fakeAccounts(userId));
+    return async (method: string, path: string, body?: unknown) => {
+      const response = await app.fetch(
+        new Request(`${ORIGIN}/api/v1${path}`, {
+          method,
+          headers: method === 'GET' ? {} : { Origin: ORIGIN, 'Content-Type': 'application/json' },
+          ...(method === 'GET' ? {} : { body: JSON.stringify(body ?? {}) }),
+        }),
+        env,
+      );
+      const text = await response.text();
+      return { status: response.status, json: text ? JSON.parse(text) : null };
+    };
+  };
+  return { raw, a: as(A), b: as(B), c: as(C), worker: as(W), admin: as(ADMIN), nobody: as(null) };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(manila('2026-11-20'));
+});
+afterEach(() => vi.useRealTimers());
+
+describe("the patient's day: medicines, doses and the stage (5.3)", () => {
+  it('adds a medicine with two times, due from today; the treatment start is set (B6)', async () => {
+    const { a } = await world();
+    expect((await a('POST', '/care/medicines', { name: 'Sample tablet', amount: '1 tablet', times: ['19:00', '07:00'] })).status).toBe(201);
+    const care = await a('GET', '/care');
+    expect(care.json.today).toBe('2026-11-20');
+    expect(care.json.stage).toBeNull();
+    expect(care.json.doses.map((d: { time: string; taken_at: null }) => [d.time, d.taken_at])).toEqual([['07:00', null], ['19:00', null]]);
+    expect(care.json.treatment_start_on).toBe('2026-11-20');
+    expect(care.json.progress).toEqual({ day: 1, total: 180, month: 1, months: 6, pct: 1 });
+  });
+
+  it("marks today's dose once: 409 the second time; undo; another patient's time is 404 (T4)", async () => {
+    const { a, b } = await world();
+    await a('POST', '/care/medicines', { name: 'Sample tablet', times: ['07:00'] });
+    const timeId = (await a('GET', '/care')).json.doses[0].time_id;
+    const taken = await a('PUT', `/care/doses/${timeId}`);
+    expect(taken.status).toBe(200);
+    expect(taken.json.taken_at).toBe(manila('2026-11-20').toISOString());
+    expect((await a('PUT', `/care/doses/${timeId}`)).json).toEqual({ error: { code: 'already_taken' } });
+    expect((await b('PUT', `/care/doses/${timeId}`)).json).toEqual({ error: { code: 'not_found' } });
+    expect((await b('DELETE', `/care/doses/${timeId}`)).status).toBe(404);
+    expect((await a('DELETE', `/care/doses/${timeId}`)).status).toBe(204);
+    expect((await a('DELETE', `/care/doses/${timeId}`)).status).toBe(404);
+    expect((await a('PUT', `/care/doses/${timeId}`)).status).toBe(200);
+  });
+
+  it('turns the day at Manila midnight, 16:00 UTC: a new day, nothing marked yet', async () => {
+    const { a } = await world();
+    await a('POST', '/care/medicines', { name: 'Sample tablet', times: ['07:00'] });
+    const timeId = (await a('GET', '/care')).json.doses[0].time_id;
+    vi.setSystemTime(new Date('2026-11-20T15:59:59Z'));
+    await a('PUT', `/care/doses/${timeId}`);
+    expect((await a('GET', '/care')).json.doses[0].taken_at).not.toBeNull();
+    vi.setSystemTime(new Date('2026-11-20T16:00:00Z'));
+    const next = await a('GET', '/care');
+    expect(next.json.today).toBe('2026-11-21');
+    expect(next.json.doses[0].taken_at).toBeNull();
+  });
+
+  it('refuses dates before today where they change what was due (3.2)', async () => {
+    const { a } = await world();
+    expect((await a('POST', '/care/medicines', { name: 'Sample tablet', times: ['07:00'], starts_on: '2026-11-19' })).json).toEqual({ error: { code: 'validation', fields: { starts_on: 'before_today' } } });
+    expect((await a('POST', '/care/medicines', { name: 'x', times: [] })).json.error.fields).toEqual({ times: 'invalid' });
+    expect((await a('POST', '/care/medicines', { name: 'x', times: ['7:00'] })).json.error.fields).toEqual({ times: 'invalid' });
+    const id = (await a('POST', '/care/medicines', { name: 'Sample tablet', times: ['07:00'] })).json.id;
+    expect((await a('POST', `/care/medicines/${id}/end`, { ends_on: '2026-11-19' })).json.error.fields).toEqual({ ends_on: 'before_today' });
+  });
+
+  it("ends a medicine today (D2's Remove): due through today, then gone; never twice; never another's", async () => {
+    const { a, b } = await world();
+    const id = (await a('POST', '/care/medicines', { name: 'Sample tablet', times: ['07:00'] })).json.id;
+    expect((await b('POST', `/care/medicines/${id}/end`, { ends_on: '2026-11-20' })).status).toBe(404);
+    expect((await a('POST', `/care/medicines/${id}/end`, { ends_on: '2026-11-20' })).status).toBe(200);
+    expect((await a('POST', `/care/medicines/${id}/end`, { ends_on: '2026-11-20' })).json).toEqual({ error: { code: 'already_ended' } });
+    expect((await a('GET', '/care')).json.doses).toHaveLength(1);
+    vi.setSystemTime(manila('2026-11-21'));
+    expect((await a('GET', '/care')).json.doses).toHaveLength(0);
+  });
+
+  it('changes the stage from today (decision 4); completed treatment has nothing due', async () => {
+    const { a } = await world();
+    await a('POST', '/care/medicines', { name: 'Sample tablet', times: ['07:00'] });
+    expect((await a('POST', '/care/stage', { stage: 'intensive' })).status).toBe(201);
+    expect((await a('GET', '/care')).json.stage).toBe('intensive');
+    expect((await a('POST', '/care/stage', { stage: 'cured' })).status).toBe(422);
+    await a('POST', '/care/stage', { stage: 'done' });
+    const care = await a('GET', '/care');
+    expect(care.json.stage).toBe('done');
+    expect(care.json.doses).toEqual([]);
+  });
+});
+
+describe('the month and the records (5.3)', () => {
+  it('gives each day of a month its state; no month after this one', async () => {
+    const { a } = await world();
+    vi.setSystemTime(manila('2026-11-17'));
+    await a('POST', '/care/medicines', { name: 'Sample tablet', times: ['07:00'] });
+    const timeId = (await a('GET', '/care')).json.doses[0].time_id;
+    await a('PUT', `/care/doses/${timeId}`);
+    vi.setSystemTime(manila('2026-11-20'));
+    const month = await a('GET', '/care/month?m=2026-11');
+    expect(month.json.days).toHaveLength(30);
+    expect(month.json.days.slice(15, 21).map((d: { state: string }) => d.state)).toEqual(['none', 'taken', 'missed', 'missed', 'today', 'none']);
+    expect((await a('GET', '/care/month?m=2026-12')).json.error.fields).toEqual({ m: 'invalid' });
+    expect((await a('GET', '/care/month?m=11-2026')).status).toBe(422);
+  });
+
+  it('lists records newest first, by kind; a bad kind or an unknown parameter is refused', async () => {
+    const { a } = await world();
+    await a('POST', '/care/results', { result_on: '2026-11-01', kind: 'xray', text: 'Sample result' });
+    await a('POST', '/care/results', { result_on: '2026-11-10', kind: 'smear', text: 'Later sample result' });
+    const page = await a('GET', '/care/records?kind=results');
+    expect(page.json.entries.map((e: { result_on: string }) => e.result_on)).toEqual(['2026-11-10', '2026-11-01']);
+    expect(page.json.next).toBeNull();
+    expect((await a('GET', '/care/records?kind=photos')).json.error.fields).toEqual({ kind: 'invalid' });
+    expect((await a('GET', '/care/records?kind=results&phone=1')).json.error.fields).toEqual({ phone: 'unknown' });
+  });
+});
+
+describe('the day-to-day entries (5.3)', () => {
+  it("asks why for the newest missed day in the last 7; refuses a day that wasn't missed", async () => {
+    const { a } = await world();
+    vi.setSystemTime(manila('2026-11-17'));
+    await a('POST', '/care/medicines', { name: 'Sample tablet', times: ['07:00'] });
+    vi.setSystemTime(manila('2026-11-20'));
+    expect((await a('GET', '/care')).json.missed_without_reason).toEqual({ missed_on: '2026-11-19' });
+    expect((await a('POST', '/care/missed-reasons', { missed_on: '2026-11-19', reason: 'forgot' })).status).toBe(201);
+    expect((await a('GET', '/care')).json.missed_without_reason).toEqual({ missed_on: '2026-11-18' });
+    expect((await a('POST', '/care/missed-reasons', { missed_on: '2026-11-20', reason: 'forgot' })).json.error.fields).toEqual({ missed_on: 'not_missed' });
+    expect((await a('POST', '/care/missed-reasons', { missed_on: '2026-11-16', reason: 'forgot' })).json.error.fields).toEqual({ missed_on: 'not_missed' });
+  });
+
+  it("keeps one live feeling a day, flags it from the server's list, and keeps 'fine' alone", async () => {
+    const { a, raw } = await world();
+    expect((await a('POST', '/care/feelings', { items: ['fine', 'nausea'] })).json.error.fields).toEqual({ items: 'fine_alone' });
+    expect((await a('POST', '/care/feelings', { items: ['vision', 'nausea'], note: 'Sample note' })).json.flagged).toBe(true);
+    expect((await a('POST', '/care/feelings', { items: ['fine'] })).json.flagged).toBe(false);
+    const care = await a('GET', '/care');
+    expect(care.json.feeling_today).toMatchObject({ items: ['fine'], note: null, flagged: false });
+    expect(raw.prepare('SELECT count(*) AS n FROM feelings WHERE superseded_at IS NULL').get()).toEqual({ n: 1 });
+    expect(raw.prepare('SELECT count(*) AS n FROM feelings').get()).toEqual({ n: 2 });
+  });
+
+  it('takes a weight with one decimal at most, never rounded; a second today supersedes the first', async () => {
+    const { a } = await world();
+    expect((await a('POST', '/care/weights', { kg: 54.15 })).json.error.fields).toEqual({ kg: 'invalid' });
+    expect((await a('POST', '/care/weights', { kg: 1.9 })).json.error.fields).toEqual({ kg: 'out_of_range' });
+    await a('POST', '/care/weights', { kg: 54.1 });
+    await a('POST', '/care/weights', { kg: 54.3 });
+    const care = await a('GET', '/care');
+    expect(care.json.weights).toEqual([{ weighed_on: '2026-11-20', kg: 54.3 }]);
+    expect(care.json.weight_first).toEqual({ weighed_on: '2026-11-20', kg: 54.3 });
+  });
+
+  it('refuses a household with more under 5 than in all, rather than lowering it', async () => {
+    const { a } = await world();
+    expect((await a('PUT', '/care/household', { total: 2, under_5: 3, checked: 'some' })).json.error.fields).toEqual({ under_5: 'more_than_total' });
+    expect((await a('PUT', '/care/household', { total: 5, under_5: 1, checked: 'some' })).status).toBe(200);
+    expect((await a('GET', '/care')).json.household).toEqual({ total: 5, under_5: 1, checked: 'some' });
+  });
+
+  it("keeps notes as typed, markup included (T9); a consultation's next visit becomes the patient's", async () => {
+    const { a } = await world();
+    const notes = 'Seen <img src=x onerror=alert(1)> today.\n</script>';
+    const id = (await a('POST', '/care/consultations', { seen_on: '2026-11-19', notes, next_visit_on: '2026-12-03', place: 'Sample health center' })).json.id;
+    const care = await a('GET', '/care');
+    expect(care.json.next_visit).toEqual({ on: '2026-12-03', place: 'Sample health center', place_id: null });
+    expect((await a('GET', '/care/records?kind=visits')).json.entries[0]).toMatchObject({ id, notes });
+  });
+
+  it('retracts an entry once, by its author only; it leaves the lists', async () => {
+    const { a, b } = await world();
+    const question = (await a('POST', '/care/questions', { text: 'A sample question?' })).json.id;
+    expect((await a('GET', '/care')).json.questions).toHaveLength(1);
+    expect((await b('POST', `/care/questions/${question}/retract`)).status).toBe(404);
+    expect((await a('POST', `/care/questions/${question}/retract`)).status).toBe(200);
+    expect((await a('POST', `/care/questions/${question}/retract`)).json).toEqual({ error: { code: 'already_retracted' } });
+    expect((await a('GET', '/care')).json.questions).toEqual([]);
+  });
+
+  it('sets and clears the next visit; never before today', async () => {
+    const { a } = await world();
+    expect((await a('PUT', '/care/next-visit', { on: '2026-11-19' })).json.error.fields).toEqual({ on: 'before_today' });
+    expect((await a('PUT', '/care/next-visit', { on: '2026-12-01', place_id: 'sample-health-center' })).status).toBe(200);
+    expect((await a('GET', '/care')).json.next_visit).toEqual({ on: '2026-12-01', place: null, place_id: 'sample-health-center' });
+    expect((await a('PUT', '/care/next-visit', { on: null })).status).toBe(200);
+    expect((await a('GET', '/care')).json.next_visit).toBeNull();
+  });
+});
+
+describe('who may reach a record (5.2, 8.3, T14)', () => {
+  const ROUTES_TRIED: [string, string, unknown?][] = [
+    ['GET', '/care'],
+    ['GET', '/care/month?m=2026-11'],
+    ['GET', '/care/records?kind=visits'],
+    ['PUT', '/care/doses/madeUpTimeId'],
+    ['DELETE', '/care/doses/madeUpTimeId'],
+    ['POST', '/care/medicines', { name: 'x', times: ['07:00'] }],
+    ['POST', '/care/stage', { stage: 'testing' }],
+    ['POST', '/care/feelings', { items: ['fine'] }],
+    ['POST', '/care/weights', { kg: 50 }],
+    ['PUT', '/care/household', { total: 1, under_5: 0, checked: 'none' }],
+    ['POST', '/care/shares/preview', { worker_code: 'TBPH-K7QM-3XRA' }],
+    ['POST', '/care/shares', { worker_code: 'TBPH-K7QM-3XRA' }],
+    ['DELETE', '/care/shares/madeUpShareId'],
+    ['POST', '/care/patient-code'],
+  ];
+
+  it.each([
+    ['a health worker', 'worker', 403, 'wrong_role'],
+    ['an admin', 'admin', 403, 'wrong_role'],
+    ['a patient without consent', 'c', 403, 'no_consent'],
+    ['no one signed in', 'nobody', 401, 'no_session'],
+  ] as const)('refuses %s on every record route', async (_, who, status, code) => {
+    const people = await world();
+    for (const [method, path, body] of ROUTES_TRIED) {
+      const answer = await people[who](method, path, body);
+      expect([path, answer.status, answer.json?.error?.code]).toEqual([path, status, code]);
+    }
+  });
+});
