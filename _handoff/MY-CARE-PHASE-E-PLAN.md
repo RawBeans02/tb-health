@@ -122,9 +122,15 @@ Wrong PIN, offline and unavailable reuse lines already approved.
 - **EQ1, health workers' own data:** answered by the plan itself. 5.3 gives both routes to SELF and says what a health worker's export holds, so it isn't a question.
 - **EQ2, inactive accounts:** P:548 says the patient is told in the app before deletion. Someone who doesn't log in can't be told without SMS.
   - **Meanwhile:** the account area tells everyone up front, and deletion sends no later message.
+  - **And, the lead's call meanwhile:** a patient with a live share isn't deleted for not using the app, because a health worker is following their record. The owner may want a different rule.
 - **EQ3, the periods:** inactive accounts 24 months, the audit log 24 months, sign-in guards 30 days and invitations 30 days are placeholders. They stay until the DPO sets them, and production refuses to run until then.
 
 ## 5. Open after phase E
+
+From the fresh-context review of E1 to E5, for the owner and the DPO rather than bugs:
+- **A deleted health worker's shares go with their account.** Shares cascade, so the patient's export no longer shows that they shared with that worker. The audit log keeps `share_added` with ids only.
+- **A health worker's name stays where a patient's record shows it** (1.3): on check-ins and answers.
+- **Sessions past T3's limits stay until the library's 14-day expiry.** They're refused on use and hold no IP address or browser details.
 
 - **For the DPO, through the owner:** the notice text, the DPO's contact, the periods, the breach team (T16) and the processing agreements (P:1106).
 - **The cron:** the alpha's and production's Wrangler configs (owner items) need the daily cron, `0 18 * * *` (02:00 Manila), with logs off.

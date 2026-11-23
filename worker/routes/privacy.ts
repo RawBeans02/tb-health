@@ -4,7 +4,8 @@ import { phoneKey } from '../codes.ts';
 import { audit } from '../db/audit.ts';
 import { eraseAccount } from '../db/erase.ts';
 import { exportAdmin, exportRecord, exportWorker } from '../db/export.ts';
-import { empty, json } from '../http.ts';
+import { empty, fail, json } from '../http.ts';
+import { logError } from '../log.ts';
 import { signedIn, type Ctx } from '../router.ts';
 import { manilaDate } from '../time.ts';
 import { Fields } from '../validate.ts';
@@ -34,6 +35,13 @@ export async function postDelete(ctx: Ctx): Promise<Response> {
   const phone = await ctx.accounts.phoneOf(caller.userId);
   const key = phone ? await phoneKey(ctx.env, phone) : null;
   const cookies = await ctx.accounts.signOut(ctx.request);
-  await eraseAccount(ctx.env.DB, ctx.now, ctx.requestId, { userId: caller.userId, role: caller.role, phone, phoneKey: key, by: 'self' });
+  try {
+    await eraseAccount(ctx.env.DB, ctx.now, ctx.requestId, { userId: caller.userId, role: caller.role, phone, phoneKey: key, by: 'self' });
+  } catch {
+    // The session has ended already: the answer still expires its cookie, and the account stays
+    // whole (one batch), so logging in again lets the person try again.
+    logError('me_delete', 500, 'internal', ctx.requestId);
+    return fail(500, 'internal', undefined, { cookies });
+  }
   return empty(204, { cookies });
 }

@@ -2,8 +2,8 @@
 // seeded (seed-all.ts), and every table in the schema exported or left out with a reason
 // (MY-CARE-PLAN T15). A new table fails the first test until export.ts lists it. Made-up data only.
 import { describe, expect, it } from 'vitest';
-import { exportAdmin, exportRecord, exportWorker, EXPORTED, LEFT_OUT } from '../../../worker/db/export.ts';
-import { person, seedPatient, seedWorker, tableNames } from './seed-all.ts';
+import { COLUMNS_NOT_AS_STORED, exportAdmin, exportRecord, exportWorker, EXPORTED, LEFT_OUT } from '../../../worker/db/export.ts';
+import { nameOf, person, seedPatient, seedWorker, tableNames } from './seed-all.ts';
 import { sqlite } from './sqlite.ts';
 
 const NOW = 1_800_000_000_000;
@@ -30,12 +30,29 @@ describe('the export (db/export.ts against every table; T15)', () => {
     expect(Object.values(LEFT_OUT).every((reason) => reason.length > 10)).toBe(true);
   });
 
+  it('has every column of every exported table in the file under its own name, or listed with the reason it is not', async () => {
+    const { db, raw, p, w } = seeded();
+    const keys = new Set<string>();
+    const walk = (value: unknown): void => {
+      if (Array.isArray(value)) value.forEach(walk);
+      else if (value && typeof value === 'object') for (const [key, inner] of Object.entries(value)) (keys.add(key), walk(inner));
+    };
+    walk(await exportRecord(db, p.userId, NOW));
+    walk(await exportWorker(db, w.userId, NOW));
+    for (const table of Object.keys(EXPORTED)) {
+      const columns = (raw.prepare(`PRAGMA table_info("${table}")`).all() as { name: string }[]).map((column) => column.name);
+      const listed = COLUMNS_NOT_AS_STORED[table] ?? {};
+      for (const column of columns) expect(column in listed || keys.has(column), `${table}.${column}`).toBe(true);
+      for (const column of Object.keys(listed)) expect(columns, `${table}.${column} is listed but isn't in the schema`).toContain(column);
+    }
+  });
+
   it("holds the patient's account, consents and every part of the record, with times as ISO 8601 UTC", async () => {
-    const { db, p } = seeded();
+    const { db, p, w } = seeded();
     const file = await exportRecord(db, p.userId, NOW + 1);
     const m = p.mark;
     expect(file).toMatchObject({ format: 'tb-ph-my-care', version: 1, exported_at: new Date(NOW + 1).toISOString() });
-    expect(file.account).toEqual({ id: p.userId, role: 'patient', display_name: 'Sample patient', lang: 'en', phone_number: p.phone, adult_confirmed_at: at, created_at: at, last_seen_at: at });
+    expect(file.account).toEqual({ id: p.userId, role: 'patient', display_name: nameOf(p, 'patient'), lang: 'en', phone_number: p.phone, adult_confirmed_at: at, created_at: at, updated_at: at, last_seen_at: at });
     expect(file.consents).toEqual([{ id: `${m}-consent`, kind: 'health_records', notice_version: 'care-draft-1', lang: 'en', agreed_at: at, withdrawn_at: null }]);
     const record = file.record as Record<string, unknown>;
     expect(record['treatment']).toEqual({ treatment_start_on: '2026-11-01', planned_months: 6, next_visit_on: '2026-12-01', next_visit_place: 'Sample clinic', next_visit_place_id: null, reminder_on: true, reminder_time: '08:00', updated_at: at });
@@ -47,11 +64,11 @@ describe('the export (db/export.ts against every table; T15)', () => {
     expect(record['feelings']).toEqual([{ id: `${m}-feeling`, feel_on: '2026-11-02', recorded_at: at, note: 'Sample', list_version: 'sample-list', superseded_at: null, items: ['fine'] }]);
     expect(record['missed_reasons']).toEqual([{ id: `${m}-missed`, missed_on: '2026-11-03', reason: 'forgot', recorded_at: at, superseded_at: null }]);
     expect(record['weights']).toEqual([{ id: `${m}-weight`, weighed_on: '2026-11-02', kg: 55, entered_by_role: 'patient', recorded_at: at, superseded_at: null }]);
-    expect(record['questions']).toEqual([{ id: `${m}-question`, text: 'Sample question?', asked_at: at, answer: 'Sample answer.', answered_by_name: 'Sample worker', answered_at: at, retracted_at: null }]);
+    expect(record['questions']).toEqual([{ id: `${m}-question`, text: 'Sample question?', asked_at: at, answer: 'Sample answer.', answered_by_name: nameOf(w, 'worker'), answered_at: at, retracted_at: null }]);
     expect(record['household']).toEqual({ total: 3, under_5: 1, checked: 'some', updated_at: at });
-    expect(record['check_ins']).toEqual([{ id: `${m}-checkin`, worker_name: 'Sample worker', how: 'call', agreed: 'Sample plan', contacted_at: at, logged_at: at }]);
+    expect(record['check_ins']).toEqual([{ id: `${m}-checkin`, worker_name: nameOf(w, 'worker'), how: 'call', agreed: 'Sample plan', contacted_at: at, logged_at: at }]);
     expect(file.sharing).toEqual({
-      shares: [{ id: `${m}-share`, worker_name: 'Sample worker', worker_facility_id: 'sample-facility', created_via: 'worker_code', created_at: at, revoked_at: null }],
+      shares: [{ id: `${m}-share`, worker_name: nameOf(w, 'worker'), worker_facility_id: 'sample-facility', created_via: 'worker_code', created_at: at, revoked_at: null }],
       codes: [{ created_at: at, expires_at: new Date(NOW + 600_000).toISOString(), used_at: at }],
     });
   });
@@ -71,9 +88,9 @@ describe('the export (db/export.ts against every table; T15)', () => {
   it("gives a health worker their profile, status, shares and the entries they wrote, as ids and dates only", async () => {
     const { db, p, o, w } = seeded();
     const file = await exportWorker(db, w.userId, NOW);
-    expect(file.account).toMatchObject({ id: w.userId, role: 'worker', display_name: 'Sample worker', phone_number: w.phone });
+    expect(file.account).toMatchObject({ id: w.userId, role: 'worker', display_name: nameOf(w, 'worker'), phone_number: w.phone });
     expect(file.consents.map((row) => row['id'])).toEqual([`${w.mark}-consent`]);
-    expect(file.worker?.status).toEqual({ facility_id: 'sample-facility', verified_at: at, suspended_at: null, created_at: at });
+    expect(file.worker?.status).toEqual({ facility_id: 'sample-facility', verified_at: at, verification_note: null, suspended_at: null, created_at: at });
     expect(file.worker?.shares.map((row) => row['patient_id']).sort()).toEqual([o.userId, p.userId].sort());
     const kinds = (file.worker?.entries ?? []).map((row) => `${String(row['kind'])} ${String(row['patient_id'])}`).sort();
     const each = ['answer', 'check_in', 'consultation', 'medicine_added', 'patient_code_used', 'stage'];

@@ -1,11 +1,12 @@
 // A stand-in for D1 over Node's own SQLite, with every migration applied: the Worker's SQL runs
 // as it is, against the real schema (MY-CARE-PLAN 8.2; the lead's call on data-A4). D1 is
 // SQLite; db.batch() is one transaction in both. Shared by the care unit tests.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import type { Db, Stmt } from '../../../worker/db/d1.ts';
 
-const MIGRATIONS = ['0001_auth.sql', '0002_people.sql', '0003_audit.sql', '0004_record.sql', '0005_daily.sql', '0006_sharing.sql', '0007_retention.sql'];
+// Every migration in migrations/, in order: a new one is in every test without a change here.
+const MIGRATIONS = readdirSync(new URL('../../../migrations/', import.meta.url)).filter((name) => /^\d{4}_.*\.sql$/.test(name)).sort();
 
 interface Query extends Stmt {
   readonly sql: string;

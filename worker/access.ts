@@ -23,6 +23,8 @@ export interface Caller {
   consent: { version: string; agreedAt: number } | null;
   /** Health workers only. */
   worker: { facilityId: string; verifiedAt: number | null; suspendedAt: number | null } | null;
+  /** When the account was last marked as used (0007), for the router's daily write. */
+  seenAt?: number | null;
 }
 
 declare const scoped: unique symbol;
@@ -41,6 +43,7 @@ export interface PatientScope {
 const scopeFor = (patientId: string): PatientScope => ({ patientId }) as PatientScope;
 
 interface CallerRow {
+  last_seen_at: number | null;
   role: Role;
   display_name: string;
   lang: Lang;
@@ -58,7 +61,7 @@ interface CallerRow {
 export async function loadCaller(db: Db, userId: string): Promise<Caller | null> {
   const row = await db
     .prepare(
-      `SELECT p.role, p.display_name, p.lang, c.notice_version, c.agreed_at, w.facility_id, w.verified_at, w.suspended_at
+      `SELECT p.role, p.display_name, p.lang, p.last_seen_at, c.notice_version, c.agreed_at, w.facility_id, w.verified_at, w.suspended_at
        FROM profiles p
        LEFT JOIN consents c ON c.id = (
          SELECT id FROM consents WHERE user_id = p.user_id AND withdrawn_at IS NULL ORDER BY agreed_at DESC LIMIT 1)
@@ -75,6 +78,7 @@ export async function loadCaller(db: Db, userId: string): Promise<Caller | null>
     lang: row.lang,
     consent: row.notice_version !== null && row.agreed_at !== null ? { version: row.notice_version, agreedAt: row.agreed_at } : null,
     worker: row.role === 'worker' && row.facility_id !== null ? { facilityId: row.facility_id, verifiedAt: row.verified_at, suspendedAt: row.suspended_at } : null,
+    seenAt: row.last_seen_at,
   };
 }
 

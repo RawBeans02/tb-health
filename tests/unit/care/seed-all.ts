@@ -39,13 +39,18 @@ export const person = (mark: string, n: number): Seeded => ({ mark, userId: `${m
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
+/** A display name that carries the person's marker, so a test can find where it was copied. */
+export const nameOf = (who: Seeded, role: string): string => `Sample ${role} ${who.mark}`;
+
 /** The library's rows (0001) and a profile with its consent, for anyone. */
 function account(raw: DatabaseSync, who: Seeded, role: 'patient' | 'worker' | 'admin', now: number): void {
   insert(raw, 'user', { id: who.userId, name: 'account', email: `${who.mark}-random@users.invalid`, emailVerified: 0, createdAt: iso(now), updatedAt: iso(now), phoneNumber: who.phone, phoneNumberVerified: 1 });
   insert(raw, 'account', { id: `${who.mark}-account`, accountId: who.userId, providerId: 'credential', userId: who.userId, password: 'made-up-pin-hash', createdAt: iso(now), updatedAt: iso(now) });
   insert(raw, 'session', { id: `${who.mark}-session`, expiresAt: iso(now + 86_400_000), token: `${who.mark}-token`, createdAt: iso(now), updatedAt: iso(now), userId: who.userId });
-  insert(raw, 'verification', { id: `${who.mark}-verification`, identifier: `${who.phone}-request-password-reset`, value: 'made-up', expiresAt: iso(now + 300_000), createdAt: iso(now), updatedAt: iso(now) });
-  insert(raw, 'profiles', { user_id: who.userId, role, display_name: `Sample ${role}`, lang: 'en', adult_confirmed_at: now, created_at: now, updated_at: now, last_seen_at: now });
+  // The library's phone plugin names its rows phone-number-otp-<number> and phone-number-reset-<number>.
+  insert(raw, 'verification', { id: `${who.mark}-verification-otp`, identifier: `phone-number-otp-${who.phone}`, value: 'made-up', expiresAt: iso(now + 300_000), createdAt: iso(now), updatedAt: iso(now) });
+  insert(raw, 'verification', { id: `${who.mark}-verification-reset`, identifier: `phone-number-reset-${who.phone}`, value: 'made-up', expiresAt: iso(now + 300_000), createdAt: iso(now), updatedAt: iso(now) });
+  insert(raw, 'profiles', { user_id: who.userId, role, display_name: nameOf(who, role), lang: 'en', adult_confirmed_at: now, created_at: now, updated_at: now, last_seen_at: now });
   insert(raw, 'consents', { id: `${who.mark}-consent`, user_id: who.userId, kind: 'health_records', notice_version: 'care-draft-1', lang: 'en', agreed_at: now });
   insert(raw, 'signup_allowlist', { phone_e164: who.phone, label: 'tester', added_at: now });
   insert(raw, 'login_guards', { phone_hmac: who.key, failures: 1, window_start: now, lockouts: 0, wrong_since_login: 1, last_try_at: now });
@@ -80,9 +85,9 @@ export function seedPatient(raw: DatabaseSync, p: Seeded, w: Seeded, now: number
   insert(raw, 'feeling_items', { feeling_id: `${m}-feeling`, item: 'fine' });
   insert(raw, 'missed_reasons', { id: `${m}-missed`, patient_id: p.userId, missed_on: '2026-11-03', reason: 'forgot', recorded_at: now });
   insert(raw, 'weights', { id: `${m}-weight`, patient_id: p.userId, weighed_on: '2026-11-02', kg_tenths: 550, recorded_at: now, entered_by_role: 'patient' });
-  insert(raw, 'questions', { id: `${m}-question`, patient_id: p.userId, text: 'Sample question?', asked_at: now, answer: 'Sample answer.', answered_by: w.userId, answered_by_name: 'Sample worker', answered_at: now });
+  insert(raw, 'questions', { id: `${m}-question`, patient_id: p.userId, text: 'Sample question?', asked_at: now, answer: 'Sample answer.', answered_by: w.userId, answered_by_name: nameOf(w, 'worker'), answered_at: now });
   insert(raw, 'households', { patient_id: p.userId, total: 3, under_5: 1, checked: 'some', updated_at: now });
-  insert(raw, 'check_ins', { id: `${m}-checkin`, patient_id: p.userId, worker_id: w.userId, worker_name: 'Sample worker', how: 'call', agreed: 'Sample plan', contacted_at: now, logged_at: now });
+  insert(raw, 'check_ins', { id: `${m}-checkin`, patient_id: p.userId, worker_id: w.userId, worker_name: nameOf(w, 'worker'), how: 'call', agreed: 'Sample plan', contacted_at: now, logged_at: now });
   insert(raw, 'shares', { id: `${m}-share`, patient_id: p.userId, worker_id: w.userId, created_via: 'worker_code', created_at: now });
   insert(raw, 'patient_codes', { code_hash: `${m}-patient-code-hmac`, patient_id: p.userId, created_at: now, expires_at: now + 600_000, used_at: now, used_by: w.userId });
   insert(raw, 'audit_log', { at: now, actor_id: w.userId, actor_role: 'worker', patient_id: p.userId, action: 'record_viewed', target: `patients:${p.userId}` });

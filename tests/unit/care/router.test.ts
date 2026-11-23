@@ -353,3 +353,44 @@ describe('SHARED: a verified, active health worker with a live share, else 404 (
     }
   });
 });
+
+describe('marking an account as used (0007; the inactive-account rule, MY-CARE-PLAN 3.4)', () => {
+  const ID = 'madeUpSeenPatient000000000000001';
+  const DAY = 24 * 60 * 60 * 1000;
+
+  /** One patient, last marked as used `ago` ms before now, behind a SELF route that also answers while paused. */
+  async function one(ago: number) {
+    const { db, raw } = sqlite();
+    raw.prepare('INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt, phoneNumber, phoneNumberVerified) VALUES (?, ?, ?, 0, ?, ?, ?, 1)').run(ID, 'account', `${ID}@users.invalid`, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', '+639000000001');
+    await addPerson(db, 0, 'r', { userId: ID, role: 'patient', displayName: 'Sample patient', lang: 'en', noticeVersion: 'care-draft-1' });
+    const then = Date.now() - ago;
+    raw.prepare('UPDATE profiles SET last_seen_at = ? WHERE user_id = ?').run(then, ID);
+    const seen = () => (raw.prepare('SELECT last_seen_at FROM profiles WHERE user_id = ?').get(ID) as { last_seen_at: number }).last_seen_at;
+    const app = makeApp([route({ id: 'self', path: '/self', duringPause: true })], () => fakeAccounts(ID));
+    return { db, raw, then, seen, app };
+  }
+
+  it('writes the day of use once a day has passed, and not sooner', async () => {
+    const fresh = await one(DAY / 2);
+    expect((await fresh.app.fetch(call('/self'), fakeEnv({ DB: fresh.db }))).status).toBe(200);
+    expect(fresh.seen()).toBe(fresh.then);
+    const stale = await one(DAY + 1);
+    expect((await stale.app.fetch(call('/self'), fakeEnv({ DB: stale.db }))).status).toBe(200);
+    expect(stale.seen()).toBeGreaterThan(stale.then);
+  });
+
+  it('writes nothing while the API is paused (the kill switch stops writes)', async () => {
+    const stale = await one(DAY + 1);
+    expect((await stale.app.fetch(call('/self'), fakeEnv({ DB: stale.db, CARE_API: 'off' }))).status).toBe(200);
+    expect(stale.seen()).toBe(stale.then);
+  });
+
+  it('still answers when the write fails', async () => {
+    const stale = await one(DAY + 1);
+    stale.raw.exec("CREATE TRIGGER made_up_failure BEFORE UPDATE OF last_seen_at ON profiles BEGIN SELECT RAISE(ABORT, 'made-up failure'); END");
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect((await stale.app.fetch(call('/self'), fakeEnv({ DB: stale.db }))).status).toBe(200);
+    errors.mockRestore();
+    expect(stale.seen()).toBe(stale.then);
+  });
+});

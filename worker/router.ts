@@ -4,7 +4,7 @@
 // session and its role's limits (T3), then role, status and consent (access.ts), then, on a
 // SHARED route, the health worker's status and share for the patient in the path.
 import { admit, loadCaller, RULES, shareScope, type Caller, type PatientScope, type Rule } from './access.ts';
-import { markSeen } from './db/people.ts';
+import { markSeen, SEEN_EVERY_MS } from './db/people.ts';
 import { sessionLive, type Accounts } from './sessions.ts';
 import type { Env } from './env.ts';
 import { fail, HttpError, readJson, sameOrigin } from './http.ts';
@@ -142,7 +142,15 @@ export function makeRouter(routes: readonly Route[]): Handle {
           return withCookies(fail(401, 'session_expired'));
         }
         if (caller && !route.endsSession) cookies.push(...(await session.refresh()));
-        if (caller) await markSeen(env.DB, caller.userId, now);
+        // The inactive-account rule's day of use (0007): written only once a day has passed, never
+        // while the API is paused (the kill switch stops writes), and never at the answer's cost.
+        if (caller && env.CARE_API === 'on' && (caller.seenAt ?? 0) <= now - SEEN_EVERY_MS) {
+          try {
+            await markSeen(env.DB, caller.userId, now);
+          } catch {
+            logError(route.id, 500, 'mark_seen', requestId);
+          }
+        }
       }
       const verdict = admit(route.rules, caller);
       if (!verdict.ok) return withCookies(fail(verdict.status, verdict.code));

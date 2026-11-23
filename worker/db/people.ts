@@ -87,7 +87,7 @@ export async function addPerson(db: Db, now: number, requestId: string, person: 
 }
 
 /** A day: a signed-in request marks the account as used at most this often. */
-const SEEN_EVERY_MS = 24 * 60 * 60 * 1000;
+export const SEEN_EVERY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Marks the account as used (0007), at most once a day, so the retention job's inactive-account

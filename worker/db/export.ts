@@ -50,6 +50,44 @@ export const LEFT_OUT: Record<string, string> = {
   audit_log: 'kept by the system; a request for it goes to the DPO (MY-CARE-PLAN T15)',
 };
 
+/**
+ * For each exported table, the columns the file leaves out or gives under another name, and why.
+ * Every other column is in the file under its own name: a test holds this to the schema, so a
+ * column added later can't be forgotten either.
+ */
+export const COLUMNS_NOT_AS_STORED: Record<string, Record<string, string>> = {
+  user: {
+    id: 'given as account.id',
+    name: "the library's placeholder; the name is profiles.display_name",
+    email: 'a random placeholder (accounts.ts)',
+    emailVerified: 'never used',
+    image: 'never used',
+    createdAt: 'the same moment as profiles.created_at',
+    updatedAt: "the library's own bookkeeping",
+    phoneNumber: 'given as account.phone_number',
+    phoneNumberVerified: 'always true: sign-up checks the number',
+  },
+  profiles: { user_id: 'given as account.id' },
+  consents: { user_id: 'the account itself' },
+  patients: { user_id: 'the account itself' },
+  stage_changes: { patient_id: 'the account itself', set_by: "another person's account id; set_by_role says who" },
+  medicines: { patient_id: 'the account itself', entered_by: "another person's account id", ended_by: "another person's account id" },
+  medicine_times: { id: "an inner key; each time sits in its medicine's times", medicine_id: 'the medicine it sits in', time_of_day: "given in its medicine's times" },
+  doses: { patient_id: 'the account itself', medicine_time_id: 'given as the medicine_id and time_of_day' },
+  consultations: { patient_id: 'the account itself', author_id: "another person's account id", retracted_by: "another person's account id" },
+  results: { patient_id: 'the account itself', author_id: "another person's account id", retracted_by: "another person's account id" },
+  feelings: { patient_id: 'the account itself' },
+  feeling_items: { feeling_id: 'the feeling it sits in', item: "given in its feeling's items" },
+  missed_reasons: { patient_id: 'the account itself' },
+  weights: { patient_id: 'the account itself', kg_tenths: 'given as kg' },
+  questions: { patient_id: 'the account itself', answered_by: "another person's account id" },
+  households: { patient_id: 'the account itself' },
+  check_ins: { patient_id: 'the account itself', worker_id: "another person's account id" },
+  shares: { patient_id: 'the account itself', worker_id: "given as the health worker's name and place", revoked_by: "another person's account id" },
+  patient_codes: { code_hash: 'the code, as a hash: codes never go in a file', patient_id: 'the account itself', used_by: "another person's account id" },
+  workers: { user_id: 'the account itself', share_code: 'their code: codes never go in a file', verified_by: "the admin's account id" },
+};
+
 type Row = Record<string, unknown>;
 
 /** Integer times (milliseconds) as ISO 8601 UTC; null stays null. */
@@ -77,7 +115,7 @@ export async function exportRecord(db: Db, userId: string, now: number): Promise
   const q = (sql: string) => db.prepare(sql).bind(userId);
   const results = await db.batch([
     q(`SELECT p.user_id AS id, p.role, p.display_name, p.lang, u."phoneNumber" AS phone_number,
-              p.adult_confirmed_at, p.created_at, p.last_seen_at
+              p.adult_confirmed_at, p.created_at, p.updated_at, p.last_seen_at
        FROM profiles p JOIN "user" u ON u.id = p.user_id WHERE p.user_id = ?1`),
     q('SELECT id, kind, notice_version, lang, agreed_at, withdrawn_at FROM consents WHERE user_id = ?1 ORDER BY agreed_at'),
     q(`SELECT treatment_start_on, planned_months, next_visit_on, next_visit_place, next_visit_place_id,
@@ -115,7 +153,7 @@ export async function exportRecord(db: Db, userId: string, now: number): Promise
     format: 'tb-ph-my-care',
     version: 1,
     exported_at: new Date(now).toISOString(),
-    account: times(account, ['adult_confirmed_at', 'created_at', 'last_seen_at']),
+    account: times(account, ['adult_confirmed_at', 'created_at', 'updated_at', 'last_seen_at']),
     consents: rows(1).map((row) => times(row, ['agreed_at', 'withdrawn_at'])),
     record: {
       treatment: treatment ? { ...times(treatment, ['updated_at']), reminder_on: treatment['reminder_on'] === 1 } : null,
@@ -150,14 +188,14 @@ async function accountOf(db: Db, userId: string): Promise<{ account: Row; consen
     db
       .prepare(
         `SELECT p.user_id AS id, p.role, p.display_name, p.lang, u."phoneNumber" AS phone_number,
-                p.adult_confirmed_at, p.created_at, p.last_seen_at
+                p.adult_confirmed_at, p.created_at, p.updated_at, p.last_seen_at
          FROM profiles p JOIN "user" u ON u.id = p.user_id WHERE p.user_id = ?1`,
       )
       .bind(userId),
     db.prepare('SELECT id, kind, notice_version, lang, agreed_at, withdrawn_at FROM consents WHERE user_id = ?1 ORDER BY agreed_at').bind(userId),
   ]);
   return {
-    account: times(((account?.results ?? []) as Row[])[0] ?? {}, ['adult_confirmed_at', 'created_at', 'last_seen_at']),
+    account: times(((account?.results ?? []) as Row[])[0] ?? {}, ['adult_confirmed_at', 'created_at', 'updated_at', 'last_seen_at']),
     consents: ((consents?.results ?? []) as Row[]).map((row) => times(row, ['agreed_at', 'withdrawn_at'])),
   };
 }
@@ -195,7 +233,7 @@ export async function exportWorker(db: Db, userId: string, now: number): Promise
     ['patient_code_used', 'SELECT NULL AS id, patient_id, used_at AS at FROM patient_codes WHERE used_by = ?1'],
   ];
   const [status, shares, ...entryResults] = await db.batch([
-    q('SELECT facility_id, verified_at, suspended_at, created_at FROM workers WHERE user_id = ?1'),
+    q('SELECT facility_id, verified_at, verification_note, suspended_at, created_at FROM workers WHERE user_id = ?1'),
     q('SELECT id, patient_id, created_via, created_at, revoked_at FROM shares WHERE worker_id = ?1 ORDER BY created_at'),
     ...ENTRIES.map(([, sql]) => q(sql)),
   ]);

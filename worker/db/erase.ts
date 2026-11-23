@@ -6,50 +6,88 @@
 // - the patient's record and everything in it, the shares and the patient's codes;
 // - a health worker's row;
 // - the sessions, the library's account row (the PIN's hash) and the share tries.
-// Rows other people wrote keep their content, with the deleted person's id set to null.
+// Rows other people wrote keep their content, with the deleted person's id set to null. A health
+// worker's name stays where a patient's record shows it: on check-ins and answers (the phase E
+// plan, 1.3).
 //
 // What the phone number keys goes in the same batch:
 // - its codes and its sign-in guard;
-// - the library's verification rows;
+// - the library's verification rows, which it names after the number;
 // - any invitation for it.
 //
 // Two things stay:
 // - code_sends: a hash of the number and a time, kept for the SMS caps until the retention job
 //   purges it (worker/retention.ts);
-// - audit_log: it holds only random ids (T15), and the two rows written here say what happened.
+// - audit_log: it holds only random ids (T15), and the rows written here say what happened.
 // The alpha's allow-list keeps its made-up numbers: it's the admin's list, not the person's data.
 import type { PhoneKey } from '../codes.ts';
-import { audit } from './audit.ts';
-import type { Db } from './d1.ts';
+import { auditWhen } from './audit.ts';
+import type { Db, Stmt } from './d1.ts';
 
 export interface Erase {
   userId: string;
-  role: 'patient' | 'worker' | 'admin';
-  /** The account's number, in E.164, as the library holds it; null if it has none. */
+  /** Null for an account whose sign-up never made a profile. */
+  role: 'patient' | 'worker' | 'admin' | null;
+  /** The account's number, in E.164, as the library holds it; null if it has none. A null matches no row. */
   phone: string | null;
-  /** The number's HMAC, as codes.ts makes it; null with no number. A null matches no row. */
+  /** The number's HMAC, as codes.ts makes it; null with no number. */
   phoneKey: PhoneKey | null;
-  /** The person, or the retention job for an unused account. */
+  /** The person, or the retention job. */
   by: 'self' | 'system';
+  /**
+   * The retention job's condition, checked again inside the batch, so a person who used the app,
+   * or shared their record, after the job picked them keeps their account (retention.ts):
+   * - `unused`: the profile is still unused since `before`, and no share is live;
+   * - `unfinished`: the sign-up still has no profile.
+   */
+  only?: { when: 'unused'; before: number } | { when: 'unfinished' };
 }
 
-export async function eraseAccount(db: Db, now: number, requestId: string | null, who: Erase): Promise<void> {
-  const actor = who.by === 'system' ? { actorId: null, actorRole: 'system' as const } : { actorId: who.userId, actorRole: who.role };
+/** SQL that holds while the batch should still delete (`?u` is the user id's place, `?c` the cutoff's). */
+function condition(who: Erase, u: number): { sql: string; params: unknown[] } {
+  const exists = `EXISTS (SELECT 1 FROM "user" WHERE id = ?${u})`;
+  if (!who.only) return { sql: exists, params: [] };
+  if (who.only.when === 'unfinished') return { sql: `${exists} AND NOT EXISTS (SELECT 1 FROM profiles WHERE user_id = ?${u})`, params: [] };
+  return {
+    sql: `${exists} AND EXISTS (SELECT 1 FROM profiles WHERE user_id = ?${u} AND coalesce(last_seen_at, created_at) <= ?${u + 1})
+          AND NOT EXISTS (SELECT 1 FROM shares WHERE patient_id = ?${u} AND revoked_at IS NULL)`,
+    params: [who.only.before],
+  };
+}
+
+/**
+ * Deletes the account, or nothing if `only` no longer holds or the account is already gone (then
+ * no audit row is written either). Resolves whether it deleted.
+ */
+export async function eraseAccount(db: Db, now: number, requestId: string | null, who: Erase): Promise<boolean> {
+  const actor = who.by === 'system' ? { actorId: null, actorRole: 'system' as const } : { actorId: who.userId, actorRole: who.role ?? ('patient' as const) };
   const patientId = who.role === 'patient' ? who.userId : null;
-  await db.batch([
+  /** A statement whose own parameters take ?1 to ?n, then the user id at ?n+1 and the condition's after it. */
+  const guarded = (sql: string, ...params: unknown[]): Stmt => {
+    const cond = condition(who, params.length + 1);
+    return db.prepare(`${sql} AND ${cond.sql}`).bind(...params, who.userId, ...cond.params);
+  };
+  const cond7 = condition(who, 7);
+  const cond8 = condition(who, 8);
+  const results = await db.batch([
     // One row for each consent in force, written from the consents themselves before they go.
     db
       .prepare(
         `INSERT INTO audit_log (at, actor_id, actor_role, patient_id, action, target, request_id)
-         SELECT ?1, ?2, ?3, ?4, 'consent_withdrawn', 'consents:' || id, ?5 FROM consents WHERE user_id = ?6 AND withdrawn_at IS NULL`,
+         SELECT ?1, ?2, ?3, ?4, 'consent_withdrawn', 'consents:' || id, ?5 FROM consents WHERE user_id = ?6 AND withdrawn_at IS NULL AND ${cond7.sql}`,
       )
-      .bind(now, actor.actorId, actor.actorRole, patientId, requestId, who.userId),
-    audit(db, now, requestId, { ...actor, action: 'account_deleted', patientId, target: `user:${who.userId}` }),
-    db.prepare('DELETE FROM codes WHERE phone_hmac = ?1').bind(who.phoneKey),
-    db.prepare('DELETE FROM login_guards WHERE phone_hmac = ?1').bind(who.phoneKey),
-    // The library keys a verification on the number, or on the number and a purpose.
-    db.prepare('DELETE FROM "verification" WHERE "identifier" = ?1 OR "identifier" LIKE ?2').bind(who.phone, who.phone === null ? null : `${who.phone}-%`),
-    db.prepare('DELETE FROM invitations WHERE phone_e164 = ?1 OR used_by = ?2').bind(who.phone, who.userId),
-    db.prepare('DELETE FROM "user" WHERE id = ?1').bind(who.userId),
+      .bind(now, actor.actorId, actor.actorRole, patientId, requestId, who.userId, who.userId, ...cond7.params),
+    auditWhen(db, now, requestId, { ...actor, action: 'account_deleted', patientId, target: `user:${who.userId}` }, cond8.sql, who.userId, ...cond8.params),
+    guarded('DELETE FROM codes WHERE phone_hmac = ?1', who.phoneKey),
+    guarded('DELETE FROM login_guards WHERE phone_hmac = ?1', who.phoneKey),
+    // The library's phone plugin names its rows phone-number-otp-<number> and
+    // phone-number-reset-<number> (better-auth 1.7.18, plugins/phone-number).
+    guarded(`DELETE FROM "verification" WHERE "identifier" IN (?1, 'phone-number-otp-' || ?1, 'phone-number-reset-' || ?1)`, who.phone),
+    guarded('DELETE FROM invitations WHERE (phone_e164 = ?1 OR used_by = ?2)', who.phone, who.userId),
+    // Last, so every condition above still saw the account. RETURNING says whether it went.
+    db
+      .prepare(`DELETE FROM "user" WHERE id = ?1 AND ${condition(who, 1).sql} RETURNING 1`)
+      .bind(who.userId, ...condition(who, 1).params),
   ]);
+  return (results[results.length - 1]?.results.length ?? 0) > 0;
 }
