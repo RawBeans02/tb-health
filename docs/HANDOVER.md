@@ -88,9 +88,9 @@ Run the steps in one Terminal window, in order. Each is one line, so a failed pa
 
 1. **A fresh clone of `main` in a new dated folder**, never the builder's working folder or an earlier release folder (another session's build or tests can rewrite `dist/`, uncommitted edits would ship, and an old folder holds an old commit):
    ```
-   D=~/Documents/tb-health-release-$(date +%Y%m%d-%H%M%S) && git clone --branch main https://github.com/RawBeans02/tb-health.git "$D" && cd "$D" && git --no-pager log --oneline -1 && . ~/.nvm/nvm.sh && nvm use && npm ci
+   D=~/Documents/tb-health_work/tb-health-release-$(date +%Y%m%d-%H%M%S) && git clone --branch main https://github.com/RawBeans02/tb-health.git "$D" && cd "$D" && git --no-pager log --oneline -1 && . ~/.nvm/nvm.sh && nvm use && npm ci
    ```
-   It prints the commit it will release. Old release folders go to the Trash: `/usr/bin/trash ~/Documents/tb-health-release-<date>`.
+   It prints the commit it will release. Old release folders go to the Trash: `/usr/bin/trash ~/Documents/tb-health_work/tb-health-release-<date>`.
 2. **Check the account:**
    ```
    unset LAUNCH_CHECK_DIST && ( T=$(security find-generic-password -s tbhealth-cloudflare -w) && [ -n "$T" ] && CLOUDFLARE_API_TOKEN="$T" CLOUDFLARE_ACCOUNT_ID=<account-id> WRANGLER_SEND_METRICS=false WRANGLER_SEND_ERROR_REPORTS=false env -u CLOUDFLARE_API_KEY -u CLOUDFLARE_EMAIL -u CLOUDFLARE_API_BASE_URL -u CF_API_TOKEN -u CF_API_KEY -u CF_EMAIL -u CF_ACCOUNT_ID -u CF_API_BASE_URL npx wrangler@4.151.3 whoami )

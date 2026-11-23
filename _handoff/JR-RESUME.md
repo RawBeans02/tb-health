@@ -7,7 +7,8 @@
     - R5: the 20 [review] strings, for this release only;
     - V36: My care is built now, on the plan's recommended defaults;
     - V37: the five overnight calls stand.
-- **My care:** the builder works on the local branch `build/18-my-care` in `~/Documents/tb-health-sr`, from `_handoff/JR-MY-CARE.md` on that branch. None of it is in the site.
+- **My care:** the builder works on the local branch `build/18-my-care` in `~/Documents/tb-health_work/tb-health-sr`, from `_handoff/JR-MY-CARE.md` on that branch. None of it is in the site.
+- **Folders (23 Nov 2026):** the owner keeps at most two folders per project in `~/Documents`. `~/Documents/tb-health` is the main checkout. Everything else is in `~/Documents/tb-health_work/`: the push checkout `tb-health-launch`, the My care worktree `tb-health-sr`, the plan worktree, the release and test clones and the pipeline runs. New clones and worktrees go there too.
 - **Still the owner's:**
   - the clinical review of the [review] strings;
   - the items in `docs/owner-queue.md`;
@@ -16,7 +17,7 @@
 ## Before (21 Nov 2026, 05:20): step 17 to production this morning; the skip link fixed (V35, 799eb04)
 - **The plan (the owner, through the Account Admin, 04:30):**
   - Step 17 goes live before about 12:00 Manila. Everything the owner runs is ready by about 09:30.
-  - SR, the Sr. Builder, works with the lead in its own worktree (`~/Documents/tb-health-sr`, branch `sr/overnight`).
+  - SR, the Sr. Builder, works with the lead in its own worktree (`~/Documents/tb-health_work/tb-health-sr`, branch `sr/overnight`).
   - Overnight the Account Admin decides design and app questions for the owner. Each decision is logged locally in `_local/overnight-decisions.md`.
   - Every push and anything Cloudflare still waits for the owner.
 - **The skip link, V35** (the owner's "Yes, fix it", by 04:19):
@@ -110,14 +111,14 @@
 - Next: the Home hero (lungs, badges from the data, the 500 preload on / and /fil only), the display titles, the stop discs' motion, the prototype pairs, the full chain, Lighthouse against 15.7, AUDIT-build.md's step 17 section, the report (`_local/step17/17-report.md`).
 
 ## Now (18 Nov 2026): step 17's foundations built; stopped on one contrast value, waiting on the lead
-- **Step 17** (the lead's brief `docs/step-17-design-v3.md`, design v3 on the public pages) is on `build/17-design-v3` in `~/Documents/tb-health-launch`, cut from 17651f3. Not pushed, not released. Report and evidence: `~/Documents/tb-health/_local/step17/` (`17-report.md`; the chain `verify-17.sh <label>` and its logs in `verify-baseline/` and `verify-foundations/`; screenshots in `screens/baseline/` and `screens/foundations/`).
+- **Step 17** (the lead's brief `docs/step-17-design-v3.md`, design v3 on the public pages) is on `build/17-design-v3` in `~/Documents/tb-health_work/tb-health-launch`, cut from 17651f3. Not pushed, not released. Report and evidence: `~/Documents/tb-health/_local/step17/` (`17-report.md`; the chain `verify-17.sh <label>` and its logs in `verify-baseline/` and `verify-foundations/`; screenshots in `screens/baseline/` and `screens/foundations/`).
 - **Done (items 1 and 2 of the brief's order of work, and the lead's six answers of 18 Nov):** the baseline at 17651f3; bars.spec's WebKit flake fixed (a settle after the first focus) with the real-reader check as a test; Places' footnotes below the first screen while the list loads (CLS back to 0); design v3's tokens and the page's atmosphere; the theme-color metas on `--chrome`; card depth on every white group; the glass classes (`.glass`, `.glass-bar`, `.glass-float`) and their fallbacks (no blur, less transparency, more contrast, forced colours; V18 kept); the Atkinson 500 weight (precache limit 62, not preloaded yet); five tabs in one ordered list with HANDOFF's short labels (My care never live, V28); the breakpoints 1140 and 1240px from `src/lib/breakpoints.ts`; the header's language pill. The B69 language-switch test waits for the cross-fade's jump (a pre-existing flake).
 - **Stopped (the lead's answer 5: under 3:1 on the atmosphere is a stop, a design value):** in dark, Check's progress bar (the done part, Teal #22777C) is 2.97:1 on the atmosphere at 320px, 3.01:1 from 360px (3.53:1 on the flat canvas before step 17). Nothing changed for it; the lead decides (report, Questions 1). Measured with `_local/step17/wip/diag/diag6.spec.ts`.
 - **Also in the report:** launch-check's list of check-only strings gained `chrome.tab_check` (df650d7, a fix to the five-tab part); /data's 99 on a phone is the same on the live code today (an A/B on three builds).
 - **Next, on the lead's word:** the Home hero and badges (preload the 500 on Home only; the lungs make the precache 62), Learn's and Data's display titles and the dot story's opening line, design v3's own motion, the screenshot pairs with the prototype, the full verification and the report. The ten older glass tokens are kept, unused: a later clean-up.
 
 ## Before (18 Nov 2026): step 16 built and its review fixed
-- **Step 16** (the lead's brief `docs/step-16-learn-visuals.md`, from V30) is on `build/16-learn-visuals` in `~/Documents/tb-health-launch`, cut from 71d1c51. Not pushed, not released. Its report and evidence are in `~/Documents/tb-health/_local/step16/` (`16-report.md`, `verify-16.sh` and its logs, screenshots in `screens/after-16/`).
+- **Step 16** (the lead's brief `docs/step-16-learn-visuals.md`, from V30) is on `build/16-learn-visuals` in `~/Documents/tb-health_work/tb-health-launch`, cut from 71d1c51. Not pushed, not released. Its report and evidence are in `~/Documents/tb-health/_local/step16/` (`16-report.md`, `verify-16.sh` and its logs, screenshots in `screens/after-16/`).
 - **What it does:** the parity test reads the design v3 drop (V24) and every ref is remapped; the v2 copy trim and Design v2's shorter copy, the planner's three stop texts included (the owner's answer of 18 Nov 2026, which the lead records as V31; [REVIEW] stays); the seven Learn figures (v9) as static HTML and CSS (`src/components/LearnFigure.astro`), whose L6 strings bring the [review] list to 20; Design v2's motion as design v3's `theme.css` refines it (press scale, 140 ms ease, smooth in-page jumps, cross-document view transitions, all off under reduced motion); `install.leadNoCheck` retired. Every string is logged in `docs/copy-overrides.md` › "Step 16: the drop".
 - **The lead's review** (nothing High) is fixed in 24f32dc to 3026251: Data's in-page jumps scroll smoothly and aim again when the charts move; the figures fit at 320px with a 32px default text size (L9's floor, L3's end labels); tests for the cross-fade and all seven figures in forced colours; `places.intro` is an override; `docs/AUDIT-build.md` has a step 16 section (the durable record, with the departures and accepted risks). The lead recorded V31 (a62f712).
 - **Next:** the lead's word on the fixes; then step 17 (design v3 on the public pages, V30). Not in step 16: the themes and theme switch (V25), the Data2Care lab slot, My care (V28).
