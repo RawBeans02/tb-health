@@ -43,9 +43,10 @@ describe('worker/', () => {
     expect(matching(/\bas\s+PatientScope\b/, ['worker/access.ts'])).toEqual([]);
   });
 
-  it('never changes or deletes audit rows (3.2)', () => {
+  it('never changes audit rows, and deletes them only in the retention job (3.2, 3.4)', () => {
     // However the table is written: quoted, bracketed or with its schema (data-A12).
-    expect(matching(/(?:UPDATE|DELETE\s+FROM)\s+(?:["`\[]?main["`\]]?\.)?["`\[]?audit_log\b/i)).toEqual([]);
+    expect(matching(/UPDATE\s+(?:["`\[]?main["`\]]?\.)?["`\[]?audit_log\b/i)).toEqual([]);
+    expect(matching(/DELETE\s+FROM\s+(?:["`\[]?main["`\]]?\.)?["`\[]?audit_log\b/i)).toEqual(['worker/retention.ts']);
   });
 
   it("lists the audit actions as migration 0003's CHECK does", () => {

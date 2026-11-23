@@ -3,6 +3,7 @@
 // .dev.vars with made-up values on this Mac; none is ever in the repository.
 import type { Db } from './db/d1.ts';
 import { isPinCost } from './pin.ts';
+import { PLACEHOLDERS } from './retention.ts';
 
 export type Environment = 'local' | 'alpha' | 'production';
 
@@ -32,10 +33,11 @@ const SECRET_MIN = 32;
 /**
  * What's wrong with the settings, as a code for the log, or null (T18): production with a test
  * code or the alpha's PIN cost, the alpha or this Mac without a test code, a short secret, an
- * unknown PIN cost, or an origin that isn't one. A
- * Worker has no start-up hook, so this runs on every API request: it reads only settings.
+ * unknown PIN cost, or an origin that isn't one. And production while any retention period is
+ * still a placeholder (decision 5; worker/retention.ts): nothing is kept for a period nobody set.
+ * A Worker has no start-up hook, so this runs on every API request: it reads only settings.
  */
-export function misconfigured(env: Env): string | null {
+export function misconfigured(env: Env, placeholders: readonly string[] = PLACEHOLDERS): string | null {
   const local = env.ENVIRONMENT === 'local';
   if (!local && env.ENVIRONMENT !== 'alpha' && env.ENVIRONMENT !== 'production') return 'environment';
   if (env.ENVIRONMENT === 'production' && env.ALPHA_TEST_CODE !== undefined) return 'test_code_in_production';
@@ -54,5 +56,6 @@ export function misconfigured(env: Env): string | null {
     return 'site_origin';
   }
   if (origin.origin !== env.SITE_ORIGIN || (origin.protocol !== 'https:' && !(local && origin.protocol === 'http:'))) return 'site_origin';
+  if (env.ENVIRONMENT === 'production' && placeholders.length > 0) return 'retention_placeholders';
   return null;
 }

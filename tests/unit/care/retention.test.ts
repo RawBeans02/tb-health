@@ -1,0 +1,140 @@
+// The retention job (worker/retention.ts) against the real schema, migrations 0001 to 0007
+// (MY-CARE-PLAN 3.4): what each rule deletes and when, unused accounts, the run's audit row, and
+// the scheduled handler's refusals. Every table is seeded at NOW (seed-all.ts), then the job runs
+// just past each period. Made-up data only.
+import { describe, expect, it } from 'vitest';
+import { makeApp } from '../../../worker/app.ts';
+import type { PhoneKey } from '../../../worker/codes.ts';
+import { INACTIVE_PER_RUN, PLACEHOLDERS, purge, RETENTION } from '../../../worker/retention.ts';
+import { fakeAccounts, fakeEnv } from './fakes.ts';
+import { person, rowsWith, seedPatient, seedWorker, type Seeded } from './seed-all.ts';
+import { sqlite } from './sqlite.ts';
+
+const NOW = 1_800_000_000_000;
+const DAY = 24 * 60 * 60 * 1000;
+
+function seeded(patients = 2) {
+  const { db, raw } = sqlite();
+  const w = person('ww3', 3);
+  const admin = person('aa4', 4);
+  seedWorker(raw, w, admin, NOW);
+  const ps: Seeded[] = [];
+  for (let i = 0; i < patients; i++) {
+    const p = { ...person(`pp${i}x`, 5), phone: `+6390000${String(10_000 + i)}` };
+    seedPatient(raw, p, w, NOW);
+    ps.push(p);
+  }
+  const keys = new Map([w, admin, ...ps].map((who) => [who.phone, who.key as PhoneKey]));
+  const keyOf = async (phone: string) => keys.get(phone) ?? ('made-up-unknown' as PhoneKey);
+  const count = (table: string) => (raw.prepare(`SELECT count(*) AS n FROM "${table}"`).get() as { n: number }).n;
+  return { db, raw, w, admin, ps, keyOf, count };
+}
+
+describe('the retention job (retention.ts against the schema; 3.4)', () => {
+  it('keeps everything a moment after it was written, and writes one retention_purge row', async () => {
+    const { db, raw, keyOf, count } = seeded();
+    const before = ['session', 'verification', 'codes', 'code_sends', 'login_guards', 'patient_codes', 'invitations', 'share_tries'].map(count);
+    const purged = await purge(db, NOW + 1, 'made-up-run', keyOf);
+    expect(Object.values(purged).every((n) => n === 0)).toBe(true);
+    expect(['session', 'verification', 'codes', 'code_sends', 'login_guards', 'patient_codes', 'invitations', 'share_tries'].map(count)).toEqual(before);
+    expect(raw.prepare("SELECT actor_id, actor_role, patient_id, target, request_id FROM audit_log WHERE action = 'retention_purge'").all()).toEqual([
+      { actor_id: null, actor_role: 'system', patient_id: null, target: null, request_id: 'made-up-run' },
+    ]);
+  });
+
+  it('a day on: sessions, verifications and codes past their expiry, used or old one-time codes, and old share tries', async () => {
+    const { db, keyOf, count } = seeded();
+    const purged = await purge(db, NOW + DAY + 1, 'run', keyOf);
+    expect(purged).toMatchObject({ sessions: 4, verifications: 4, codes: 4, patientCodes: 2, shareTries: 4, codeSends: 0, guards: 0, invitations: 0, accounts: 0, auditRows: 0 });
+    for (const table of ['session', 'verification', 'codes', 'patient_codes', 'share_tries']) expect(count(table), table).toBe(0);
+    expect(count('code_sends')).toBe(4);
+  });
+
+  it('two days on: code sends, which the caps look back a day for', async () => {
+    const { db, keyOf, count } = seeded();
+    expect((await purge(db, NOW + RETENTION.codeSendMs - 1, 'run', keyOf)).codeSends).toBe(0);
+    expect((await purge(db, NOW + RETENTION.codeSendMs, 'run', keyOf)).codeSends).toBe(4);
+    expect(count('code_sends')).toBe(0);
+  });
+
+  it('a guard or a share try waits for its lock to end; then the guard goes after its period', async () => {
+    const { db, raw, ps, keyOf, count } = seeded();
+    const later = NOW + RETENTION.guardMs;
+    raw.prepare('UPDATE login_guards SET locked_until = ? WHERE phone_hmac = ?').run(later + 1, ps[0]!.key);
+    raw.prepare('UPDATE share_tries SET locked_until = ? WHERE user_id = ?').run(later + 1, ps[0]!.userId);
+    expect((await purge(db, later - 1, 'run', keyOf)).guards).toBe(0);
+    expect(await purge(db, later, 'run', keyOf)).toMatchObject({ guards: 3, shareTries: 0 });
+    expect(rowsWith(raw, 'login_guards', [ps[0]!.key]).length).toBe(1);
+    expect(rowsWith(raw, 'share_tries', [ps[0]!.userId]).length).toBe(1);
+    expect(await purge(db, later + 1, 'run', keyOf)).toMatchObject({ guards: 1, shareTries: 1 });
+    expect(count('login_guards')).toBe(0);
+  });
+
+  it('invitations go after their period, counted from their use, revoking or expiry', async () => {
+    const { db, raw, w, keyOf, count } = seeded();
+    // The worker's invitation was used at NOW; a patient's (odd, but seeded) runs out at NOW + 1.
+    expect((await purge(db, NOW + RETENTION.invitationMs - 1, 'run', keyOf)).invitations).toBe(0);
+    expect((await purge(db, NOW + RETENTION.invitationMs, 'run', keyOf)).invitations).toBe(1);
+    expect(rowsWith(raw, 'invitations', [w.phone])).toEqual([]);
+    expect((await purge(db, NOW + RETENTION.invitationMs + 1, 'run', keyOf)).invitations).toBe(2);
+    expect(count('invitations')).toBe(0);
+  });
+
+  it("deletes a patient's account unused for its period as the system, as their own deletion would; never a worker's or an admin's", async () => {
+    const { db, raw, w, admin, ps, keyOf } = seeded();
+    raw.prepare('UPDATE profiles SET last_seen_at = ? WHERE user_id = ?').run(NOW + DAY, ps[1]!.userId);
+    const purged = await purge(db, NOW + RETENTION.inactiveMs, 'run', keyOf);
+    expect(purged.accounts).toBe(1);
+    expect(rowsWith(raw, 'profiles', [ps[0]!.mark])).toEqual([]);
+    expect(rowsWith(raw, 'login_guards', [ps[0]!.key])).toEqual([]);
+    expect(rowsWith(raw, 'profiles', [ps[1]!.mark]).length).toBe(1);
+    expect(rowsWith(raw, 'profiles', [w.mark]).length).toBe(1);
+    expect(rowsWith(raw, 'profiles', [admin.mark]).length).toBe(1);
+    expect(raw.prepare("SELECT actor_id, actor_role, patient_id FROM audit_log WHERE action = 'account_deleted'").all()).toEqual([
+      { actor_id: null, actor_role: 'system', patient_id: ps[0]!.userId },
+    ]);
+  });
+
+  it(`deletes at most ${INACTIVE_PER_RUN} unused accounts a run, the longest unused first`, async () => {
+    const { db, raw, ps, keyOf } = seeded(INACTIVE_PER_RUN + 1);
+    raw.prepare('UPDATE profiles SET last_seen_at = ? WHERE user_id = ?').run(NOW + 1, ps[0]!.userId);
+    expect((await purge(db, NOW + RETENTION.inactiveMs + 1, 'run', keyOf)).accounts).toBe(INACTIVE_PER_RUN);
+    expect(rowsWith(raw, 'profiles', [ps[0]!.mark]).length).toBe(1);
+    expect((await purge(db, NOW + RETENTION.inactiveMs + 2, 'run', keyOf)).accounts).toBe(1);
+  });
+
+  it('deletes audit rows after their period, keeping the deletions it just wrote', async () => {
+    const { db, raw, keyOf } = seeded();
+    const purged = await purge(db, NOW + RETENTION.auditMs, 'run', keyOf);
+    expect(purged.auditRows).toBe(6);
+    expect(raw.prepare('SELECT action FROM audit_log ORDER BY id').all()).toEqual([
+      { action: 'consent_withdrawn' },
+      { action: 'account_deleted' },
+      { action: 'consent_withdrawn' },
+      { action: 'account_deleted' },
+      { action: 'retention_purge' },
+    ]);
+  });
+
+  it('lists every period it calls a placeholder among its periods', () => {
+    expect(PLACEHOLDERS.every((name) => name in RETENTION)).toBe(true);
+  });
+});
+
+describe('the scheduled handler (app.ts)', () => {
+  const app = makeApp([], () => fakeAccounts(null));
+  const purgeRows = (raw: ReturnType<typeof sqlite>['raw']) => raw.prepare("SELECT count(*) AS n FROM audit_log WHERE action = 'retention_purge'").get();
+
+  it('runs the job with good settings', async () => {
+    const { db, raw } = sqlite();
+    await app.scheduled(null, fakeEnv({ DB: db }));
+    expect(purgeRows(raw)).toEqual({ n: 1 });
+  });
+
+  it('refuses production while a period is a placeholder, and a paused API', async () => {
+    const { db, raw } = sqlite();
+    await app.scheduled(null, fakeEnv({ DB: db, ENVIRONMENT: 'production', SITE_ORIGIN: 'https://example.org', ALPHA_TEST_CODE: undefined, PIN_COST: 'library' }));
+    await app.scheduled(null, fakeEnv({ DB: db, CARE_API: 'off' }));
+    expect(purgeRows(raw)).toEqual({ n: 0 });
+  });
+});

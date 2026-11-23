@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { CODE_ALPHABET, hmac, newCode, randomId, readCode, showCode } from '../../../worker/crypto.ts';
 import { misconfigured, type Env } from '../../../worker/env.ts';
+import { PLACEHOLDERS } from '../../../worker/retention.ts';
 import { LOCK, lockLength } from '../../../worker/guard.ts';
 import { HttpError } from '../../../worker/http.ts';
 import { commonPin, isPin } from '../../../worker/pin.ts';
@@ -158,7 +159,15 @@ describe('settings the Worker refuses (T18)', () => {
     expect(misconfigured(fakeEnv(over))).toBe(code);
   });
 
-  it("accepts production with the library's cost and no test code", () => {
-    expect(misconfigured(fakeEnv({ ENVIRONMENT: 'production', SITE_ORIGIN: 'https://example.org', ALPHA_TEST_CODE: undefined, PIN_COST: 'library' }))).toBeNull();
+  const production = { ENVIRONMENT: 'production', SITE_ORIGIN: 'https://example.org', ALPHA_TEST_CODE: undefined, PIN_COST: 'library' } as const;
+
+  it('refuses production while any retention period is a placeholder (decision 5)', () => {
+    expect(PLACEHOLDERS.length).toBeGreaterThan(0);
+    expect(misconfigured(fakeEnv(production))).toBe('retention_placeholders');
+    expect(misconfigured(fakeEnv({ ENVIRONMENT: 'alpha', SITE_ORIGIN: 'https://example.org' }))).toBeNull();
+  });
+
+  it("accepts production with the library's cost, no test code and every period set", () => {
+    expect(misconfigured(fakeEnv(production), [])).toBeNull();
   });
 });

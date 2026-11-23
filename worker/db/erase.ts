@@ -25,10 +25,10 @@ import type { Db } from './d1.ts';
 export interface Erase {
   userId: string;
   role: 'patient' | 'worker' | 'admin';
-  /** The account's number, in E.164, as the library holds it. */
-  phone: string;
-  /** The number's HMAC, as codes.ts makes it. */
-  phoneKey: PhoneKey;
+  /** The account's number, in E.164, as the library holds it; null if it has none. */
+  phone: string | null;
+  /** The number's HMAC, as codes.ts makes it; null with no number. A null matches no row. */
+  phoneKey: PhoneKey | null;
   /** The person, or the retention job for an unused account. */
   by: 'self' | 'system';
 }
@@ -48,7 +48,7 @@ export async function eraseAccount(db: Db, now: number, requestId: string | null
     db.prepare('DELETE FROM codes WHERE phone_hmac = ?1').bind(who.phoneKey),
     db.prepare('DELETE FROM login_guards WHERE phone_hmac = ?1').bind(who.phoneKey),
     // The library keys a verification on the number, or on the number and a purpose.
-    db.prepare('DELETE FROM "verification" WHERE "identifier" = ?1 OR "identifier" LIKE ?2').bind(who.phone, `${who.phone}-%`),
+    db.prepare('DELETE FROM "verification" WHERE "identifier" = ?1 OR "identifier" LIKE ?2').bind(who.phone, who.phone === null ? null : `${who.phone}-%`),
     db.prepare('DELETE FROM invitations WHERE phone_e164 = ?1 OR used_by = ?2').bind(who.phone, who.userId),
     db.prepare('DELETE FROM "user" WHERE id = ?1').bind(who.userId),
   ]);

@@ -6,6 +6,8 @@ import type { Accounts } from './sessions.ts';
 import { misconfigured, type Env } from './env.ts';
 import { fail } from './http.ts';
 import { logError } from './log.ts';
+import { phoneKey } from './codes.ts';
+import { purge } from './retention.ts';
 import { makeRouter, type Route } from './router.ts';
 
 export function makeApp(routes: readonly Route[], accountsFor: (env: Env) => Accounts) {
@@ -22,6 +24,25 @@ export function makeApp(routes: readonly Route[], accountsFor: (env: Env) => Acc
         return fail(503, 'unavailable');
       }
       return handle(request, env, accountsFor(env));
+    },
+
+    /**
+     * The daily retention job (worker/retention.ts), on the cron in the alpha's and production's
+     * configs. It refuses to run with the settings wrong (production keeps no placeholder period)
+     * or while the API is paused: a pause means hands off until someone looks.
+     */
+    async scheduled(_controller: unknown, env: Env): Promise<void> {
+      const requestId = crypto.randomUUID();
+      const problem = misconfigured(env) ?? (env.CARE_API === 'on' ? null : 'paused');
+      if (problem) {
+        logError('retention', 503, problem, requestId);
+        return;
+      }
+      try {
+        await purge(env.DB, Date.now(), requestId, (phone) => phoneKey(env, phone));
+      } catch {
+        logError('retention', 500, 'internal', requestId);
+      }
     },
   };
 }
