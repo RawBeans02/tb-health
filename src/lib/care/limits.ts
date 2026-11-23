@@ -27,3 +27,10 @@ export const HANDLERS: Record<keyof typeof LIMITS, string> = {
   checkIn: 'postCheckIn',
   answer: 'postAnswer',
 };
+
+/**
+ * The retention job's inactive period in months, for W65's {months} (MC9): RETENTION.inactiveMs in
+ * worker/retention.ts, a placeholder until the DPO sets it (decision 5). tests/unit/care-client.test.ts
+ * holds the two together.
+ */
+export const INACTIVE_MONTHS = 24;

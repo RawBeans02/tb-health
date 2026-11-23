@@ -38,6 +38,7 @@ const t = { ...pick(account, lang), testCode: alphaOnly('testCode'), consentDraf
         careHref={navHref('care', lang)}
         patientsHref={toLang(CARE_PATIENTS_PAGE, lang)}
         privacyHref={href('about', lang, { hash: 'privacy' })}
+        cancel={pick(myCare, lang).cancel}
       />
     </div>
   </main>

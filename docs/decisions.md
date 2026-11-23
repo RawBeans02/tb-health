@@ -4,6 +4,23 @@ Decisions the owner (Rovince) made, recorded by the TB Health lead. Question num
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 24 November 2026 (owner, in chat with the lead)
+
+### MC9. Phase E's lines: the account page's data section
+- **The owner approved the lead's ten drafts for phase E** ("Yes, use them", 24 Nov 2026, before 00:49:40). The English is the owner's. The Filipino is the lead's draft, for the Filipino review (FIL-REVIEW), and the English carries REVIEW as before. The lead builds phase E and records this entry.
+- **W62, the account page's data section heading** (`account.dataH`): "Your data" / "Ang iyong data"
+- **W63, the download button, on the page and in the delete sheet** (`account.dataDownload`): "Download my data" / "I-download ang aking data"
+- **W64, the delete button, also the delete sheet's confirm button** (`account.dataDelete`): "Delete my account" / "Burahin ang aking account"
+- **W65, patients only: the inactive-account rule, {months} from src/lib/care/limits.ts (24 until the DPO sets the period, decision 5)** (`account.dataInactive`): "If you don't use My care for {months} months, your account and record are deleted." / "Kapag hindi mo ginamit ang Aking gamutan nang {months} buwan, buburahin ang iyong account at record."
+- **W66, the delete sheet's title** (`account.deleteH`): "Delete your account?" / "Burahin ang iyong account?"
+- **W67, the delete sheet's body for a patient** (`account.deletePatient`): "This deletes your record and your log-in, and stops all sharing with health workers. It can't be undone." / "Mabubura ang iyong record at log-in, at titigil ang lahat ng pagbabahagi sa mga health worker. Hindi na ito maibabalik."
+- **W68, the delete sheet's body for a health worker** (`account.deleteWorker`): "This deletes your account and your log-in, and ends your patients' sharing with you. What you wrote in their records stays there. It can't be undone." / "Mabubura ang iyong account at log-in, at titigil ang pagbabahagi sa iyo ng iyong mga pasyente. Mananatili sa kanilang record ang mga isinulat mo. Hindi na ito maibabalik."
+- **W69, in the delete sheet: the download offered first (T15)** (`account.deleteFirst`): "Download your data first if you want to keep a copy." / "I-download muna ang iyong data kung gusto mong magtabi ng kopya."
+- **W70, a wrong PIN in the delete sheet (401 invalid_pin)** (`account.ePinWrong`): "That PIN is wrong. Please try again." / "Mali ang PIN. Pakisubukan ulit."
+- **W71, after the deletion, on the signed-out page** (`account.deleted`): "Your account is deleted." / "Nabura na ang iyong account."
+- **Where:** the account page's signed-in view, below Log out: the heading, the download button, W65 for patients, and the delete button, which opens a sheet with W66 to W69, the PIN field (the design's own label and note) and Cancel (My care's). Wrong PIN shows W70; a lock, a code needed, offline and unavailable reuse MC1's lines. W71 shows once the account is gone.
+- **W65 is the only notice before an unused account is deleted:** there's no text message (the phase E plan, EQ2). A patient with a live share isn't deleted for not using the app (the lead's call, in EQ2 for the owner).
+
 ## 23 November 2026 (owner, in chat with the lead)
 
 ### MC8. Phase D's lines: My patients, sharing and the scanner

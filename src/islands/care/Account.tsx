@@ -6,10 +6,11 @@
 // lives in this component only. No number, PIN or code goes in a URL (T7). The design opens on
 // sign-up; /care/account#login opens on log-in, for My care's "Log in" link.
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { FormSheet } from './FormSheet.tsx';
 import type { account } from '../../content/account.ts';
 import { fill } from '../../content/types.ts';
 import { api } from '../../lib/care/api.ts';
-import { LIMITS } from '../../lib/care/limits.ts';
+import { INACTIVE_MONTHS, LIMITS } from '../../lib/care/limits.ts';
 import { lockedMinutes, loginError, unavailable, type LoginErrorKey } from '../../lib/care/login.ts';
 import { isSixDigits, sixDigits, toE164 } from '../../lib/care/phone.ts';
 import { NOTICE_VERSION, signupError, type SignupErrorKey, type SignupField, type Step } from '../../lib/care/signup.ts';
@@ -46,12 +47,14 @@ interface Props {
   patientsHref: string;
   /** About's privacy section in this language (Account.dc.html:110). */
   privacyHref: string;
+  /** My care's Cancel, for the delete sheet (phase E; MyCare.dc.html). */
+  cancel: string;
 }
 
 const STEPS = [1, 2, 3, 4, 5] as const;
 
 
-export default function Account({ lang, t, safety, careHref, patientsHref, privacyHref }: Props) {
+export default function Account({ lang, t, safety, careHref, patientsHref, privacyHref, cancel }: Props) {
   // Checking the session first: the page shows nothing until the API answers.
   const [view, setView] = useState<'checking' | 'out' | 'in'>('checking');
   const [mode, setMode] = useState<'signup' | 'login'>('signup');
@@ -76,6 +79,15 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
   const attempts = useRef(0);
   const [invalid, setInvalid] = useState<readonly Field[]>([]);
   const [busy, setBusy] = useState(false);
+  // Phase E: the download, the delete sheet (MC9) and the line shown once the account is gone.
+  const [downloading, setDownloading] = useState(false);
+  const [sheet, setSheet] = useState<{ key: number; closing: boolean } | null>(null);
+  const [deletePin, setDeletePin] = useState('');
+  const [sheetError, setSheetError] = useState<{ text: string; n: number }>({ text: '', n: 0 });
+  const [deleted, setDeleted] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  /** The open sheet's key: an answer that comes after its sheet closed is dropped. */
+  const openSheet = useRef<number | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const roles = useRef<HTMLUListElement>(null);
   // Set before a change the person caused, so focus follows to the new heading.
@@ -171,6 +183,7 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
   function switchMode(next: 'signup' | 'login') {
     if (next === mode) return;
     clearError();
+    setDeleted(false);
     setMode(next);
     if (next === 'signup') setStep(1);
   }
@@ -294,6 +307,7 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
   async function onSubmit(event: Event) {
     event.preventDefault();
     if (busy) return;
+    setDeleted(false);
     await (mode === 'login' ? logIn() : signUp());
   }
 
@@ -305,15 +319,104 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
     setBusy(false);
     // 401: the session had already ended. Either way, nothing of it stays on the page.
     if (answer.ok || answer.status === 401) {
-      reset();
-      setMe(null);
-      setTries(0);
-      setMode('login');
-      moveFocus.current = true;
-      setView('out');
+      signedOut();
       return;
     }
     fail('eLogout');
+  }
+
+  /** Nothing of the session stays on the page: the log-in form, with focus on its heading. */
+  function signedOut() {
+    reset();
+    setMe(null);
+    setTries(0);
+    setMode('login');
+    moveFocus.current = true;
+    setView('out');
+  }
+
+  /** GET /me/export (T15): the JSON file, saved as a download. Its errors go where its button is. */
+  async function download(where: 'page' | 'sheet') {
+    if (downloading) return;
+    if (where === 'page') clearError();
+    setDownloading(true);
+    const answer = await api<Record<string, unknown>>('GET', '/me/export');
+    setDownloading(false);
+    if (answer.ok) {
+      const file = new Blob([JSON.stringify(answer.data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      // The Manila date, as the Worker names the file (worker/routes/privacy.ts).
+      link.href = url;
+      link.download = `tb-ph-my-care-${new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10)}.json`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+      return;
+    }
+    if (answer.status === 401) {
+      closeSheetNow();
+      signedOut();
+      return;
+    }
+    const key = answer.status === 0 ? 'eOffline' : 'eUnavailable';
+    if (where === 'sheet') sheetFail(t[key]);
+    else fail(key);
+  }
+
+  function openDelete() {
+    clearError();
+    setDeletePin('');
+    setSheetError({ text: '', n: sheetError.n });
+    const key = (sheet?.key ?? 0) + 1;
+    openSheet.current = key;
+    setSheet({ key, closing: false });
+  }
+
+  function closeSheet() {
+    openSheet.current = null;
+    setSheet((open) => (open ? { ...open, closing: true } : open));
+  }
+
+  /** Signed out from under the sheet: it goes at once, with nothing to slide back to. */
+  function closeSheetNow() {
+    openSheet.current = null;
+    setSheet(null);
+  }
+
+  function sheetFail(text: string) {
+    setSheetError((last) => ({ text, n: last.n + 1 }));
+  }
+
+  /** POST /me/delete (T15): the PIN again, then the account goes, and the page says so (W71). */
+  async function confirmDelete() {
+    if (busy || sheet === null) return;
+    const key = sheet.key;
+    if (!isSixDigits(deletePin)) {
+      sheetFail(t.ePin);
+      return;
+    }
+    setBusy(true);
+    const answer = await api('POST', '/me/delete', { pin: deletePin });
+    setBusy(false);
+    if (openSheet.current !== key) return;
+    if (answer.ok) {
+      closeSheetNow();
+      setDeleted(true);
+      signedOut();
+      return;
+    }
+    if (answer.status === 401 && answer.error.code === 'invalid_pin') return sheetFail(t.ePinWrong);
+    if (answer.status === 401 && answer.error.code === 'code_needed') return sheetFail(t.eCodeNeeded);
+    if (answer.status === 401) {
+      closeSheetNow();
+      signedOut();
+      return;
+    }
+    if (answer.status === 429) return sheetFail(errorText('eLocked', answer.retryAfter));
+    if (answer.status === 422) return sheetFail(t.ePin);
+    sheetFail(answer.status === 0 ? t.eOffline : t.eUnavailable);
   }
 
   /** The role list is a radio group: one Tab stop, the arrow keys move and choose (review C6). */
@@ -349,7 +452,8 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
 
   if (view === 'in' && me) {
     return (
-      <div class="c-panel c-enter">
+      <>
+      <div class="c-panel c-enter" ref={panel}>
         <h1 class="c-h1" ref={heading} tabindex={-1}>
           {t.signedH}
         </h1>
@@ -374,8 +478,61 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
         <button type="button" class="c-link" onClick={logOut} aria-disabled={busy ? 'true' : undefined}>
           {t.logout}
         </button>
+        {/* Phase E (MC9): the person's own data (T15). An admin downloads only: the delete sheet's
+            words are a patient's and a health worker's. */}
+        <section class="c-section" aria-labelledby="acc-data-h">
+          <h2 class="c-h2" id="acc-data-h">
+            {t.dataH}
+          </h2>
+          {me.role === 'patient' && <p class="c-muted">{fill(t.dataInactive, { months: String(INACTIVE_MONTHS) })}</p>}
+          <button type="button" class="c-btn" onClick={() => download('page')} aria-disabled={downloading ? 'true' : undefined}>
+            {t.dataDownload}
+          </button>
+          {me.role !== 'admin' && (
+            <button type="button" class="c-link" onClick={openDelete}>
+              {t.dataDelete}
+            </button>
+          )}
+        </section>
         {alert}
       </div>
+      {sheet && (
+        <FormSheet
+          key={sheet.key}
+          title={t.deleteH}
+          cancelLabel={cancel}
+          saveLabel={t.dataDelete}
+          busy={busy}
+          error={sheetError.text}
+          errorKey={sheetError.n}
+          closing={sheet.closing}
+          onSave={confirmDelete}
+          onClose={closeSheet}
+          onClosed={() => setSheet(null)}
+          background={panel}
+          fallbackFocus={heading}
+        >
+          <p class="c-body">{me.role === 'patient' ? t.deletePatient : t.deleteWorker}</p>
+          <p class="c-muted">{t.deleteFirst}</p>
+          <button type="button" class="c-btn c-btn-sm" onClick={() => download('sheet')} aria-disabled={downloading ? 'true' : undefined}>
+            {t.dataDownload}
+          </button>
+          <label class="c-fieldset">
+            <span class="c-label">{t.pin}</span>
+            <input
+              class="c-field c-field-code"
+              type="password"
+              inputMode="numeric"
+              maxLength={6}
+              autocomplete="current-password"
+              value={deletePin}
+              onInput={digits(setDeletePin)}
+            />
+            <span class="c-muted">{t.pinLogin}</span>
+          </label>
+        </FormSheet>
+      )}
+      </>
     );
   }
 
@@ -413,6 +570,11 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
         <h1 class="c-h1" ref={heading} tabindex={-1}>
           {h1}
         </h1>
+        {deleted && (
+          <p class="c-label" role="status" data-notice="deleted">
+            {t.deleted}
+          </p>
+        )}
 
         {signup && step === 1 && (
           <div class="c-form c-enter" key="s1">

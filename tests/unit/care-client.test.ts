@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { account } from '../../src/content/account.ts';
 import { api, API_BASE, errorOf } from '../../src/lib/care/api.ts';
 import { readFileSync } from 'node:fs';
-import { HANDLERS, LIMITS } from '../../src/lib/care/limits.ts';
+import { HANDLERS, INACTIVE_MONTHS, LIMITS } from '../../src/lib/care/limits.ts';
+import { RETENTION } from '../../worker/retention.ts';
 import { lockedMinutes, loginError } from '../../src/lib/care/login.ts';
 import { isSixDigits, sixDigits, toE164 } from '../../src/lib/care/phone.ts';
 
@@ -128,5 +129,12 @@ describe('the API wrapper (5.1)', () => {
   it('errorOf takes only the API’s shape', () => {
     expect(errorOf({ error: { code: 'x' } })).toEqual({ code: 'x' });
     for (const body of [null, undefined, 'x', [], {}, { error: 'x' }, { error: { code: 1 } }]) expect(errorOf(body), JSON.stringify(body)).toBeNull();
+  });
+});
+
+describe("W65's months (MC9): the retention job's inactive period", () => {
+  it('match RETENTION.inactiveMs in worker/retention.ts, in whole months', () => {
+    const month = (365.25 / 12) * 24 * 60 * 60 * 1000;
+    expect(Math.round(RETENTION.inactiveMs / month)).toBe(INACTIVE_MONTHS);
   });
 });
