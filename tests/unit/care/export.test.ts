@@ -2,7 +2,7 @@
 // seeded (seed-all.ts), and every table in the schema exported or left out with a reason
 // (MY-CARE-PLAN T15). A new table fails the first test until export.ts lists it. Made-up data only.
 import { describe, expect, it } from 'vitest';
-import { exportRecord, EXPORTED, LEFT_OUT } from '../../../worker/db/export.ts';
+import { exportAdmin, exportRecord, exportWorker, EXPORTED, LEFT_OUT } from '../../../worker/db/export.ts';
 import { person, seedPatient, seedWorker, tableNames } from './seed-all.ts';
 import { sqlite } from './sqlite.ts';
 
@@ -14,10 +14,11 @@ function seeded() {
   const p = person('pp1', 1);
   const o = person('oo2', 2);
   const w = person('ww3', 3);
-  seedWorker(raw, w, person('aa4', 4), NOW);
+  const admin = person('aa4', 4);
+  seedWorker(raw, w, admin, NOW);
   seedPatient(raw, p, w, NOW);
   seedPatient(raw, o, w, NOW);
-  return { db, raw, p, o, w };
+  return { db, raw, p, o, w, admin };
 }
 
 describe('the export (db/export.ts against every table; T15)', () => {
@@ -65,5 +66,28 @@ describe('the export (db/export.ts against every table; T15)', () => {
     const { db, p } = seeded();
     const file = JSON.stringify(await exportRecord(db, p.userId, NOW));
     for (const value of ['made-up-pin-hash', `${p.mark}-token`, `${p.mark}-code-hmac`, `${p.mark}-patient-code-hmac`, `${p.mark}-invite-hmac`, p.key]) expect(file).not.toContain(value);
+  });
+
+  it("gives a health worker their profile, status, shares and the entries they wrote, as ids and dates only", async () => {
+    const { db, p, o, w } = seeded();
+    const file = await exportWorker(db, w.userId, NOW);
+    expect(file.account).toMatchObject({ id: w.userId, role: 'worker', display_name: 'Sample worker', phone_number: w.phone });
+    expect(file.consents.map((row) => row['id'])).toEqual([`${w.mark}-consent`]);
+    expect(file.worker?.status).toEqual({ facility_id: 'sample-facility', verified_at: at, suspended_at: null, created_at: at });
+    expect(file.worker?.shares.map((row) => row['patient_id']).sort()).toEqual([o.userId, p.userId].sort());
+    const kinds = (file.worker?.entries ?? []).map((row) => `${String(row['kind'])} ${String(row['patient_id'])}`).sort();
+    const each = ['answer', 'check_in', 'consultation', 'medicine_added', 'patient_code_used', 'stage'];
+    expect(kinds).toEqual([...each.map((kind) => `${kind} ${o.userId}`), ...each.map((kind) => `${kind} ${p.userId}`)].sort());
+    expect((file.worker?.entries ?? []).every((row) => row['at'] === at)).toBe(true);
+    const text = JSON.stringify(file);
+    for (const value of ['Sample note', 'Sample medicine', 'Sample question?', 'Sample answer.', 'Sample plan', 'Sample clinic', `${w.mark}-SHARECODE`, w.key, p.phone, o.phone, 'made-up-pin-hash', 'hmac'])
+      expect(text).not.toContain(value);
+  });
+
+  it('gives an admin their profile and nothing of any record', async () => {
+    const { db, admin } = seeded();
+    const file = await exportAdmin(db, admin.userId, NOW);
+    expect(file.account).toMatchObject({ id: admin.userId, role: 'admin' });
+    expect(Object.keys(file).sort()).toEqual(['account', 'consents', 'exported_at', 'format', 'version']);
   });
 });

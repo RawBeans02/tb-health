@@ -2,7 +2,7 @@
 // reset, log-out and log out everywhere. The library is reached only through accounts.ts; the
 // lockout and the codes are ours (guard.ts, codes.ts). Every failure that could tell whether a
 // number has an account gets the same answer as the case where it doesn't (T20).
-import { loadCaller } from '../access.ts';
+import { loadCaller, type Caller } from '../access.ts';
 import { audit } from '../db/audit.ts';
 import { addPerson, allowListed, auditPinReset, clearVerification, openInvitation, reopenInvitation, useInvitation } from '../db/people.ts';
 import { checkCode, CODE_PURPOSES, phoneKey, sendCode } from '../codes.ts';
@@ -47,7 +47,7 @@ function codeField(fields: Fields, body: Readonly<Record<string, unknown>>, name
 }
 
 /** A PIN field: 6 digits; at sign-up and reset, not one of the easiest to guess (T2). */
-function pinField(fields: Fields, body: Readonly<Record<string, unknown>>, name: string, refuseCommon: boolean): string | undefined {
+export function pinField(fields: Fields, body: Readonly<Record<string, unknown>>, name: string, refuseCommon: boolean): string | undefined {
   const value = body[name];
   if (value === undefined || value === null) {
     fields.errors[name] = 'required';
@@ -227,35 +227,42 @@ export async function postLogout(ctx: Ctx): Promise<Response> {
 }
 
 /**
- * POST /auth/logout-all (5.3, T3): the PIN, then every session ends. A wrong PIN counts toward
- * the number's lockout, as a log-in's does (T2).
+ * The PIN again, for a step that can't be undone: log out everywhere, or delete the account. A
+ * wrong PIN counts toward the number's lockout, as a log-in's does (T2). From the third lockout
+ * on, a PIN is checked only with a code (T24), and these routes take none: the owner logs in again
+ * with one first, which clears the record (auth-4). A right PIN takes its try back.
  */
+export async function confirmPin(ctx: Ctx, caller: Caller, pin: string): Promise<void> {
+  const { env } = ctx;
+  const phone = await ctx.accounts.phoneOf(caller.userId);
+  const key = phone ? await phoneKey(env, phone) : null;
+  if (!key) {
+    if (!(await ctx.accounts.checkPin(caller.userId, pin))) throw new HttpError(401, 'invalid_pin');
+    return;
+  }
+  if ((await standing(env.DB, key, ctx.now)).needsCode) throw new HttpError(401, 'code_needed');
+  const attempt = await beginAttempt(env.DB, key, ctx.now);
+  if (!attempt.counted) throw locked(attempt.lockedMs);
+  if (attempt.failures > LOCK.tries) {
+    if (await lock(env.DB, key, attempt.lockouts, ctx.now)) await audit(env.DB, ctx.now, ctx.requestId, { actorId: caller.userId, actorRole: caller.role, action: 'locked' }).run();
+    throw locked(lockLength(attempt.lockouts));
+  }
+  if (!(await ctx.accounts.checkPin(caller.userId, pin))) {
+    const lockedNow = attempt.failures === LOCK.tries && (await lock(env.DB, key, attempt.lockouts, ctx.now));
+    if (lockedNow) await audit(env.DB, ctx.now, ctx.requestId, { actorId: caller.userId, actorRole: caller.role, action: 'locked' }).run();
+    throw new HttpError(401, 'invalid_pin');
+  }
+  await uncount(env.DB, key);
+}
+
+/** POST /auth/logout-all (5.3, T3): the PIN (confirmPin), then every session ends. */
 export async function postLogoutAll(ctx: Ctx): Promise<Response> {
   const { env, body } = ctx;
   const caller = signedIn(ctx);
   const fields = new Fields(body, ['pin']);
   const pin = pinField(fields, body, 'pin', false) as string;
   fields.done();
-
-  const phone = await ctx.accounts.phoneOf(caller.userId);
-  const key = phone ? await phoneKey(env, phone) : null;
-  if (key) {
-    // From the third lockout on, a PIN is checked only with a code (T24), and this route takes
-    // none: the owner logs in again with one first, which clears the record (auth-4).
-    if ((await standing(env.DB, key, ctx.now)).needsCode) throw new HttpError(401, 'code_needed');
-    const attempt = await beginAttempt(env.DB, key, ctx.now);
-    if (!attempt.counted) throw locked(attempt.lockedMs);
-    if (attempt.failures > LOCK.tries) {
-      if (await lock(env.DB, key, attempt.lockouts, ctx.now)) await audit(env.DB, ctx.now, ctx.requestId, { actorId: caller.userId, actorRole: caller.role, action: 'locked' }).run();
-      throw locked(lockLength(attempt.lockouts));
-    }
-    if (!(await ctx.accounts.checkPin(caller.userId, pin))) {
-      const lockedNow = attempt.failures === LOCK.tries && (await lock(env.DB, key, attempt.lockouts, ctx.now));
-      if (lockedNow) await audit(env.DB, ctx.now, ctx.requestId, { actorId: caller.userId, actorRole: caller.role, action: 'locked' }).run();
-      throw new HttpError(401, 'invalid_pin');
-    }
-    await uncount(env.DB, key);
-  } else if (!(await ctx.accounts.checkPin(caller.userId, pin))) throw new HttpError(401, 'invalid_pin');
+  await confirmPin(ctx, caller, pin);
   const cookies = await ctx.accounts.signOut(ctx.request);
   await ctx.accounts.endAll(caller.userId);
   await audit(env.DB, ctx.now, ctx.requestId, { actorId: caller.userId, actorRole: caller.role, action: 'logout_all' }).run();

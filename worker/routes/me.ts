@@ -1,5 +1,5 @@
-// The caller's own account (MY-CARE-PLAN 5.3): GET and PATCH /me. The export and deletion
-// (GET /me/export, POST /me/delete) come with the privacy pack, phase E.
+// The caller's own account (MY-CARE-PLAN 5.3): GET and PATCH /me. The export and the deletion
+// (GET /me/export, POST /me/delete) are in privacy.ts (phase E).
 import type { Caller } from '../access.ts';
 import { updateProfile } from '../db/people.ts';
 import { HttpError, json } from '../http.ts';

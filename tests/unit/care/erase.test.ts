@@ -31,7 +31,7 @@ function seeded() {
   seedWorker(raw, w, admin, NOW);
   seedPatient(raw, p, w, NOW);
   seedPatient(raw, o, w, NOW);
-  return { db, raw, p, o, w };
+  return { db, raw, p, o, w, admin };
 }
 
 const erase = (db: ReturnType<typeof sqlite>['db'], who: Seeded, by: 'self' | 'system') =>
@@ -83,5 +83,18 @@ describe('deleting an account (db/erase.ts against every table; T15)', () => {
     await expect(erase(db, p, 'self')).rejects.toThrow();
     expect(rowsWith(raw, 'codes', marks(p)).length).toBe(1);
     expect(raw.prepare('SELECT count(*) AS n FROM audit_log WHERE at = ?').get(NOW + 1)).toEqual({ n: 0 });
+  });
+
+  it("deletes a health worker's account the same way; what they wrote in patients' records stays, without their id", async () => {
+    const { db, raw, p, w } = seeded();
+    await eraseAccount(db, NOW + 1, 'made-up-request', { userId: w.userId, role: 'worker', phone: w.phone, phoneKey: w.key as PhoneKey, by: 'self' });
+    const left = tableNames(raw).filter((table) => rowsWith(raw, table, marks(w)).length > 0);
+    expect(left.sort()).toEqual(Object.keys(KEPT).sort());
+    expect(raw.prepare('SELECT worker_id, worker_name FROM check_ins WHERE patient_id = ?').all(p.userId)).toEqual([{ worker_id: null, worker_name: 'Sample worker' }]);
+    expect(raw.prepare('SELECT author_id, notes FROM consultations WHERE patient_id = ?').all(p.userId)).toEqual([{ author_id: null, notes: 'Sample note' }]);
+    expect(raw.prepare('SELECT action, actor_id, actor_role, patient_id FROM audit_log WHERE at = ? ORDER BY id').all(NOW + 1)).toEqual([
+      { action: 'consent_withdrawn', actor_id: w.userId, actor_role: 'worker', patient_id: null },
+      { action: 'account_deleted', actor_id: w.userId, actor_role: 'worker', patient_id: null },
+    ]);
   });
 });

@@ -1,6 +1,8 @@
-// The export (MY-CARE-PLAN T15, access and portability; phase E): a patient's record as one JSON
-// file, a commonly used format (RA 10173, section 18). It holds what the patient's own app shows,
-// as stored, with times as ISO 8601 UTC (5.1):
+// The export (MY-CARE-PLAN 5.3 and T15, access and portability; phase E): one JSON file, a commonly
+// used format (RA 10173, section 18), of everything held about the caller. For a patient, every
+// record table; for a health worker, their profile, shares and the entries they wrote, as ids and
+// dates; for an admin, their profile. A patient's holds what their own app shows, as stored, with
+// times as ISO 8601 UTC (5.1):
 // - nothing about other patients;
 // - for the people who wrote in the record, only the role and the name the record shows, never
 //   their account id;
@@ -30,6 +32,7 @@ export const EXPORTED: Record<string, string> = {
   check_ins: 'record.check_ins',
   shares: 'sharing.shares, with what the sharing card shows of each health worker',
   patient_codes: 'sharing.codes: when each was made, ran out and was used, never the code',
+  workers: "worker: a health worker's own status, in their export; a patient's holds the sharing card's name and place",
 };
 
 /** The tables the export leaves out, and why. */
@@ -41,7 +44,7 @@ export const LEFT_OUT: Record<string, string> = {
   code_sends: "the number's hash and when codes were sent, for the SMS caps",
   login_guards: "the lockout: the number's hash and counts",
   share_tries: 'a limit on redeeming codes',
-  workers: "health workers' own rows: the sharing card's name and place are in sharing.shares",
+
   invitations: "health workers' invitations",
   signup_allowlist: "the alpha's list of made-up numbers",
   audit_log: 'kept by the system; a request for it goes to the DPO (MY-CARE-PLAN T15)',
@@ -139,4 +142,82 @@ export async function exportRecord(db: Db, userId: string, now: number): Promise
       codes: rows(17).map((row) => times(row, ['created_at', 'expires_at', 'used_at'])),
     },
   };
+}
+
+/** What every export starts with: the account and the consents, for anyone. */
+async function accountOf(db: Db, userId: string): Promise<{ account: Row; consents: Row[] }> {
+  const [account, consents] = await db.batch([
+    db
+      .prepare(
+        `SELECT p.user_id AS id, p.role, p.display_name, p.lang, u."phoneNumber" AS phone_number,
+                p.adult_confirmed_at, p.created_at, p.last_seen_at
+         FROM profiles p JOIN "user" u ON u.id = p.user_id WHERE p.user_id = ?1`,
+      )
+      .bind(userId),
+    db.prepare('SELECT id, kind, notice_version, lang, agreed_at, withdrawn_at FROM consents WHERE user_id = ?1 ORDER BY agreed_at').bind(userId),
+  ]);
+  return {
+    account: times(((account?.results ?? []) as Row[])[0] ?? {}, ['adult_confirmed_at', 'created_at', 'last_seen_at']),
+    consents: ((consents?.results ?? []) as Row[]).map((row) => times(row, ['agreed_at', 'withdrawn_at'])),
+  };
+}
+
+export interface StaffExport {
+  format: 'tb-ph-my-care';
+  version: 1;
+  exported_at: string;
+  account: Row;
+  consents: Row[];
+  /** Health workers only: their status, the shares they hold and the entries they wrote. */
+  worker?: { status: Row | null; shares: Row[]; entries: Row[] };
+}
+
+/**
+ * A health worker's export (5.3): their profile, their shares and the entries they wrote, as ids
+ * and dates. The entries' content is the patients' record, so it stays out, as does their code.
+ */
+export async function exportWorker(db: Db, userId: string, now: number): Promise<StaffExport> {
+  const { account, consents } = await accountOf(db, userId);
+  const q = (sql: string) => db.prepare(sql).bind(userId);
+  // Each kind of entry is its own query rather than one compound SELECT: the same answer on every
+  // SQLite, D1's included, and each stays readable.
+  const ENTRIES: readonly [kind: string, sql: string][] = [
+    ['consultation', 'SELECT id, patient_id, created_at AS at FROM consultations WHERE author_id = ?1'],
+    ['consultation_retracted', 'SELECT id, patient_id, retracted_at AS at FROM consultations WHERE retracted_by = ?1'],
+    ['result', 'SELECT id, patient_id, created_at AS at FROM results WHERE author_id = ?1'],
+    ['result_retracted', 'SELECT id, patient_id, retracted_at AS at FROM results WHERE retracted_by = ?1'],
+    ['stage', 'SELECT id, patient_id, created_at AS at FROM stage_changes WHERE set_by = ?1'],
+    ['medicine_added', 'SELECT id, patient_id, created_at AS at FROM medicines WHERE entered_by = ?1'],
+    ['medicine_ended', 'SELECT id, patient_id, ended_at AS at FROM medicines WHERE ended_by = ?1'],
+    ['answer', 'SELECT id, patient_id, answered_at AS at FROM questions WHERE answered_by = ?1'],
+    ['check_in', 'SELECT id, patient_id, logged_at AS at FROM check_ins WHERE worker_id = ?1'],
+    ['share_ended', 'SELECT id, patient_id, revoked_at AS at FROM shares WHERE revoked_by = ?1'],
+    ['patient_code_used', 'SELECT NULL AS id, patient_id, used_at AS at FROM patient_codes WHERE used_by = ?1'],
+  ];
+  const [status, shares, ...entryResults] = await db.batch([
+    q('SELECT facility_id, verified_at, suspended_at, created_at FROM workers WHERE user_id = ?1'),
+    q('SELECT id, patient_id, created_via, created_at, revoked_at FROM shares WHERE worker_id = ?1 ORDER BY created_at'),
+    ...ENTRIES.map(([, sql]) => q(sql)),
+  ]);
+  const entries: Row[] = ENTRIES.flatMap(([kind], i) => ((entryResults[i]?.results ?? []) as Row[]).map((row): Row => ({ kind, ...row })));
+  entries.sort((a, b) => Number(a['at']) - Number(b['at']) || String(a['kind']).localeCompare(String(b['kind'])));
+  const statusRow = ((status?.results ?? []) as Row[])[0];
+  return {
+    format: 'tb-ph-my-care',
+    version: 1,
+    exported_at: new Date(now).toISOString(),
+    account,
+    consents,
+    worker: {
+      status: statusRow ? times(statusRow, ['verified_at', 'suspended_at', 'created_at']) : null,
+      shares: ((shares?.results ?? []) as Row[]).map((row) => times(row, ['created_at', 'revoked_at'])),
+      entries: entries.map((row) => times(row, ['at'])),
+    },
+  };
+}
+
+/** An admin's export: their profile and consents. The app's admin role has no record routes (T14). */
+export async function exportAdmin(db: Db, userId: string, now: number): Promise<StaffExport> {
+  const { account, consents } = await accountOf(db, userId);
+  return { format: 'tb-ph-my-care', version: 1, exported_at: new Date(now).toISOString(), account, consents };
 }

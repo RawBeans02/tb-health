@@ -89,6 +89,8 @@ const PATHS: Record<string, (a: Ids) => string> = {
   auth_logout_all: () => '/auth/logout-all',
   me_get: () => '/me',
   me_patch: () => '/me',
+  me_export: () => '/me/export',
+  me_delete: () => '/me/delete',
   care_get: () => '/care',
   care_month: () => '/care/month?m=2026-11',
   care_records: () => '/care/records?kind=visits',

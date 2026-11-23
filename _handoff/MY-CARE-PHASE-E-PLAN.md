@@ -56,10 +56,11 @@
    | Patients' accounts unused for a period | 24 months, then deleted as in item 4 | P:548, placeholder |
    | `audit_log` | 24 months | P:551, placeholder; the plan names no period |
 
-3. **The export, `GET /me/export` (P:1033):**
-   - A JSON file of every row the patient's record holds: the account (display name, language, phone number, when it was made), consents, the record's tables, and the shares with what the app shows of each health worker.
-   - It never holds a hash, a token, a PIN or a code.
-   - It's audited as `export`.
+3. **The export, `GET /me/export` (P:715, P:1033), for anyone signed in, as 5.3 has it:**
+   - **A patient's:** a JSON file of every row their record holds: the account (display name, language, phone number, when it was made), consents, the record's tables, and the shares with what the app shows of each health worker.
+   - **A health worker's:** their profile, status and shares, and the entries they wrote, as ids and dates (P:715).
+   - **An admin's:** their profile.
+   - It never holds a hash, a token, a PIN or a code, and it's audited as `export`.
 4. **The deletion, `POST /me/delete` (P:1035-1038):**
    - It takes the PIN again, and a wrong PIN counts toward the lock, as with `logout-all`.
    - Withdrawing consent and deleting are one action, audited as `consent_withdrawn` and `account_deleted`.
@@ -88,7 +89,7 @@
 - **Deletion is one D1 batch,** so it ends whole or not at all.
 - **A health worker's rows in a deleted patient's record go with the record.** A deleted patient's id stays only in `audit_log`.
 - **The export holds what the patient's own app shows, as stored.** It holds nothing about other patients, and no access log: requests for that go to the DPO (P:1039).
-- **Health workers and admins get 403 `patients_only`** from both routes until the owner answers EQ1.
+- **Both routes are SELF, as 5.3 has them (P:715-716).** A health worker's deletion keeps what they wrote in patients' records, with their id set to null. Their name stays where the record shows it: on check-ins and answers.
 
 ## 2. Slices in build order
 
@@ -118,9 +119,7 @@ Wrong PIN, offline and unavailable reuse lines already approved.
 
 ## 4. Questions for the owner, and what's built meanwhile
 
-- **EQ1, health workers' own data:** may a health worker delete their account, and download their data, in the app in version 1?
-  - **Meanwhile:** no. A worker asks the DPO.
-  - **If yes:** the worker's name stays on the check-ins and answers they wrote in patients' records, as written there. Their export holds their own account only.
+- **EQ1, health workers' own data:** answered by the plan itself. 5.3 gives both routes to SELF and says what a health worker's export holds, so it isn't a question.
 - **EQ2, inactive accounts:** P:548 says the patient is told in the app before deletion. Someone who doesn't log in can't be told without SMS.
   - **Meanwhile:** the account area tells everyone up front, and deletion sends no later message.
 - **EQ3, the periods:** inactive accounts 24 months, the audit log 24 months, sign-in guards 30 days and invitations 30 days are placeholders. They stay until the DPO sets them, and production refuses to run until then.
