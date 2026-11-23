@@ -1,5 +1,10 @@
 # JR: the My care handover (22 Nov 2026)
 
+> **Update, 23 Nov, 23:27 by `date`: one commit on GitHub; phase E has begun.**
+> - **GitHub:** the owner's one backup push published this branch as a single commit, 21e6f25, on top of 9e48e7c. Its tree is identical to ccc6a80's, phase D's last commit. The per-slice hashes in this file resolve only in the local repository, on `local/18-my-care-full`, which is never pushed.
+> - **From here:** `build/18-my-care` and its later merge to main go from 21e6f25's line.
+> - **Phase E:** the lead builds it on `build/18-my-care-e`, cut from 21e6f25. Start from `_handoff/MY-CARE-PHASE-E-PLAN.md`. "The lead's calls after phase D" below has the lead's answers to JR's phase D report.
+
 > **Update, 23 Nov, 22:16: phase D is done.** D0 to D13 are committed on this branch, each proven as its slice says; "State at the end of phase D" and "Picking My care up again" at the end of this file are where to start. Phase C ended at 799800c.
 > - **Results of the spike:** `docs/MY-CARE-SPIKE.md`. JR's progress, slice by slice, is under "Progress (JR)".
 > - **Stale:** SR's "paused, nothing installed" status in `spike/care-auth/README.md` is out of date.
@@ -126,6 +131,22 @@ The lead checked f933c1d. After the fixes below, the go covers phase C, under th
   - B1, B3, B19 and B26 agreed.
   - B12 agreed, with the standing condition: with `TBPH_CARE` unset, `dist/` stays byte-identical and the gate's verdict stays the same as 9e48e7c's.
   - B9: no audit rows for a patient's own writes stands. RUNBOOK 6 changes instead: retractions are found from the records' own `retracted_at`. Consultations, results and questions all have it.
+
+## The lead's calls after phase D (23 Nov, 22:55 by `date`)
+
+Phase D was accepted at ccc6a80. The lead's check:
+- a clean tree;
+- 3984 unit tests and `check` rerun in a fresh worktree;
+- the lockfile change is the two `qr` entries;
+- no decision string after MC8.
+
+`test:care`, the API suite and the public proof stand on JR's report.
+
+1. **No astro upgrade now.** The `npm audit` advisory (GHSA-r3h5-4585-7x3w) is in `@astrojs/node`'s image endpoint, which this static site doesn't have. An upgrade changes the public `dist/`, so it waits for a release step with its own public proof.
+2. **W60 and W61 keep their meanwhile lines.** They stay open with W39, W47 and W55 to W58.
+3. **Plan point 34** (workers' codes in plain text) stays as phase B built it, for the production review. **Points 35 and 36** (workers' medicine routes; the list's audit row) are the owner's, raised when they block.
+4. **The two lines naming the heavy-job lock's path stay.** `CLAUDE.md` on main already gives the path.
+5. **JR's slips** in the phase D report are noted. Nothing was harmed.
 
 ## Limits
 
