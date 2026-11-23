@@ -93,17 +93,18 @@
 
 ## 2. Slices in build order
 
-| Slice | Work | Proof |
+| Slice | Work | Commit and proof |
 |---|---|---|
-| E0 | This plan; the handoff's notes on the one-commit line and the phase D calls | grep for names and paths |
-| E1 | 0007 and its writers: the guard's tries, `last_seen_at` at sign-up and on signed-in requests | unit tests on the real migrations; Worker `tsc` |
-| E2 | The deletion's data layer, `worker/db/erase.ts`, which E3's job and E5's route share | a test that seeds every table in the schema and finds nothing of the person left except what 1.1 item 4 keeps |
-| E3 | `worker/retention.ts`, the `scheduled` handler, the production gate | unit tests per rule; the hygiene test allows audit deletes in `retention.ts` only |
-| E4 | The export's data layer | a test that seeds every table and checks each is exported or left out with a reason |
-| E5 | The routes, `GET /me/export` and `POST /me/delete`, and their access matrix rows | API tests; fresh-context review of E2 to E5 |
-| E6 | The account area's controls (needs MC9) | `test:care`; the public proof |
-| E7 | Browser tests: download, delete, the sheet | `test:care` |
-| E8 | Records: `docs/decisions.md` (MC9), the plan's open points, the handoff | full checks; grep |
+| E0 | This plan; the handoff's notes on the one-commit line and the phase D calls | a17cfb3; grep |
+| E1 | 0007 and its writers: the guard's tries, `last_seen_at` at sign-up and on signed-in requests | 5754e40; unit tests on the real migrations; Worker `tsc` |
+| E2 | The deletion's data layer, `worker/db/erase.ts` | a52b28b; a test that seeds every table in the schema |
+| E3 | `worker/retention.ts`, the `scheduled` handler, the production gate | 9650d76; unit tests per rule |
+| E4 | The export's data layer | 5288f75; a test that seeds every table |
+| E5 | The routes, `GET /me/export` and `POST /me/delete`, SELF | 2472a74; API 64 |
+| E5b | The fixes from a fresh-context review of E1 to E5 | 4ec57e1; care unit 209, API 64, Worker `tsc` |
+| E6 | The account page's data section (MC9) | 7ddc326; `check` 0/0; parity and client tests |
+| E7 | Browser tests: download, delete, the sheet, by role and language | 8b66ef5; `privacy.spec.ts` 6 of 6 |
+| E8 | Records: the plan's open points 37 to 40, RUNBOOK 8 and 9.1, the handoff | the commit after 8b66ef5 |
 
 ## 3. Copy (MC9)
 

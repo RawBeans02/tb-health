@@ -1,5 +1,7 @@
 # JR: the My care handover (22 Nov 2026)
 
+> **Update, 24 Nov, 01:15 by `date`: phase E is built** on `build/18-my-care-e`; "State at the end of phase E (the lead)" at the end of this file is where to start.
+>
 > **Update, 23 Nov, 23:27 by `date`: one commit on GitHub; phase E has begun.**
 > - **GitHub:** the owner's one backup push published this branch as a single commit, 21e6f25, on top of 9e48e7c. Its tree is identical to ccc6a80's, phase D's last commit. The per-slice hashes in this file resolve only in the local repository, on `local/18-my-care-full`, which is never pushed.
 > - **From here:** `build/18-my-care` and its later merge to main go from 21e6f25's line.
@@ -689,3 +691,30 @@ These are V28 as the owner lifted it on 21 Nov, plus `CLAUDE.md`.
 5. **The scratch worktree** from these phases is under the session's scratch folder (`git worktree list` shows it). Remove it with `git worktree remove <path>` once no proof needs it.
 6. **The merge from main,** when My care is ready: a merge, never a rebase. In `docs/decisions.md`, keep main's R5, V36 and V37, with MC1 onward above them.
 7. **Not done here, and not to be done without the owner:** any push, any Cloudflare resource, `wrangler login`, an SMS or email service.
+
+## State at the end of phase E (the lead)
+
+**Built** on `build/18-my-care-e`, cut from 21e6f25, slice by slice: `_handoff/MY-CARE-PHASE-E-PLAN.md`, section 2, has each commit and its proof. `build/18-my-care` is still 21e6f25, the base, so it can take phase E by fast-forward.
+
+**Proof at 8b66ef5** (24 Nov, 01:15 by `date`):
+- care unit tests 209 and the full unit suite (4010 at E5);
+- `check` 0 errors and 0 warnings;
+- the API suite 64, with T10's log scan clean;
+- `privacy.spec.ts` 6 of 6.
+
+`care.spec.ts`, `no-rule.spec.ts`, `qr.spec.ts` and `sharing.spec.ts` pass, and so does `patients.spec.ts` but one test. The guard stops a whole `test:care` run on memory, so the files ran one by one. The public proof is in the phase E report.
+
+**Found, not phase E's:** `patients.spec.ts:481` (keyboard alone, Escape closing a sheet) fails about half the time under load. It presses Escape as the sheet appears, before FormSheet moves focus into it, so the key never reaches the sheet. A fix would listen for Escape at the document while a sheet is open. FormSheet is shared, so the fix needs its own pass.
+
+**Open, for the owner and the DPO** (MY-CARE-PLAN 13.37 to 13.40; the phase E plan, sections 4 and 5):
+- the privacy notice's text (W33);
+- the DPO's contact;
+- the retention periods, which are placeholders: production refuses to run until they're set;
+- EQ2, telling a patient before an unused account goes;
+- a deleted health worker's shares;
+- the Filipino review of MC9.
+
+**Not verified:**
+- a real D1 (only the local one);
+- the daily cron on Cloudflare (no alpha config yet, RUNBOOK 9.1);
+- the download on a phone.

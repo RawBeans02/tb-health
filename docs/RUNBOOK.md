@@ -220,6 +220,8 @@ A breach is any time health or account data may have reached someone it shouldn'
 ## 8. Requests from users
 
 - **In the app:** export, correction (retract and re-enter), deletion (which also withdraws consent), and log out everywhere. No one needs to act.
+  - The account page's "Your data" section (phase E) has the download and the deletion, which asks for the PIN again. Patients and health workers have both; an admin downloads only (MY-CARE-PLAN 13.40).
+  - What each export holds, and what a deletion keeps, are in `worker/db/export.ts` and `worker/db/erase.ts`.
 - **By email to the DPO** (production; the address is still to fill in):
   - Confirm it's the account holder: they sign in, or receive a code on the account's number.
   - Then do what the app can't: for example, retract a health worker's entry the patient disputes, after asking the worker.
@@ -238,6 +240,18 @@ A breach is any time health or account data may have reached someone it shouldn'
 - **Testers leaving:** remove their number from the allow-list and delete their accounts.
 - **At the handover:** delete the alpha database and Worker and revoke the alpha token, after production passes its tests (MY-CARE-PLAN 9.3). Nothing moves from the alpha to production.
 
+### 9.1 The retention job (phase E)
+
+- **What runs it:** the Worker's `scheduled` handler (`worker/app.ts`), once a day. The alpha's and production's Wrangler configs need the cron `0 18 * * *` (02:00 Manila), with Workers Logs off (T10).
+- **What it does:** `worker/retention.ts`, and MY-CARE-PLAN 3.4.
+  - It deletes expired sessions and codes, old code sends, sign-in guards and share tries, used or expired one-time codes, old invitations, and old audit rows. Each run writes one `retention_purge` audit row.
+  - It deletes patients' accounts unused for the inactive period, unless a share is live, the way a person's own deletion would. It also deletes sign-ups that never made a profile.
+- **When it refuses:** with the settings wrong, or while the API is paused (`CARE_API=off`). A pause means hands off until someone looks.
+- **Production refuses to run while any period is a placeholder** (`retention_placeholders` in the log). Setting the periods, with the DPO (decision 5), means changing:
+  - `RETENTION` and `PLACEHOLDERS` in `worker/retention.ts`;
+  - `INACTIVE_MONTHS` in `src/lib/care/limits.ts`, which W65 shows and a test holds to the job's period.
+- **A failed deletion** is logged as `erase_failed` and skipped. The next day's run tries it again.
+
 ## 10. Handover
 
 The checklist is in `docs/MY-CARE-PLAN.md`, section 9.3. Production is set up with sections 2 to 4 of this file, using production's names, a new token and new secrets, and `ENVIRONMENT=production`. This file is then updated with production's real names (not ids) and its access table.
@@ -245,6 +259,7 @@ The checklist is in `docs/MY-CARE-PLAN.md`, section 9.3. Production is set up wi
 ## 11. Still to fill in
 
 - The DPO, the incident lead and the breach response team (decision 5).
+- The retention periods and the inactive-account rule (decision 5; MY-CARE-PLAN 13.37 and 13.38).
 - Who at Amazing Labs holds Cloudflare and GitHub access (decision 9), and the production column of section 2.3.
 - The SMS provider, its secret's name, its daily cap and the alert (decision 1).
 - Turnstile keys and secret names (question N3).
