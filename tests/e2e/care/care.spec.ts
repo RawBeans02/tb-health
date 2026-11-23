@@ -294,6 +294,27 @@ test.describe('sheets', () => {
     await expect(opener).toBeFocused();
   });
 
+  test('close on an Escape pressed as the sheet opens, before it takes focus', async ({ page }) => {
+    await openRecord(page);
+    const opener = page.getByRole('button', { name: en('qAdd') });
+    await opener.focus();
+    // Whether a sheet showed at all, so the test can't pass on a key that opened nothing.
+    await page.evaluate(() => {
+      new MutationObserver((_, observer) => {
+        if (!document.querySelector('[role="dialog"]')) return;
+        (window as unknown as { sheetSeen?: boolean }).sheetSeen = true;
+        observer.disconnect();
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    // No wait between the keys: the sheet listens from the moment it's on the page, not a frame
+    // later. Listening a frame later lost about half the Escapes in patients.spec.ts's keyboard test.
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    expect(await page.evaluate(() => (window as unknown as { sheetSeen?: boolean }).sheetSeen)).toBe(true);
+  });
+
   test('the stage is a radio group: one Tab stop, arrow keys choose', async ({ page }) => {
     await openRecord(page);
     await page.getByRole('button', { name: en('changeStage') }).click();

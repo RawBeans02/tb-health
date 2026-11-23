@@ -73,20 +73,17 @@ export function FormSheet(props: FormSheetProps) {
   const latest = useRef(props);
   latest.current = props;
 
-  // Open: lock scroll, make the rest inert, slide in, focus the title.
-  useEffect(() => {
+  // Open, in the same task as the render: lock scroll, make the rest inert, and listen for Escape
+  // and the system Back gesture. A passive effect runs only after the next paint (Preact 11), and
+  // an Escape pressed before then was lost (D12's keyboard test, in about half its runs). This
+  // cleanup runs as the sheet unmounts, so the page behind is back before focus goes to it (below).
+  useLayoutEffect(() => {
     const others = [...document.querySelectorAll('.site-header, .site-footer, .tb-banner'), props.background.current].filter(
       (el): el is HTMLElement => el instanceof HTMLElement,
     );
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     for (const el of others) el.inert = true;
-    const id = requestAnimationFrame(() => {
-      setShown(true);
-      // Focus starts at the title, unless the person is already in the sheet: a Tab pressed
-      // before this frame would otherwise lose its field mid-word (found by D12's keyboard test).
-      if (!sheet.current?.contains(document.activeElement)) head.current?.focus();
-    });
     const onEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') dismiss();
     };
@@ -97,9 +94,24 @@ export function FormSheet(props: FormSheetProps) {
     return () => {
       watcher?.destroy();
       document.removeEventListener('keydown', onEscape);
-      cancelAnimationFrame(id);
       document.body.style.overflow = overflow;
       for (const el of others) el.inert = false;
+    };
+  }, []);
+
+  // After the first paint, so the slide has somewhere to start from: slide in, focus the title.
+  // On close, once the redraw is done, focus goes back to the opener, or the fallback if it's gone.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      // A sheet already closing (an Escape pressed at once) neither slides in nor takes focus.
+      if (asked.current) return;
+      setShown(true);
+      // Focus starts at the title, unless the person is already in the sheet: a Tab pressed
+      // before this frame would otherwise lose its field mid-word (found by D12's keyboard test).
+      if (!sheet.current?.contains(document.activeElement)) head.current?.focus();
+    });
+    return () => {
+      cancelAnimationFrame(id);
       const back = opener.current;
       if (back instanceof HTMLElement && back !== document.body && back.isConnected) back.focus();
       else latest.current.fallbackFocus?.current?.focus();
