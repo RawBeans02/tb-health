@@ -1,0 +1,101 @@
+# Phase F, part 1: what runs locally before the Cloudflare setup (My care)
+
+> Written 24 Nov 2026 by the lead. Read at b232458 on `build/18-my-care-e`. Phase F is the full test plan (`docs/MY-CARE-PLAN.md` section 8), the device checks and the drills (section 10). This part lists what the build Mac can run now, with made-up data only, before the alpha exists on Cloudflare. Sections 2 to 4 list what waits.
+
+## TL;DR
+
+- **Runs now, on this Mac:**
+  - every suite that exists, on the final commit (1.1);
+  - eight gaps in section 8 that need new tests (1.2);
+  - two drills rehearsed on a local database (1.3).
+- **Waits for the Cloudflare setup:** the checks on the alpha (8.5) and the retention job's cron (section 2).
+- **Waits for real phones:** section 8.6 (section 3).
+- **Waits for people:** the doctor, the Filipino review and the DPO (section 4).
+- **How every run goes:**
+  - through the guard (`GUARD_NO_DOCKER=1 _handoff/lowmem-run.sh …`), on Node 22 after `nvm use`;
+  - Vitest with `--maxWorkers=1`, in batches;
+  - browser tests file by file;
+  - no GitHub Actions (V21);
+  - made-up data only.
+
+## 1. Runs locally now
+
+### 1.1 The suites that exist, on the final commit
+
+| # | What | How | Done when |
+|---|---|---|---|
+| L1 | Unit tests, the access matrix among them | `npx vitest run --maxWorkers=1` in three batches: `tests/unit/care/`, then the other files in two halves | All pass (4051 at F1: 209, 353 and 3489) |
+| L2 | Types | `npm run check`; the Worker's `tsc` | 0 errors, 0 warnings |
+| L3 | The API | `bash tests/api/run.sh`: the real Worker on a fresh local D1, migrations 0001 to 0007. Then again with `API_PIN_COST=library` | All pass (64 at E5b), and T10's log scan is clean |
+| L4 | Browser tests, My care | One build with the alpha's switches, as `scripts/test-care.mjs` makes it. Then each file in `tests/e2e/care/` on its own, then the plain sample again | All pass (84 at F0) |
+| L5 | Browser tests, the public site | The `chromium` and `webkit` projects file by file, then `pwa`, `no-check`, `iphone` and `pixel` | All pass |
+| L6 | The public site unchanged | A build with `TBPH_CARE` unset and production's switches, compared with the same build of the live commit | No difference |
+| L7 | The release gate | `launch-check` against a care build | It blocks: My care never ships on Pages (8.4) |
+
+### 1.2 Gaps in section 8: new tests
+
+| # | Gap | Plan | Done when |
+|---|---|---|---|
+| G1 | WebKit. Section 8.4 says Chromium and WebKit, but the `care` project runs Chromium only | A second care project on Desktop Safari. The scanner's tests stay on Chromium, which has the fake camera | Every care file passes on WebKit, or each skip says why |
+| G2 | Phone settings | The iPhone and Pixel profiles on a small `@phone` care set: log in, the record, a sheet with Save in view. They're emulated, so 8.6 still stands | Passes on both |
+| G3 | Privacy on care pages (8.4) | Watch every request the care tests make, not only the stubbed `/api/v1` ones. No request leaves the origin, and no URL holds a phone number, code, PIN or record value | One check in the care fixture that fails on either |
+| G4 | The free plan's reads (8.2) | Seed 200 made-up patients for one health worker. Record the rows the patient list reads, from D1's `meta` (check first that local mode fills `rows_read`) | The number recorded in the plan, against 2.3's budget |
+| G5 | A D1 round trip (8.2) | Export a seeded local D1 and import it into an empty one: Wrangler's `d1 export --local`, then `d1 execute --local --file` | The same rows in every table |
+| G6 | The retention job on a running Worker (RUNBOOK 9.1) | Start the local Worker with Wrangler's `--test-scheduled` and call its `/__scheduled` route, against a seeded local D1 | It deletes what `tests/unit/care/retention.test.ts` expects and writes its one audit row. With production's settings it refuses while the periods are placeholders |
+| G7 | The threats in section 7.4 | A table: each T number, its test, or why it has none | No T number without a line |
+| G8 | Worst-case data, as the public site has `build:worst` | In the care fixture: long names and notes, 200 patients, Filipino at 320px | No overflow or cut-off text, and axe is clean |
+
+### 1.3 Drills, rehearsed on a local database
+
+| # | Drill | The local part | What waits for production |
+|---|---|---|---|
+| D1 | Restore (RUNBOOK 6) | On a local D1, with a made-up timeline: list the deletions and retractions after a restore point, re-apply them, and check the result | Time Travel itself, on production's empty database (9.3) |
+| D2 | Breach (RUNBOOK 7) | A timed run through the steps on paper, marking each contact that's still open, such as the DPO's | The real drill, on production (9.3) |
+
+### 1.4 Optional: a simulator
+
+Safari on an iPhone simulator and an iPad simulator, against the local build. It covers:
+- the sheet's swipe;
+- the centred card from 45em;
+- the reminder's time picker;
+- VoiceOver's basics.
+
+It narrows 8.6; it doesn't replace it.
+
+## 2. Waits for the Cloudflare setup (the alpha)
+
+- **8.5's checks:** `post-deploy-check` in care mode, and the sign-in CPU time from Cloudflare's metrics.
+- **The cron:** the retention job's `0 18 * * *`, in the alpha's config (RUNBOOK 9.1).
+- **The API suite and the access matrix,** run against the alpha.
+
+## 3. Waits for real phones (8.6)
+
+- installing the app;
+- scanning a QR with Chrome on Android and Safari on an iPhone;
+- the swipe, Android's Back gesture and a tablet's centred card;
+- VoiceOver and TalkBack;
+- the reminder's time picker;
+- a phone shared by two people;
+- SMS code autofill, which needs production SMS;
+- the patient list's speed on a low-end Android phone.
+
+## 4. Waits for people
+
+- **The doctor:** a review of every [REVIEW] item (section 12), before anything clinical ships.
+- **The Filipino review:** MC1 to MC9.
+- **The DPO (decision 5):**
+  - the privacy notice (W33);
+  - the consent wording (W34);
+  - the retention periods;
+  - EQ2.
+- **Decisions 1 and 9:** the SMS provider, and the handover.
+
+## 5. Order and proof
+
+1. L1 to L7 on the final commit.
+2. G3, G1 and G2: they change the care fixture and the config.
+3. G4 to G6: the local Worker.
+4. G7 and G8.
+5. The drills.
+
+Each new test is its own commit, publishable (no names or paths), with its proof added to this file's tables.

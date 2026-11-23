@@ -1,5 +1,7 @@
 # JR: the My care handover (22 Nov 2026)
 
+> **Update, 24 Nov, 04:25 by `date`: phase F has begun** on `build/18-my-care-e`, with the sheets' Escape fix and a unit check E6 broke. "Phase F, part 1 (the lead)" at the end of this file is where to start, and `_handoff/MY-CARE-PHASE-F-PLAN.md` lists what runs locally before the Cloudflare setup.
+>
 > **Update, 24 Nov, 01:15 by `date`: phase E is built** on `build/18-my-care-e`; "State at the end of phase E (the lead)" at the end of this file is where to start.
 >
 > **Update, 23 Nov, 23:27 by `date`: one commit on GitHub; phase E has begun.**
@@ -704,7 +706,7 @@ These are V28 as the owner lifted it on 21 Nov, plus `CLAUDE.md`.
 
 `care.spec.ts`, `no-rule.spec.ts`, `qr.spec.ts` and `sharing.spec.ts` pass, and so does `patients.spec.ts` but one test. The guard stops a whole `test:care` run on memory, so the files ran one by one. The public proof is in the phase E report.
 
-**Found, not phase E's:** `patients.spec.ts:481` (keyboard alone, Escape closing a sheet) fails about half the time under load. It presses Escape as the sheet appears, before FormSheet moves focus into it, so the key never reaches the sheet. A fix would listen for Escape at the document while a sheet is open. FormSheet is shared, so the fix needs its own pass.
+**Found, not phase E's:** `patients.spec.ts:481` (keyboard alone, Escape closing a sheet) fails about half the time under load. It presses Escape as the sheet appears, before FormSheet moves focus into it, so the key never reaches the sheet. A fix would listen for Escape at the document while a sheet is open. FormSheet is shared, so the fix needs its own pass. *Fixed in F0; the cause was a frame's delay, not focus: see "Phase F, part 1 (the lead)" below.*
 
 **Open, for the owner and the DPO** (MY-CARE-PLAN 13.37 to 13.40; the phase E plan, sections 4 and 5):
 - the privacy notice's text (W33);
@@ -718,3 +720,24 @@ These are V28 as the owner lifted it on 21 Nov, plus `CLAUDE.md`.
 - a real D1 (only the local one);
 - the daily cron on Cloudflare (no alpha config yet, RUNBOOK 9.1);
 - the download on a phone.
+
+## Phase F, part 1 (the lead)
+
+**Built** on `build/18-my-care-e`, after 79b7521 (24 Nov, 04:25 by `date`):
+- **F0 (0b0afa8): sheets listen for Escape from the first frame.**
+  - The cause: FormSheet set up its Escape listener, the Back gesture's watcher, the inert page and the scroll lock in a passive effect, which Preact 11 runs after the next paint. An Escape in that frame was lost, wherever focus was.
+  - The fix: that setup is now a layout effect, in the same task as the render. The slide-in and the title's focus still wait a frame, and a sheet already closing neither slides in nor takes focus.
+  - The proof: a new test in `care.spec.ts` presses Escape right after Enter. Before the fix, it failed 7 runs in 8 and `patients.spec.ts:481` 2 in 8. After it, both passed 20 runs in 20, and the six care files passed one by one (84 tests).
+- **F1 (b232458): a unit check that failed from E6 on passes again.**
+  - `care-pages.test.ts` reads every source file for `/lib/care/`, to keep My care's code out of the public site.
+  - E6 wrote that path into W65's note in `src/content/account.ts`. The note now names `INACTIVE_MONTHS`; the English and Filipino lines are unchanged.
+  - E8's proof had the full unit suite from E5 only, so it missed this. The full suite now passes in three one-worker batches: 209, 353 and 3489 tests.
+- **F2 (this commit): `_handoff/MY-CARE-PHASE-F-PLAN.md`,** the list of what runs locally before the Cloudflare setup, and what waits.
+
+**Proof at b232458:**
+- `check`: 0 errors, 0 warnings;
+- the full unit suite: 4051;
+- the care browser files, one by one: 84;
+- the public site built with production's switches: byte-identical to 9e48e7c's build (269 files).
+
+**Found, for the public site:** the Filters sheet (`BottomSheet` in `src/ui/controls.tsx`) sets up its Escape listener the same way, a frame late. It's public code, so its fix waits for the next public release, with the owner's OK.
