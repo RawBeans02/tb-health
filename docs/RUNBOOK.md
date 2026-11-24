@@ -164,31 +164,55 @@ After each: run `post-deploy-check`, and note what was rotated, when (from `date
 - No copies on personal machines. In production, an export (`wrangler d1 export`) is made only for a handover or a restore, encrypted, kept in Amazing Labs' storage, and deleted after use. An export blocks other database requests while it runs: https://developers.cloudflare.com/d1/best-practices/import-export-data/
 - The alpha needs no backup: its data is made up.
 
-**A restore brings back what people deleted after the restore point.** So:
-1. **Stop writes:** set `CARE_API=off` and deploy (section 7, step 1).
-2. **Note the time,** from `date`, and choose the restore point.
-3. **Save the list of what has to be done again.** Before restoring, from the current database:
-   - **The audit rows since the restore point,** for these actions:
-     - `account_deleted`, `consent_withdrawn`;
-     - `share_revoked`;
-     - `pin_reset`, `logout_all`;
-     - `worker_suspended`, `invite_revoked`.
-   - **Every retraction made since the restore point,** from the records' own times: the ids of consultations, results and questions whose `retracted_at` is after it. A patient's own writes aren't audited (MY-CARE-PLAN 3.2; the lead, 23 Nov 2026), so their retractions are found here, not in `audit_log`. All three retractable record types have `retracted_at`.
-
-   Both lists hold ids and times only, no health data. The planned script is `scripts/care-reapply.mjs export <ms>`.
+**A restore brings back what people deleted after the restore point.** A drill on a local D1 restored without step 5 (phase F, D1). The deleted account could log in again, every old session worked, a reset PIN was the old one again, stopped shares and retracted entries came back, a suspended health worker saw their list again, and a revoked invitation signed someone up. So:
+1. **Stop writes:** set `CARE_API=off` and deploy (section 7, step 1). The retention job doesn't run while the API is paused (9.1).
+2. **Note the time,** from `date`, and choose the restore point, in unix seconds. The database keeps milliseconds: below, `<ms>` is those seconds followed by `000`.
+3. **Save the list of what has to be done again.** Before restoring, from the current database. Both lists hold ids and times only, no health data. The planned script is `scripts/care-reapply.mjs export <ms>`.
+   - **The audit rows since the restore point,** for these actions: `account_deleted`, `consent_withdrawn`, `share_revoked`, `pin_reset`, `logout_all`, `worker_suspended` and `invite_revoked`.
+     ```
+     W d1 execute <db> --remote --json --command "SELECT id, at, actor_id, actor_role, patient_id, action, target FROM audit_log WHERE at > <ms> AND action IN ('account_deleted', 'consent_withdrawn', 'share_revoked', 'pin_reset', 'logout_all', 'worker_suspended', 'invite_revoked') ORDER BY at, id"
+     ```
+   - **Every retraction made since the restore point,** from the records' own times. A patient's own writes aren't audited (MY-CARE-PLAN 3.2; the lead, 23 Nov 2026), so their retractions are found here, not in `audit_log`.
+     ```
+     W d1 execute <db> --remote --json --command "SELECT 'consultations' AS kind, id, retracted_at, retracted_by FROM consultations WHERE retracted_at > <ms> UNION ALL SELECT 'results', id, retracted_at, retracted_by FROM results WHERE retracted_at > <ms> UNION ALL SELECT 'questions', id, retracted_at, NULL FROM questions WHERE retracted_at > <ms> ORDER BY retracted_at"
+     ```
 4. **Restore:**
    ```
    W d1 time-travel info <db> --timestamp=<unix-seconds>
    W d1 time-travel restore <db> --timestamp=<unix-seconds>
    ```
    `restore` with `--timestamp` or `--bookmark` is on Cloudflare's Time Travel page; `info` isn't (unverified). Keep the bookmark the restore prints, to undo it.
-5. **Re-apply** the saved actions and retractions (`scripts/care-reapply.mjs apply <file>`): each retraction sets `retracted_at` again on its row. Delete every session, so everyone signs in again.
-   - **A `share_revoked` row** (phase D) names its share in its target, `shares:{id}`, whoever stopped it (the patient or the health worker). Re-applying it sets that share's `revoked_at` again, so a health worker doesn't see a record the patient had stopped sharing.
-   - **`scripts/care-reapply.mjs` is still planned,** not built. Until it is, these steps are done by hand from the saved list.
+5. **Re-apply** the saved actions and retractions, oldest first, as one file of SQL: `W d1 execute <db> --remote --file=<file>`.
+   - **`scripts/care-reapply.mjs` is still planned,** not built. Until it is, write the file by hand from the two lists. `d1 execute` takes no parameters, so each id goes in quoted (`'…'`) and each time as a number.
+   - Each `UPDATE` below keeps its `IS NULL` guard. It changes no row when the row was made after the restore point (the restore removed it) or already had the change, so running the file twice is harmless.
+   - **`account_deleted`:** take its user from the target, `user:{id}`, not from `actor_id`: the retention job's deletions have none. Its `consent_withdrawn` rows have the same time and go with it; they aren't a separate action. First delete the rows the number keys, while the user row still holds the number. Then delete the user: its row cascades to the rest (MY-CARE-PLAN T15).
+     ```sql
+     DELETE FROM "verification" WHERE "identifier" IN (SELECT "phoneNumber" FROM "user" WHERE id = '<id>' UNION ALL SELECT 'phone-number-otp-' || "phoneNumber" FROM "user" WHERE id = '<id>' UNION ALL SELECT 'phone-number-reset-' || "phoneNumber" FROM "user" WHERE id = '<id>');
+     DELETE FROM invitations WHERE phone_e164 = (SELECT "phoneNumber" FROM "user" WHERE id = '<id>') OR used_by = '<id>';
+     DELETE FROM "user" WHERE id = '<id>';
+     ```
+     Sign-in codes and guards are keyed by the number's HMAC, which can't be made by hand. A code runs out in 5 minutes. A guard row stays until the retention job deletes it (9.1).
+   - **`share_revoked`** (phase D) names its share in its target, `shares:{id}`, whoever stopped it (the patient or the health worker). It stays stopped, so a health worker doesn't see a record the patient had stopped sharing:
+     `UPDATE shares SET revoked_at = <at>, revoked_by = '<actor_id>' WHERE id = '<share id>' AND revoked_at IS NULL;`
+   - **`pin_reset`:** the restore brought back the old PIN. Remove it, as `scripts/care-seed-admin.mjs` does, and the person sets a new one by code. A health worker's reset also ended their verification, so end it again:
+     `DELETE FROM "account" WHERE "userId" = '<actor_id>' AND "providerId" = 'credential';`
+     `UPDATE workers SET verified_by = NULL, verified_at = NULL, verification_note = NULL WHERE user_id = '<actor_id>';`
+     For an admin, having no PIN reopens reset by code for their number: that is how an admin sets a first PIN (3.10).
+   - **`logout_all`:** nothing more; every session goes at the end.
+   - **`worker_suspended`:** the health worker is in the target, `workers:{id}`. A suspension leaves shares as they are.
+     `UPDATE workers SET suspended_at = <at> WHERE user_id = '<id>' AND suspended_at IS NULL;`
+   - **`invite_revoked`:** the invitation is in the target, `invitations:{id}`. An invitation left open still signs someone up.
+     `UPDATE invitations SET revoked_at = <at> WHERE id = '<id>' AND used_at IS NULL AND revoked_at IS NULL;`
+   - **Each retraction:** through the API, only an entry's author retracts it. A `retracted_by` that isn't the entry's author was done by hand (section 8): do that one again the same way.
+     `UPDATE consultations SET retracted_at = <retracted_at>, retracted_by = author_id WHERE id = '<id>' AND retracted_at IS NULL;` (and the same for `results`)
+     `UPDATE questions SET retracted_at = <retracted_at> WHERE id = '<id>' AND retracted_at IS NULL;`
+   - **Last, every session,** so everyone signs in again: `DELETE FROM "session";`
 6. **Turn writes back on** (`CARE_API=on`).
-7. **Tell users** that entries made after the restore point are gone. Write down what happened.
+7. **Tell users** that entries made after the restore point are gone, and that everyone signs in again. Anyone who reset their PIN after the restore point sets it again by code.
+   - **What isn't re-applied is gone too:** accounts, shares, entries, answers and health workers' verifications made after the restore point. An admin verifies those health workers again.
+   - **Write down what happened,** and keep the two lists with that note. The restore also removed the audit rows written after the restore point.
 
-**Drill:** once on the alpha before production, and once on production's empty database at the handover.
+**Drill:** once on the alpha before production, and once on production's empty database at the handover. Rehearsed on a local D1 on 24 Nov 2026 with made-up data (phase F, D1). The restore was a copy of the database file. Steps 3 and 5 ran as written here, with `--local` in place of `--remote`: their `--remote` forms (`--json --command`, `--file`) are unverified (section 11).
 
 ## 7. Handling a breach
 
