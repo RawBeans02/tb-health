@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test';
 import { account } from '../../../src/content/account.ts';
 import { careFeel, myCare } from '../../../src/content/mycare.ts';
 import { offline } from '../../../src/content/offline.ts';
-import { expect, test } from '../fixtures.ts';
+import { expect, test } from './fixtures.ts';
 import { ADMIN, PATIENT, PIN, stubApi, WORKER } from './api.ts';
 
 // A refused API call (401 signed out, 403 for a worker, 409 a number taken, 422 a field refused,

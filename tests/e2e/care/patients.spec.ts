@@ -9,7 +9,7 @@ import { careHow, careStatus, myPatients } from '../../../src/content/patients.t
 import { fill, pick } from '../../../src/content/types.ts';
 import { fmtDate } from '../../../src/lib/care/format.ts';
 import { groups, rowMeta, whyLine, type ListPatient, type PatientRecord } from '../../../src/lib/care/patients.ts';
-import { expect, test } from '../fixtures.ts';
+import { expect, test } from './fixtures.ts';
 import { ADMIN, NEW_PATIENT, PATIENT, PATIENT_CODE, PIN, sampleList, samplePatient, stubApi, WORKER, WORKER_CODE, type Stub } from './api.ts';
 
 // A refused API call (401 signed out, 403 for anyone who isn't a health worker) is logged by the

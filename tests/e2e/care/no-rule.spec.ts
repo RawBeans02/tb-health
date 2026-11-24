@@ -3,7 +3,7 @@
 // this against the care build it has just made.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from '../fixtures.ts';
+import { expect, test } from './fixtures.ts';
 
 test("a care build's scripts have no needsCheckIn, no FLAGGED and no flagged-items list", () => {
   const dir = join('dist', '_astro');

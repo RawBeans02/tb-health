@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test';
 import { account } from '../../../src/content/account.ts';
 import { myCare } from '../../../src/content/mycare.ts';
 import { INACTIVE_MONTHS } from '../../../src/lib/care/limits.ts';
-import { expect, test } from '../fixtures.ts';
+import { expect, test } from './fixtures.ts';
 import { ADMIN, PATIENT, PIN, stubApi, WORKER } from './api.ts';
 
 // The browser notes each refused answer the stub gives: the wrong PIN's 401 and the failing download's 503.

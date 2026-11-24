@@ -8,7 +8,7 @@ import { account } from '../../../src/content/account.ts';
 import { myCare } from '../../../src/content/mycare.ts';
 import { fill } from '../../../src/content/types.ts';
 import { fmtDate } from '../../../src/lib/care/format.ts';
-import { expect, test } from '../fixtures.ts';
+import { expect, test } from './fixtures.ts';
 import { PATIENT, SHARE_CODE, SHARE_WORKER, stubApi } from './api.ts';
 
 test.use({ expectedErrors: [/^Failed to load resource: the server responded with a status of (401|404|409|422|429|503)/] });

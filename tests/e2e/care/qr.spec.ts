@@ -7,7 +7,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { myCare } from '../../../src/content/mycare.ts';
 import { myPatients } from '../../../src/content/patients.ts';
-import { expect, test } from '../fixtures.ts';
+import { expect, test } from './fixtures.ts';
 import { NEW_PATIENT, PATIENT, PATIENT_CODE, PATIENT_CODES, sampleList, stubApi, WORKER } from './api.ts';
 
 test.use({ expectedErrors: [/^Failed to load resource: the server responded with a status of (401|404|409|422|429|503)/] });
