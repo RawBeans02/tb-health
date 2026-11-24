@@ -12,7 +12,9 @@ import { testPort } from './scripts/test-port.mjs';
 // builds without Check, then the sample again:
 //   GUARD_NO_DOCKER=1 _handoff/lowmem-run.sh bash -c '. ~/.nvm/nvm.sh && nvm use >/dev/null && npm run test:e2e -- --project=chromium'
 // My care's tests (tests/e2e/care/) run against a care build through `npm run test:care`, which
-// builds the sample with TBPH_CARE=true, runs the care project, then builds the sample again.
+// builds the sample with TBPH_CARE=true, runs the care project, then builds the sample again. Its
+// other projects are care-webkit, care-iphone and care-pixel, one per guarded job:
+// `npm run test:care -- --project=care-webkit`.
 const port = testPort();
 
 export default defineConfig({
@@ -54,6 +56,13 @@ export default defineConfig({
       },
       testMatch: /[\\/]care[\\/].*\.spec\.ts/,
     },
+    // The same care tests on WebKit (MY-CARE-PLAN 8.4: Chromium and WebKit; phase F, G1). WebKit has
+    // no fake camera, so the scanner's tests stay on Chromium, and each says so where it skips.
+    { name: 'care-webkit', use: { ...devices['Desktop Safari'] }, testMatch: /[\\/]care[\\/].*\.spec\.ts/ },
+    // The @phone set of the care tests on phone settings (phase F, G2): logging in, the record, sheets
+    // with Save in view, and a health worker's list. Emulated, so the real-phone checks (8.6) stand.
+    { name: 'care-iphone', use: { ...devices['iPhone 13'] }, grep: /@phone/, testMatch: /[\\/]care[\\/].*\.spec\.ts/ },
+    { name: 'care-pixel', use: { ...devices['Pixel 7'] }, grep: /@phone/, testMatch: /[\\/]care[\\/].*\.spec\.ts/ },
     // Real phone settings (user agent, touch, screen) on the @phone smoke set (audit B42).
     { name: 'iphone', use: { ...devices['iPhone 13'] }, grep: /@phone/, testIgnore: /(pwa|no-check)\.spec\.ts|[\\/]care[\\/]/ },
     { name: 'pixel', use: { ...devices['Pixel 7'] }, grep: /@phone/, testIgnore: /(pwa|no-check)\.spec\.ts|[\\/]care[\\/]/ },

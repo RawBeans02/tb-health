@@ -28,6 +28,28 @@ function offsetY(el: HTMLElement): number {
 /** The title's id: one sheet shows at a time. */
 export const SHEET_TITLE_ID = 'care-sheet-title';
 
+// The control last clicked or tapped, noted before its own handler runs. Safari doesn't focus a
+// button it clicks, and iOS doesn't on a tap, so there the focused element can't say what opened a
+// sheet, and focus had nowhere to go back to (phase F's WebKit tests, G1).
+let pressed: { el: Element | null; at: number } = { el: null, at: 0 };
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'click',
+    (event) => {
+      const el = event.target instanceof Element ? event.target.closest('button, a[href], input, select, textarea, [tabindex]') : null;
+      pressed = { el, at: performance.now() };
+    },
+    true,
+  );
+}
+
+/** What opened a sheet: the control pressed a moment ago, or else what has focus. Where a click
+    doesn't move focus, the focus may still be on something earlier, such as a heading. */
+function openerNow(): Element | null {
+  const recent = pressed.el?.isConnected && performance.now() - pressed.at < 1000;
+  return recent ? pressed.el : document.activeElement;
+}
+
 export interface FormSheetProps {
   title: string;
   cancelLabel: string;
@@ -61,8 +83,8 @@ export function FormSheet(props: FormSheetProps) {
   const sheet = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLHeadingElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
-  // What had focus when the sheet opened: focus goes back there.
-  const opener = useRef<Element | null>(typeof document === 'undefined' ? null : document.activeElement);
+  // What opened the sheet: focus goes back there.
+  const opener = useRef<Element | null>(typeof document === 'undefined' ? null : openerNow());
   const asked = useRef(false);
   const startY = useRef<number | null>(null);
   const touchId = useRef<number | null>(null); // the one finger the sheet follows (B30)

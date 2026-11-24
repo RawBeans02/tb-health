@@ -1,8 +1,9 @@
 // QR codes and the scanner in a browser (MY-CARE-PLAN 6.3, T7; phase D's D11, DQ1, DB29): My
 // care's QR sheet, and My patients' "Scan their code". The care project runs Chromium with a fake,
 // allowed camera; its picture has no QR in it, so a stand-in BarcodeDetector reports what a test
-// sets. The QR's encoding and decoding are unit-tested (tests/unit/care-qr.test.ts), and real
-// scanning is checked on phones (8.6). Made-up codes only.
+// sets. WebKit has no fake camera, so there the two tests of the live camera skip. The QR's encoding
+// and decoding are unit-tested (tests/unit/care-qr.test.ts), and real scanning is checked on phones
+// (8.6). Made-up codes only.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { myCare } from '../../../src/content/mycare.ts';
@@ -115,7 +116,8 @@ const tracks = (page: Page) => page.evaluate(() => (window as unknown as { __cam
 const scan = (page: Page, text: string) => page.evaluate((value) => ((window as unknown as { __scan: string }).__scan = value), text);
 
 test.describe('Scan their code (Doctor.dc.html:186-190; D11, DB29, T7)', () => {
-  test('the camera starts only on the tap; another code shows W53 and keeps it on; ours adds the patient and stops it', async ({ page }) => {
+  test('the camera starts only on the tap; another code shows W53 and keeps it on; ours adds the patient and stops it', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', "WebKit has no fake camera: the live scanner is checked on Chromium here, and on an iPhone (8.6)");
     await camera(page);
     const stub = await stubApi(page.context(), WORKER);
     stub.patients = sampleList();
@@ -142,7 +144,8 @@ test.describe('Scan their code (Doctor.dc.html:186-190; D11, DB29, T7)', () => {
     expect(stub.writes.filter((w) => w.path === '/worker/patients').map((w) => w.body)).toEqual([{ patient_code: PATIENT_CODE }]);
   });
 
-  test('the camera stops when the sheet closes or the other tab is picked', async ({ page }) => {
+  test('the camera stops when the sheet closes or the other tab is picked', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', "WebKit has no fake camera: the live scanner is checked on Chromium here, and on an iPhone (8.6)");
     await camera(page);
     const stub = await stubApi(page.context(), WORKER);
     stub.patients = sampleList();

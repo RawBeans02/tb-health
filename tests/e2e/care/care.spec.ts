@@ -40,7 +40,7 @@ async function openRecord(page: Page, path = '/care') {
 const sheet = (page: Page) => page.getByRole('dialog');
 
 test.describe('the record', () => {
-  test('shows in English, with the test banner and the emergency line', async ({ page }) => {
+  test('shows in English, with the test banner and the emergency line @phone', async ({ page }) => {
     await openRecord(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(en('h1'));
     await expect(page.getByText('Hello, Sample Patient')).toBeVisible();
@@ -66,7 +66,7 @@ test.describe('the record', () => {
     expect(await axe(page)).toEqual([]);
   });
 
-  test("marks today's dose, then undoes it", async ({ page }) => {
+  test("marks today's dose, then undoes it @phone", async ({ page }) => {
     const stub = await openRecord(page);
     await page.getByRole('button', { name: en('take') }).click();
     await expect(page.getByText('Taken at 6:05 AM')).toBeVisible();
@@ -142,7 +142,7 @@ test.describe('sheets', () => {
     { width: 390, height: 640 },
     { width: 320, height: 568 },
   ]) {
-    test(`How I feel fits a ${size.width}×${size.height} phone: the last choices scroll into reach, and Save stays in view (P:804)`, async ({ page }) => {
+    test(`How I feel fits a ${size.width}×${size.height} phone: the last choices scroll into reach, and Save stays in view (P:804) @phone`, async ({ page }) => {
       await page.setViewportSize(size);
       const stub = await openRecord(page);
       await page.getByRole('button', { name: en('feelAdd') }).click();
@@ -329,7 +329,7 @@ test.describe('sheets', () => {
 });
 
 test.describe('signing in and out', () => {
-  test('a wrong PIN shows the log-in error; the right one opens My care', async ({ page }) => {
+  test('a wrong PIN shows the log-in error; the right one opens My care @phone', async ({ page }) => {
     const stub = await stubApi(page.context(), null);
     await page.goto('/care/account#login');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(account.h1Login.en);
@@ -536,6 +536,10 @@ test.describe('signing up (C11)', () => {
   test('every step passes axe', async ({ page }) => {
     await stubApi(page.context(), null);
     await page.goto('/care/account');
+    // Step 1 is read once it shows, as toStep5 waits for it: the panel fades in only when the
+    // signed-out answer comes, and axe reading its colours mid-fade failed some full runs on a
+    // busy machine (phase F).
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(account.h1_1.en);
     const check = async (label: string) => {
       await settled(page);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
@@ -559,6 +563,10 @@ test.describe('signing up (C11)', () => {
 
 test.describe('with the service worker on', () => {
   test.use({ serviceWorkers: 'allow' });
+  // In WebKit, Playwright can't route a service worker's own requests, so the stub can't answer
+  // them, and offline WebKit asks the public service worker for the manifest, which it hasn't saved
+  // (a public-site finding, phase F). These run in Chromium.
+  test.skip(({ browserName }) => browserName === 'webkit', "In WebKit, Playwright can't route a service worker's own requests: these run in Chromium");
 
   test("offline, a care page shows My care's offline page, in its language (6.4, W15)", async ({ page }) => {
     await stubApi(page.context(), PATIENT);

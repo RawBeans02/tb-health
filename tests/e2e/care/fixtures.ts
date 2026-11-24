@@ -39,14 +39,15 @@ export const test = base.extend<{ carePrivacy: string[] }>({
       const origin = new URL(baseURL!).origin;
       const addresses: string[] = [];
       const outside: string[] = [];
-      // Stopped, not just noted: a leak in a test must not reach anyone.
-      await context.route(
-        (url) => network(url) && url.origin !== origin,
-        async (route) => {
-          outside.push(route.request().url());
-          await route.abort('blockedbyclient');
-        },
-      );
+      // Stopped, not just noted: a leak in a test must not reach anyone. A pattern, not a function:
+      // Playwright matches a pattern itself, while a function makes every request, scripts and
+      // styles too, wait for a round trip to the test, which slowed the pages enough to bring out
+      // races (a view transition cut short; axe reading a fade).
+      const escaped = origin.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+      await context.route(new RegExp(`^(?!${escaped}(?:[/?#]|$))(?:https?|wss?)://`), async (route) => {
+        outside.push(route.request().url());
+        await route.abort('blockedbyclient');
+      });
       context.on('request', (request) => addresses.push(request.url()));
       const watch = (page: Page) => {
         page.on('framenavigated', (frame) => addresses.push(frame.url()));

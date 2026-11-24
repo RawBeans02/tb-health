@@ -88,7 +88,7 @@ test.describe("My patients' states (Doctor.dc.html:42-63; DB24)", () => {
 });
 
 test.describe('the ways in (DB17, DB23)', () => {
-  test("a verified health worker's log-in goes to My patients", async ({ page }) => {
+  test("a verified health worker's log-in goes to My patients @phone", async ({ page }) => {
     const stub = await stubApi(page.context(), null);
     stub.loginAs = WORKER;
     await page.goto('/care/account#login');
@@ -207,7 +207,7 @@ test.describe("My patients' list and record (Doctor.dc.html:66-139; D8)", () => 
     { width: 390, height: 640 },
     { width: 320, height: 568 },
   ]) {
-    test(`shows one pane at ${size.width}px: a pick opens the record with focus on the name, Back returns to the list's heading (DB26)`, async ({ page }) => {
+    test(`shows one pane at ${size.width}px: a pick opens the record with focus on the name, Back returns to the list's heading (DB26) @phone`, async ({ page }) => {
       const stub = await stubApi(page.context(), WORKER);
       stub.patients = sampleList();
       await page.setViewportSize(size);
@@ -443,7 +443,7 @@ test.describe("My patients' sheets (Doctor.dc.html:147-197; D9)", () => {
     { width: 390, height: 640 },
     { width: 320, height: 568 },
   ]) {
-    test(`at ${size.width}px each sheet passes axe with Save in view (P:1110)`, async ({ page }) => {
+    test(`at ${size.width}px each sheet passes axe with Save in view (P:1110) @phone`, async ({ page }) => {
       await withAna(page, size);
       for (const [opener, title, save] of [
         [t('noteH'), t('noteH'), t('save')],
@@ -468,11 +468,13 @@ test.describe("My patients' sheets (Doctor.dc.html:147-197; D9)", () => {
   }
 });
 
-/** Tab until `target` has focus (a sheet keeps Tab inside it), or fail. */
+/** Tab until `target` has focus (a sheet keeps Tab inside it), or fail. WebKit, as Safari does,
+    moves to buttons and links with Option+Tab (bars.spec.ts). */
 async function tabTo(page: Page, target: Locator, max = 80) {
+  const key = page.context().browser()?.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab';
   for (let i = 0; i < max; i += 1) {
     if (await target.evaluate((el) => el === document.activeElement)) return;
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(key);
   }
   throw new Error(`Tab never reached ${target}`);
 }
@@ -528,6 +530,7 @@ test.describe('My patients across the page (D12)', () => {
 
   test.describe('with the service worker on', () => {
     test.use({ serviceWorkers: 'allow' });
+    test.skip(({ browserName }) => browserName === 'webkit', "In WebKit, Playwright can't route a service worker's own requests, so the stub can't answer them: these run in Chromium");
 
     test("keeps nothing on the device but the language, and caches no /api answer and no care page (T11)", async ({ page }) => {
       const stub = await stubApi(page.context(), WORKER);

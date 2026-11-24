@@ -23,7 +23,14 @@ export const test = base.extend<{ expectedErrors: RegExp[]; pageProblems: string
         const text = message.text();
         if (![...expectedErrors, ...browserQuirks].some((pattern) => pattern.test(text))) problems.push(`console: ${text}`);
       });
-      page.on('pageerror', (error) => problems.push(`uncaught: ${error.message}`));
+      // A page transition (global.css's @view-transition) that the browser skips on a quick
+      // navigation, such as a log-in's location.assign, is thrown as this uncaught error, with no
+      // page code involved. Nothing shows: the page arrives without the fade. Seen now and then in
+      // Chromium (phase F, MY-CARE-PHASE-F-PLAN's G1); any other uncaught error still fails.
+      const skippedTransition = /^Transition was aborted because of invalid state\b/;
+      page.on('pageerror', (error) => {
+        if (!skippedTransition.test(error.message)) problems.push(`uncaught: ${error.message}`);
+      });
       await use(problems);
       expect(problems, 'CSP violations, console errors or uncaught exceptions').toEqual([]);
     },
