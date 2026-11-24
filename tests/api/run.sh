@@ -63,6 +63,32 @@ limit 120 "${W[@]}" d1 migrations apply tbph-care-local --local --persist-to "$S
 node "$ROOT/scripts/care-seed-admin.mjs" --phone "$ADMIN" --name "Sample admin" --env local >"$STATE/seed.sql"
 limit 120 "${W[@]}" d1 execute tbph-care-local --local --persist-to "$STATE" --file "$STATE/seed.sql" </dev/null >>"$LOG" 2>&1 || { echo "api: the seed failed; see tests/api/$LOG" >&2; exit 4; }
 
+# A D1 export and import round trip (MY-CARE-PLAN 8.2, T13), before the Worker starts. `from`
+# gets the migrations and every table seeded (roundtrip-seed.ts), then `wrangler d1 export
+# --local`; `to` is made from that export alone, with no migration applied first. Export has no
+# --persist-to: it reads the D1 beside its config, so each side gets a generated config of its
+# own in the run's folder. roundtrip.test.ts compares the two.
+TRIP="$STATE/roundtrip"
+for side in from to; do
+  mkdir -p "$TRIP/$side"
+  cat >"$TRIP/$side/wrangler.jsonc" <<EOF
+{
+  "name": "tbph-care-roundtrip-$side",
+  "compatibility_date": "2026-10-15",
+  "d1_databases": [{ "binding": "DB", "database_name": "tbph-care-local", "database_id": "local-only-roundtrip-$side", "migrations_dir": "$ROOT/migrations" }]
+}
+EOF
+done
+trip() {
+  limit 120 "${W[@]}" "$@" </dev/null >>"$TRIP/wrangler.log" 2>&1 || { echo "api: the round trip failed at d1 $2; see tests/api/$TRIP/wrangler.log" >&2; exit 4; }
+}
+echo "api: $(date +%T) a D1 export and import round trip (tests/api/$TRIP)"
+trip d1 migrations apply tbph-care-local --local -c "$TRIP/from/wrangler.jsonc"
+node "$ROOT/tests/api/roundtrip-seed.ts" >"$TRIP/seed.sql"
+trip d1 execute tbph-care-local --local -c "$TRIP/from/wrangler.jsonc" --file "$TRIP/seed.sql"
+trip d1 export tbph-care-local --local -c "$TRIP/from/wrangler.jsonc" --output "$TRIP/export.sql"
+trip d1 execute tbph-care-local --local -c "$TRIP/to/wrangler.jsonc" --file "$TRIP/export.sql"
+
 PIN_COST="${API_PIN_COST:-alpha}"
 case "$PIN_COST" in alpha|library) ;; *) echo "api: API_PIN_COST must be alpha or library" >&2; exit 2 ;; esac
 echo "api: $(date +%T) starting the Worker (PIN_COST=$PIN_COST)"
@@ -97,6 +123,7 @@ TEST_CODE="$(grep '^ALPHA_TEST_CODE=' tests/api/.dev.vars | cut -d= -f2)"
 set +e
 API_BASE=http://127.0.0.1:8791 \
   API_RUN="$ROOT/tests/api/$STATE" \
+  API_ROUNDTRIP="$ROOT/tests/api/$TRIP" \
   API_D1_FILE="$ROOT/tests/api/$D1" \
   API_LOG="$ROOT/tests/api/$LOG" \
   API_ADMIN_PHONE="$ADMIN" \
