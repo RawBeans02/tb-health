@@ -15,7 +15,9 @@ export const BASE = need('API_BASE');
 export const TEST_CODE = need('API_TEST_CODE');
 export const ADMIN_PHONE = need('API_ADMIN_PHONE');
 export const LOG_FILE = need('API_LOG');
-const D1_FILE = need('API_D1_FILE');
+export const D1_FILE = need('API_D1_FILE');
+/** The run's Wrangler folder (run.sh's --persist-to): the D1 and the local trace store (traces.ts). */
+export const RUN_FOLDER = need('API_RUN');
 
 /** The Worker's made-up HMAC key, from the same .dev.vars run.sh gave it. */
 const CODE_HMAC_KEY = /^CODE_HMAC_KEY=(.+)$/m.exec(readFileSync(new URL('./.dev.vars', import.meta.url), 'utf8'))?.[1] ?? '';

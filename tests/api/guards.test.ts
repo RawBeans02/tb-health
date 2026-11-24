@@ -139,13 +139,15 @@ describe('the caps on codes (5.4, T19, data-A2)', () => {
     const now = Date.now();
     const handle = Array.from({ length: 200 }, (_, i) => `('made-up-key-${i}', 'signup', ${now - i})`).join(', ');
     write(`INSERT INTO code_sends (phone_hmac, purpose, sent_at) VALUES ${handle}`);
+    // Only what this request logs: list-reads.test.ts fills the cap too, and may run first.
+    const logged = readFileSync(LOG_FILE, 'utf8').length;
     expect((await askCode(P8, 'signup')).status).toBe(202);
     expect(sends()).toBe(0);
     // Wrangler writes the Worker's log a moment later: wait for the line.
     let log = '';
     for (let i = 0; i < 50 && !log.includes('"code":"daily_cap"'); i++) {
       await new Promise((resolve) => setTimeout(resolve, 100));
-      log = readFileSync(LOG_FILE, 'utf8');
+      log = readFileSync(LOG_FILE, 'utf8').slice(logged);
     }
     expect(log).toContain('"code":"daily_cap"');
     write('DELETE FROM code_sends');

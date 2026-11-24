@@ -96,6 +96,7 @@ cd "$ROOT"
 TEST_CODE="$(grep '^ALPHA_TEST_CODE=' tests/api/.dev.vars | cut -d= -f2)"
 set +e
 API_BASE=http://127.0.0.1:8791 \
+  API_RUN="$ROOT/tests/api/$STATE" \
   API_D1_FILE="$ROOT/tests/api/$D1" \
   API_LOG="$ROOT/tests/api/$LOG" \
   API_ADMIN_PHONE="$ADMIN" \
@@ -106,12 +107,14 @@ status=$?
 set -e
 trap - EXIT
 stop
+# list-reads.test.ts's figures (G4), when it ran.
+[ ! -f "tests/api/$STATE/list-reads.txt" ] || echo "api: $(cat "tests/api/$STATE/list-reads.txt")"
 
 # T10, once every line is written: the Worker's log holds no phone number, PIN or code from
-# the tests (helpers.ts: the numbers, the three PINs and the test code), no invitation or
-# sharing code as people see them (TBPH-XXXX-XXXX), and no record value (care.test.ts's
-# fixtures all contain "Sample record fixture").
-if grep -E -q "\+?63900000000[0-9]|\b0?900000000[0-9]\b|135790|864213|975310|$TEST_CODE|TBPH-[0-9A-Z]{4}-[0-9A-Z]{4}|Sample record fixture" "tests/api/$LOG"; then
+# the tests (helpers.ts: the numbers, the three PINs and the test code; every made-up number is
+# +639000NNNNNN, list-reads.test.ts's seed among them), no invitation or sharing code as people
+# see them (TBPH-XXXX-XXXX), and no record value (the fixtures all contain "Sample record fixture").
+if grep -E -q "\+?639000[0-9]{6}|\b0?9000[0-9]{6}\b|135790|864213|975310|$TEST_CODE|TBPH-[0-9A-Z]{4}-[0-9A-Z]{4}|Sample record fixture" "tests/api/$LOG"; then
   echo "api: FAIL (T10): the Worker's log holds a test phone number, PIN or code; see tests/api/$LOG" >&2
   status=1
 else
