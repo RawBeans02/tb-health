@@ -195,19 +195,39 @@ After each: run `post-deploy-check`, and note what was rotated, when (from `date
 A breach is any time health or account data may have reached someone it shouldn't: a leaked token or secret, a wrong share, a bug that showed one patient's data to another, a lost Mac with a token, real data found in the alpha.
 
 1. **Contain, at once.**
-   - Set `CARE_API=off` and deploy: every `/api` route answers 503 except log-out. The public pages are unaffected.
-   - Revoke the exposed token in the Cloudflare dashboard.
+   - **One account** (a lost phone, a health worker who shouldn't have access). No deploy is needed:
+     - a health worker: suspend them from the admin page, which ends their sessions at once (`worker/routes/admin.ts`);
+     - a patient: delete their sessions, `W d1 execute tbph-care-alpha --remote --config deploy/wrangler.alpha.jsonc --command "DELETE FROM session WHERE userId = '<user id>'"`, or they use "Log out everywhere" on another device.
+   - **Everything:** set `CARE_API=off` and deploy. Every `/api` route then answers 503 except log-out, and the public pages are unaffected.
+     - **Fast way:** from the last alpha release folder, `W deploy --config deploy/wrangler.alpha.jsonc --var CARE_API:off`. Wrangler 4.151.3 has `deploy --var`; this is unverified against the alpha. So keep that folder until the next release: it holds made-up data only and no secrets.
+     - **Without that folder,** a release (section 4) comes first, and its build can wait for the guard's memory limit.
+   - **A leaked token:**
+     - revoke it in the Cloudflare dashboard;
+     - check the account's audit log there for what it did since it leaked (unverified where the dashboard shows it);
+     - it can edit D1, so treat D1 as leaked too (below).
    - Rotate the secrets that may be exposed (section 5).
-   - Suspend accounts involved (admin page) or delete their sessions.
    - If D1 may have leaked: session tokens are stored as they are in the cookie (MY-CARE-PLAN T3), so end every session, with `DELETE FROM session` through `W d1 execute … --remote`. If `BETTER_AUTH_SECRET` may have leaked with it, rotate that too (section 5).
-2. **Start the incident log.** Times from `date`: when it was noticed, by whom, what was seen, every step taken. Keep it out of the repository if it names people.
+2. **Start the incident log.** Keep it out of the repository if it names people. It holds, with times from `date`:
+   - when it was noticed, by whom, and what was seen;
+   - every step taken;
+   - what data and whose, as ids;
+   - the decision on notice, and who made it;
+   - each notice sent.
 3. **Assess:**
    - what data;
    - whose, and how many people;
    - since when;
    - whether it was actually taken.
 
-   The audit log shows who viewed which record and when. Don't copy health data into the incident log; use ids.
+   The audit log shows who viewed which record and when. Don't copy health data into the incident log; use ids. Two queries, ids and times only. `at` and `created_at` are milliseconds since 1970: `echo $(( $(date -j -f '%Y-%m-%d %H:%M' '<when>' +%s) * 1000 ))`.
+   - What an account did since `<ms>`:
+     ```
+     W d1 execute tbph-care-alpha --remote --config deploy/wrangler.alpha.jsonc --command "SELECT at, action, patient_id, target FROM audit_log WHERE actor_id = '<user id>' AND at >= <ms> ORDER BY at"
+     ```
+   - Whose records a health worker could open:
+     ```
+     W d1 execute tbph-care-alpha --remote --config deploy/wrangler.alpha.jsonc --command "SELECT id, patient_id, created_at FROM shares WHERE worker_id = '<user id>' AND revoked_at IS NULL"
+     ```
 4. **Decide on notice, with the DPO** (production) or the owner (alpha).
    - RA 10173 section 20(f) requires prompt notice to the National Privacy Commission and to the people affected when sensitive personal information may have been taken and there is a real risk of serious harm: https://lawphil.net/statutes/repacts/ra2012/ra_10173_2012.html
    - The IRR and NPC Circular 16-03 are read as requiring notice within 72 hours of knowing (unverified: the NPC's pages refused automated fetch). Confirm with counsel:
@@ -260,6 +280,11 @@ The checklist is in `docs/MY-CARE-PLAN.md`, section 9.3. Production is set up wi
 
 - The DPO, the incident lead and the breach response team (decision 5).
 - The retention periods and the inactive-account rule (decision 5; MY-CARE-PLAN 13.37 and 13.38).
+- For a breach (section 7, found in phase F's drill D2):
+  - counsel, to confirm the 72 hours;
+  - how a notice reaches the National Privacy Commission (unverified);
+  - the notice templates, for the Commission and for the people affected;
+  - whom the alpha's testers tell (section 3, step 12): the owner until someone is named.
 - Who at Amazing Labs holds Cloudflare and GitHub access (decision 9), and the production column of section 2.3.
 - The SMS provider, its secret's name, its daily cap and the alert (decision 1).
 - Turnstile keys and secret names (question N3).

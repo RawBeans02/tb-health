@@ -50,7 +50,25 @@
 | # | Drill | The local part | What waits for production |
 |---|---|---|---|
 | D1 | Restore (RUNBOOK 6) | On a local D1, with a made-up timeline: list the deletions and retractions after a restore point, re-apply them, and check the result | Time Travel itself, on production's empty database (9.3) |
-| D2 | Breach (RUNBOOK 7) | A timed run through the steps on paper, marking each contact that's still open, such as the DPO's | The real drill, on production (9.3) |
+| D2 | Breach (RUNBOOK 7) | A timed run through the steps on paper, marking each contact that's still open, such as the DPO's. **Done on paper:** see below | The real drill, on production (9.3) |
+
+**D2, on paper (the lead, 24 Nov, 20:20:03 to 20:20:54 by `date`).** That time is for reading the steps through, not for how long people would take: the timed run with people is the drill on the alpha (9.3). Two made-up incidents went through RUNBOOK 7.
+
+- **A tablet left signed in as a health worker, reported lost.**
+  - Containment needs no deploy: suspending the worker ends their sessions at once (`worker/routes/admin.ts`). The runbook didn't say so, and treated the kill switch as the first step.
+  - Assessing needed queries the runbook didn't have: what the account did since it went missing (its `record_viewed` rows), and whose records it could open (its live shares). They are now in step 3, ids and times only.
+  - Notice: on the alpha, the owner decides, and made-up data means a record only. In production it needs the DPO, who isn't named yet.
+- **The alpha's token, seen in a screenshot.**
+  - The token can edit D1, so D1 counts as leaked: every session ends, and `BETTER_AUTH_SECRET` is rotated.
+  - Checking what the token did, in the account's audit log, wasn't a step. It is now (where the dashboard shows it is unverified).
+  - The kill switch needs a deploy, and a deploy needs a built release folder: without one, a release comes first, and its build can wait for the guard. Wrangler 4.151.3 has `deploy --var`, so `--var CARE_API:off` from the last release folder is the fast way, if that folder is kept (unverified against the alpha).
+- **Still open** (now listed in RUNBOOK 11):
+  - the DPO, the incident lead and the breach team;
+  - counsel, for the 72 hours;
+  - how a notice reaches the National Privacy Commission;
+  - the notice templates, which step 5 sent to section 11, but section 11 didn't list;
+  - whom testers tell.
+- **The incident log** now lists what it holds.
 
 ### 1.4 Optional: a simulator
 
