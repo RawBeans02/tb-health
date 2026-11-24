@@ -42,7 +42,7 @@
 | G4 | The free plan's reads (8.2) | Seed 200 made-up patients for one health worker. Record the rows the patient list reads, from D1's `meta` (check first that local mode fills `rows_read`) | The number recorded in the plan, against 2.3's budget |
 | G5 | A D1 round trip (8.2) | Export a seeded local D1 and import it into an empty one: Wrangler's `d1 export --local`, then `d1 execute --local --file` | The same rows in every table |
 | G6 | The retention job on a running Worker (RUNBOOK 9.1) | Start the local Worker with Wrangler's `--test-scheduled` and call its `/__scheduled` route, against a seeded local D1 | It deletes what `tests/unit/care/retention.test.ts` expects and writes its one audit row. With production's settings it refuses while the periods are placeholders |
-| G7 | The threats in section 7.4 | A table: each T number, its test, or why it has none | No T number without a line |
+| G7 | The threats in section 7.4 | A table: each T number, its test, or why it has none | No T number without a line. **Done:**<br>- `docs/MY-CARE-THREAT-TESTS.md`, held to the plan by `tests/unit/care/threats.test.ts`, both ways, with the cited files and titles checked too.<br>- Proof: it passes, and it failed on a planted missing threat, an extra one, a bad status and a wrong title.<br>- 15 tested and 6 in part; T13, T16 and T25 wait for the drills or decisions; T21 and T26 say why there's none.<br>- Found: nothing audits the Worker's own packages (T22). |
 | G8 | Worst-case data, as the public site has `build:worst` | In the care fixture: long names and notes, 200 patients, Filipino at 320px | No overflow or cut-off text, and axe is clean |
 
 ### 1.3 Drills, rehearsed on a local database
