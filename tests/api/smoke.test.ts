@@ -2,7 +2,7 @@
 // stands alone (run.sh runs them one at a time, in no set order) and uses its own made-up
 // numbers: this one, number 1, which care.test.ts shares through patientCookie().
 import { describe, expect, it } from 'vitest';
-import { adminCookie, api, apiHeaders, API_HEADERS, patientCookie, phone, rows, write } from './helpers.ts';
+import { ADMIN_PHONE, adminCookie, api, apiHeaders, API_HEADERS, patientCookie, phone, rows, write } from './helpers.ts';
 
 describe('the Worker on a local D1 (8.2)', () => {
   it('answers /health with the API headers (2.6, 5.1)', async () => {
@@ -15,7 +15,8 @@ describe('the Worker on a local D1 (8.2)', () => {
   it('has the migrations applied and the admin seeded, as read from outside while it runs', () => {
     const tables = rows<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'").map((row) => row.name);
     for (const table of ['user', 'session', 'account', 'profiles', 'login_guards', 'codes', 'code_sends', 'audit_log', 'patients', 'check_ins']) expect(tables).toContain(table);
-    expect(rows("SELECT role FROM profiles WHERE role = 'admin'")).toHaveLength(1);
+    // The admin run.sh seeded (care-admin.test.ts seeds a second, for the owner's first-PIN step).
+    expect(rows('SELECT p.role FROM profiles p JOIN "user" u ON u.id = p.user_id WHERE u.phoneNumber = ?', ADMIN_PHONE)).toEqual([{ role: 'admin' }]);
   });
 
   it('runs the library end to end: the admin sets a first PIN, logs in, and a patient signs up', async () => {

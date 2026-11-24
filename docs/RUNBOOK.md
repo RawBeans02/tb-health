@@ -31,7 +31,7 @@ The public site (https://tb-ph.pages.dev) is **not** covered here. Its releases 
 | Address | `https://tbph-care-alpha.<account-subdomain>.workers.dev` | Public if known: share with testers only |
 | D1 database | `tbph-care-alpha` | Free plan; Time Travel 7 days |
 | API token | Keychain item `tbhealth-care-alpha` | TB Health account only. Permissions to edit Workers scripts and D1, the exact names to confirm in the dashboard (unverified) |
-| Cron | One daily job | Deletes expired sessions, codes and guards; wipes the alpha on the agreed day |
+| Cron | One daily job, `0 18 * * *` | The retention job (9.1). The planned wipe isn't built (section 9) |
 
 | Secret | What it does | If lost |
 |---|---|---|
@@ -68,7 +68,9 @@ Review this table whenever someone joins or leaves, and at the handover.
 
 ## 3. Setting up the alpha (once)
 
-Only after the owner's approval, and after phase B's code is on a reviewed branch.
+Only after the owner's approval, and after the code is on a reviewed branch.
+
+**Every line here runs in the owner's own Terminal,** never through a Claude session. The lines handle the token, the secrets and the admin's PIN, and a session keeps what a command prints in its transcript. Each step that touches Cloudflare also waits for the owner's yes (section 1).
 
 1. **Create the token** in the Cloudflare dashboard, as HANDOVER's setup step 2 does for Pages:
    - permissions to edit Workers scripts and D1 only;
@@ -78,42 +80,70 @@ Only after the owner's approval, and after phase B's code is on a reviewed branc
    security add-generic-password -a "$USER" -s tbhealth-care-alpha -w
    ```
    Paste the token at both prompts. Then copy something else, so the token leaves the clipboard.
-3. **Check the account:** `W whoami`. Stop unless it names the TB Health account.
-4. **Create the database:** `W d1 create tbph-care-alpha` (the subcommand's form is unverified here; check `npx wrangler@4.151.3 d1 --help` first). Keep the printed database ID with the account ID, outside the repo.
-5. **A fresh clone of the reviewed branch**, as HANDOVER's "Each release" step 1, in a new dated folder. Stop unless the commit it prints is the one the lead named. Then install the Worker's own package as well: `( cd worker && npm ci --ignore-scripts )`. The site's `npm ci` doesn't install it, and the public release lines never need it. The Worker's type check (`npx tsc -p worker/tsconfig.json`) and its API tests (`tests/api/run.sh`) need it too.
-6. **Write the config:**
+3. **Check the account:** `W whoami`. Stop unless it names the TB Health account. Keep the account ID it prints outside the repo.
+4. **Read the account's workers.dev subdomain** in the dashboard, under Workers & Pages. Choose one there if there is none (unverified where the dashboard shows it).
+   - The alpha's address is `https://tbph-care-alpha.<account-subdomain>.workers.dev`.
+   - The build, the config and the steps below all need it.
+5. **Create the database,** near the Philippines: `W d1 create tbph-care-alpha --location apac`.
+   - The subcommand and `--location` are in Wrangler 4.151.3's help (checked 25 Nov 2026).
+   - Keep the printed database ID with the account ID, outside the repo.
+6. **A fresh clone of the reviewed branch**, as HANDOVER's "Each release" step 1, in a new dated folder. Stop unless the commit it prints is the one the lead named. Then install the Worker's own package as well: `( cd worker && npm ci --ignore-scripts )`. The site's `npm ci` doesn't install it, and the public release lines never need it. The Worker's type check (`npx tsc -p worker/tsconfig.json`) and its API tests (`tests/api/run.sh`) need it too.
+7. **Write the config** with `scripts/care-config.mjs`. In the config:
+   - the Worker runs only for `/api/*`;
+   - the pages and files come from `dist/`, with its `_headers`;
+   - the alpha's settings and the retention job's daily cron are set;
+   - Workers Logs are off.
+
+   It goes in `deploy/`, which git ignores, because it holds the two IDs:
    ```
-   CLOUDFLARE_ACCOUNT_ID=<account-id> TBPH_D1_ID=<d1-id> node scripts/care-config.mjs alpha
+   CLOUDFLARE_ACCOUNT_ID=<account-id> TBPH_D1_ID=<d1-id> TBPH_ALPHA_ORIGIN=https://tbph-care-alpha.<account-subdomain>.workers.dev node scripts/care-config.mjs alpha
    ```
-7. **Apply the migrations:**
+8. **Apply the migrations:**
    ```
    W d1 migrations apply tbph-care-alpha --remote --config deploy/wrangler.alpha.jsonc
    ```
    The `--remote` flag is how Wrangler targets the real database rather than a local copy (unverified against the D1 migrations page, which doesn't show it).
-8. **Set the secrets,** each generated and piped so no one sees it:
-   ```
-   ( T=$(security find-generic-password -s tbhealth-care-alpha -w) && [ -n "$T" ] && openssl rand -base64 32 | CLOUDFLARE_API_TOKEN="$T" CLOUDFLARE_ACCOUNT_ID=<account-id> WRANGLER_SEND_METRICS=false WRANGLER_SEND_ERROR_REPORTS=false env -u CLOUDFLARE_API_KEY -u CLOUDFLARE_EMAIL -u CLOUDFLARE_API_BASE_URL -u CF_API_TOKEN -u CF_API_KEY -u CF_EMAIL -u CF_ACCOUNT_ID -u CF_API_BASE_URL npx wrangler@4.151.3 secret put PIN_PEPPER --config deploy/wrangler.alpha.jsonc )
-   ```
-   - Repeat for `BETTER_AUTH_SECRET` and `CODE_HMAC_KEY`.
-   - For `ALPHA_TEST_CODE`, pipe a random 6-digit number instead (`python3 -I -c "import secrets; print(f'{secrets.randbelow(10**6):06d}')"`), and give it to testers in person.
-   - In production, also keep a copy of `PIN_PEPPER` in Amazing Labs' password manager, because losing it locks everyone out.
-9. **Build and deploy:** section 4, steps 2 and 3.
-10. **Create the admin account** (the owner, with a made-up number), then set its PIN straight away. The alpha's made-up numbers follow a known pattern, so the admin's number is easy to guess, and the window before the PIN is set must stay short.
+9. **Build and deploy:** section 4, steps 2 and 3. The pages show at once. Until step 11 sets the secrets, the Worker answers every `/api` request with 503, because it refuses to run without them (T18).
+10. **The test code goes into a Keychain item only the owner reads.** Testers need it, and so does step 12, so it isn't piped away unseen:
+    ```
+    C=$(python3 -I -c "import secrets; print(f'{secrets.randbelow(10**6):06d}')") && security add-generic-password -a "$USER" -s tbhealth-care-alpha-test-code -w "$C"; unset C
+    ```
+    To read it later, run `security find-generic-password -s tbhealth-care-alpha-test-code -w`, in the owner's own Terminal only.
+11. **Set the secrets,** each generated and piped so no one sees it:
+    ```
+    ( T=$(security find-generic-password -s tbhealth-care-alpha -w) && [ -n "$T" ] && openssl rand -base64 32 | CLOUDFLARE_API_TOKEN="$T" CLOUDFLARE_ACCOUNT_ID=<account-id> WRANGLER_SEND_METRICS=false WRANGLER_SEND_ERROR_REPORTS=false env -u CLOUDFLARE_API_KEY -u CLOUDFLARE_EMAIL -u CLOUDFLARE_API_BASE_URL -u CF_API_TOKEN -u CF_API_KEY -u CF_EMAIL -u CF_ACCOUNT_ID -u CF_API_BASE_URL npx wrangler@4.151.3 secret put PIN_PEPPER --config deploy/wrangler.alpha.jsonc )
+    ```
+    - Repeat for `BETTER_AUTH_SECRET` and `CODE_HMAC_KEY`.
+    - For `ALPHA_TEST_CODE`, pipe the Keychain item from step 10 instead of `openssl rand`: `security find-generic-password -s tbhealth-care-alpha-test-code -w | …`.
+    - **Check the API answers:** `curl -sS -D - -o /dev/null https://tbph-care-alpha.<account-subdomain>.workers.dev/api/v1/health` shows 200, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`, and no `Access-Control-Allow-Origin`.
+    - In production, also keep a copy of `PIN_PEPPER` in Amazing Labs' password manager, because losing it locks everyone out.
+12. **Create the admin account** (the owner, with a made-up number), then set its PIN straight away. The alpha's made-up numbers follow a known pattern, so the admin's number is easy to guess, and the window before the PIN is set must stay short.
     ```
     node scripts/care-seed-admin.mjs --phone <made-up number> --name "<display name>" --env alpha > ~/care-seed.sql
     W d1 execute tbph-care-alpha --remote --file=$HOME/care-seed.sql --config deploy/wrangler.alpha.jsonc
+    node scripts/care-admin.mjs https://tbph-care-alpha.<account-subdomain>.workers.dev <made-up number> first-pin
     ```
-    - The flags of `d1 execute` are unverified against the remote database; the API tests run the same file with `--local`.
-    - The account has no PIN: the pepper never leaves the Worker, so nothing outside it can hash one. Set the PIN with a PIN reset by code, using the test code: `POST /api/v1/auth/code` with purpose `reset`, then `POST /api/v1/auth/reset-pin`, each sent as JSON from the site's own origin (MY-CARE-PLAN 5.1: `Content-Type: application/json` and the `Origin` header). The account page will do this once it's built. Then sign in. A reset by code works for an admin only while it has no PIN.
-    - To recover a lost admin PIN, run the seed again for the same number. That ends the admin's sessions and removes the PIN; then set a new one the same way, at once: until then, anyone with the shared test code could set it.
-    - The seed refuses a number that belongs to a patient or a health worker. The whole file then fails, and nothing changes.
+    - **`care-admin.mjs`** asks for the test code (step 10) and the new PIN, without echo. There's no admin page yet: this script stands in for it, through the API, so each task is audited as the admin's.
+    - **`d1 execute`'s flags** are unverified against the remote database; the API tests and the local rehearsal run the same file with `--local`.
+    - **To recover a lost admin PIN,** run the seed again for the same number. That ends the admin's sessions and removes the PIN. Then set a new one with `first-pin`, at once: until then, anyone with the shared test code could set it.
+    - **The seed refuses** a number that belongs to a patient or a health worker. The whole file then fails, and nothing changes.
     - Delete `~/care-seed.sql` afterwards (to the Trash).
-11. **Add the testers' made-up numbers** to the allow-list from the admin page, each with a label ("tester 3"), never a name.
-12. **Brief the testers in writing:**
+13. **Add the testers' made-up numbers** to the allow-list, each with a label ("tester 3"), never a name:
+    ```
+    node scripts/care-admin.mjs <site> <admin number> allow <made-up number> "tester 3"
+    ```
+    **A tester who plays a health worker** needs three more steps:
+    - `invite <made-up number> <facility id>`, which prints the invitation code to hand over in person;
+    - once they've signed up, `workers`, to find their user ID;
+    - `verify <user id> "<how it was checked>"`, with no numbers in that note.
+14. **The smoke pass, before any tester is told.** The alpha's settings (`ENVIRONMENT=alpha` over https) run end to end here for the first time.
+    - With one tester's number, on a phone or the Mac's browser: sign up with the test code, see the record, log out, then log in again.
+    - Stop and tell the lead if any step fails.
+15. **Brief the testers in writing:**
     - made-up names and records only;
     - the test code;
     - the banner;
-    - who to tell if something real was typed in.
+    - who to tell if something real was typed in: the owner, until someone is named (section 11).
 
 ## 4. Deploying the alpha (each time)
 
@@ -127,7 +157,12 @@ Only after the owner's approval, and after phase B's code is on a reviewed branc
    W d1 migrations apply tbph-care-alpha --remote --config deploy/wrangler.alpha.jsonc
    W deploy --config deploy/wrangler.alpha.jsonc
    ```
-4. **Check:** `npm run post-deploy-check -- --care https://tbph-care-alpha.<account-subdomain>.workers.dev`. That is the care mode planned in MY-CARE-PLAN 2.6. Stop and tell the lead about any finding.
+4. **Check:**
+   - **The API's own headers:** `curl -sS -D - -o /dev/null <site>/api/v1/health` shows 200, `Cache-Control: no-store` and `nosniff`, and no CORS.
+   - **The pages:** `npm run post-deploy-check -- <site>` compares every page with `dist/`. It was written for Pages and is unverified against a Worker's static assets. It takes 40 minutes or more, and prints nothing until it ends.
+   - The care mode that MY-CARE-PLAN 2.6 plans isn't built.
+
+   Stop and tell the lead about any finding.
 5. **Rolling back** the code: `W rollback --config deploy/wrangler.alpha.jsonc` (unverified flags), or deploy the earlier commit. A migration isn't rolled back; the next release fixes forward.
 
 **Reviewing My care locally, before a release** (no Cloudflare, no account, synthetic data only):
@@ -273,9 +308,7 @@ A breach is any time health or account data may have reached someone it shouldn'
 
 ## 9. Alpha housekeeping
 
-- **Wipe:**
-  - on the agreed day the daily cron job empties every data table and keeps the schema and the allow-list;
-  - to wipe now: `W d1 execute tbph-care-alpha --remote --file=scripts/care-wipe.sql` (planned).
+- **Wipe:** not built. The daily cron runs only the retention job (9.1). A wipe job and `scripts/care-wipe.sql` are planned. Until then, the alpha's data goes when its database is deleted at the handover (below).
 - **Real data found:**
   1. Delete it at once (the patient's account, or the entry).
   2. Note it as an incident (section 7).

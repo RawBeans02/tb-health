@@ -1,5 +1,7 @@
 # JR: the My care handover (22 Nov 2026)
 
+> **Update, 25 Nov, 00:47 by `date`: the alpha is prepared.** `scripts/care-config.mjs`, `scripts/care-admin.mjs` and RUNBOOK 3 and 4 are corrected and rehearsed locally (section 2 of the phase F plan). The Cloudflare steps are the owner's.
+>
 > **Update, 24 Nov, 23:15 by `date`: phase F's local part is done** (G1 to G8, D1 and D2), on `build/18-my-care-e`. "Phase F, part 2 (the lead and JR)" at the end of this file lists the commits; `_handoff/MY-CARE-PHASE-F-PLAN.md` has each one's proof. What's left waits for the alpha, real phones and people.
 >
 > **Update, 24 Nov, 04:25 by `date`: phase F has begun** on `build/18-my-care-e`, with the sheets' Escape fix and a unit check E6 broke. "Phase F, part 1 (the lead)" at the end of this file is where to start, and `_handoff/MY-CARE-PHASE-F-PLAN.md` lists what runs locally before the Cloudflare setup.

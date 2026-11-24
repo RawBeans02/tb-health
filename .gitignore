@@ -12,6 +12,9 @@ coverage/
 .dev.vars.*
 !.dev.vars.example
 .wrangler/
+# The alpha's Wrangler config (scripts/care-config.mjs): it holds the account and database
+# ids, which stay out of the repository (RUNBOOK 1).
+deploy/
 .DS_Store
 *.log
 # Keep the raw design zip out of git; commit the unzipped files in design/

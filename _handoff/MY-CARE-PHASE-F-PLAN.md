@@ -82,6 +82,26 @@ It narrows 8.6; it doesn't replace it.
 
 ## 2. Waits for the Cloudflare setup (the alpha)
 
+**Prepared, 25 Nov (the lead):** the pieces RUNBOOK 3 and 4 named but nothing had built:
+- `scripts/care-config.mjs` writes the alpha's Wrangler config into the git-ignored `deploy/`. Its test is `tests/unit/care/care-config.test.ts`.
+- `scripts/care-admin.mjs` stands in for the admin page through the API: the admin's first PIN, the allow-list, invitations and verification. It asks for the PIN and the test code without echo. Its test, `tests/api/care-admin.test.ts`, runs against the local Worker.
+- RUNBOOK 2.1, 3, 4 and 9 now match what exists:
+  - the workers.dev address first;
+  - deploy, then the secrets;
+  - the test code in its own Keychain item;
+  - a smoke pass before testers are told;
+  - no care mode in `post-deploy-check`, and no wipe job yet.
+
+**Rehearsed on this Mac with that exact config,** made-up ids and a local D1:
+- a dry-run deploy;
+- the pages from the assets with their `_headers` (the CSP among them), and the 404 pages;
+- the API's own headers;
+- the admin's first PIN and a tester on the allow-list;
+- the tester's sign-up, record, log-out and log-in.
+
+All passed, and the Worker's log held no number, PIN or code. `ENVIRONMENT=alpha` over https runs only on Cloudflare: that is RUNBOOK 3's smoke pass, step 14.
+
+
 - **8.5's checks:** `post-deploy-check` in care mode, and the sign-in CPU time from Cloudflare's metrics.
 - **The cron:** the retention job's `0 18 * * *`, in the alpha's config (RUNBOOK 9.1).
 - **The API suite and the access matrix,** run against the alpha.
