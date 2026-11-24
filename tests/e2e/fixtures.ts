@@ -25,8 +25,8 @@ export const test = base.extend<{ expectedErrors: RegExp[]; pageProblems: string
       });
       // A page transition (global.css's @view-transition) that the browser skips on a quick
       // navigation, such as a log-in's location.assign, is thrown as this uncaught error, with no
-      // page code involved. Nothing shows: the page arrives without the fade. Seen now and then in
-      // Chromium (phase F, MY-CARE-PHASE-F-PLAN's G1); any other uncaught error still fails.
+      // page code involved. In the tests the page still arrives, without the fade. Seen now and
+      // then in Chromium (phase F, MY-CARE-PHASE-F-PLAN's G1); any other uncaught error still fails.
       const skippedTransition = /^Transition was aborted because of invalid state\b/;
       page.on('pageerror', (error) => {
         if (!skippedTransition.test(error.message)) problems.push(`uncaught: ${error.message}`);

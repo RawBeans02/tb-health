@@ -788,4 +788,23 @@ Their tests are in `tests/api/`, and `bash tests/api/run.sh` runs them all.
 - offline, WebKit asks the service worker for a manifest it hasn't saved;
 - Chromium now and then throws an uncaught error when it skips a page transition on a quick navigation. `tests/e2e/fixtures.ts` ignores that one message.
 
+**Proof at 23d4e11** (24 Nov, 23:16 to 23:18 by `date`):
+- unit: 4,054, in three one-worker batches (212, 353 and 3,489);
+- `check`: 0 errors and 0 warnings; the Worker's `tsc` clean;
+- API: 70, plus the retention job's 6 (local settings) and 3 (production's), with both PIN costs, and T10 clean;
+- G4's figures: 3,376 rows read at 50 patients and 13,511 at 200;
+- the public site built with production's switches: byte-identical to 9e48e7c's build (269 files);
+- `launch-check --release` refuses the care build, with `[care]`.
+
+**The care browser tests,** on this code:
+- Chromium: 88, and `care.spec.ts` passed 5 runs in a row;
+- WebKit: 83 pass and 5 skip, each saying why. Its two big files run in their describe groups;
+- iPhone and Pixel: 10 each.
+
+JR's commits touch none of `src/`, `tests/e2e/` or the Playwright config.
+
+**Not run:** the public site's own browser suites (L5). No public file changed (the build above is identical), and the one public test change is a single ignored browser error.
+
+The commit after 23d4e11 changes only two comments and these notes.
+
 **Open for the owner:** the alpha on Cloudflare (8.5, 9.1's cron), real phones (8.6), and the people in section 4 of the phase F plan.
