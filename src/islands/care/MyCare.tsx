@@ -738,7 +738,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     <>
       <div ref={content} class="c-stack">
         <div class="c-titles">
-          {name && <p class="c-eyebrow">{fill(t.hello, { name })}</p>}
+          {name && <p class="c-eyebrow c-wrap-any">{fill(t.hello, { name })}</p>}
           <h1 class="c-h1" ref={heading} tabindex={-1}>
             {t.h1}
           </h1>
@@ -1066,7 +1066,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
                 <li class="c-q" key={q.id}>
                   <span class="c-q-text">{q.text}</span>
                   {q.answer && <span class="c-body-17">{q.answer}</span>}
-                  <span class="c-muted">
+                  <span class="c-muted c-wrap-any">
                     {`${fill(t.qAsked, { d: fmtDate(manilaDate(q.asked_at), lang) })} ${
                       q.answer && q.answered_at ? fill(t.qAns, { who: q.answered_by_name || t.hw, d: fmtDate(manilaDate(q.answered_at), lang) }) : t.qWait
                     }`}

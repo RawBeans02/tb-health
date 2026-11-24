@@ -336,10 +336,13 @@
   align-items: flex-start;
 }
 
+/* One column no wider than the card: a word that can't break (a pasted place name) would otherwise
+   widen it past the screen, and the name and notes with it (phase F, G8). */
 .c-entry {
   flex: 1;
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
 }
 
@@ -347,6 +350,7 @@
   font-size: var(--text-15);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 /* A question (MC:207). */
@@ -1543,9 +1547,11 @@ textarea.c-field {
   padding-left: 0;
 }
 
+/* The status takes at most 45% of the row, and wraps: on one line, Filipino's "Hindi pa nagsisimula
+   ng gamutan" left the name 5px at 320px, a letter a line (phase F, G8). */
 .c-prow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) fit-content(45%);
   align-items: center;
   gap: 4px 12px;
   width: 100%;
@@ -1640,6 +1646,10 @@ textarea.c-field {
   font-weight: 700;
   line-height: 1.5;
   white-space: nowrap;
+}
+
+.c-prow .c-status {
+  white-space: normal;
 }
 
 .c-status[data-s='check'] {

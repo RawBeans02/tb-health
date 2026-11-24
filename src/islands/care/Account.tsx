@@ -457,7 +457,7 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
         <h1 class="c-h1" ref={heading} tabindex={-1}>
           {t.signedH}
         </h1>
-        <p class="c-lede">{me.display_name ? fill(t.signedAs, { name: me.display_name }) : t.signedPlain}</p>
+        <p class="c-lede c-wrap-any">{me.display_name ? fill(t.signedAs, { name: me.display_name }) : t.signedPlain}</p>
         {tries > 0 && (
           <p class="c-label" role="status" data-notice="wrongTries">
             {fill(tries === 1 ? t.wrongTries1 : t.wrongTries, { n: String(tries) })}
