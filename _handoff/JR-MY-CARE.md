@@ -1,5 +1,7 @@
 # JR: the My care handover (22 Nov 2026)
 
+> **Update, 24 Nov, 23:15 by `date`: phase F's local part is done** (G1 to G8, D1 and D2), on `build/18-my-care-e`. "Phase F, part 2 (the lead and JR)" at the end of this file lists the commits; `_handoff/MY-CARE-PHASE-F-PLAN.md` has each one's proof. What's left waits for the alpha, real phones and people.
+>
 > **Update, 24 Nov, 04:25 by `date`: phase F has begun** on `build/18-my-care-e`, with the sheets' Escape fix and a unit check E6 broke. "Phase F, part 1 (the lead)" at the end of this file is where to start, and `_handoff/MY-CARE-PHASE-F-PLAN.md` lists what runs locally before the Cloudflare setup.
 >
 > **Update, 24 Nov, 01:15 by `date`: phase E is built** on `build/18-my-care-e`; "State at the end of phase E (the lead)" at the end of this file is where to start.
@@ -741,3 +743,49 @@ These are V28 as the owner lifted it on 21 Nov, plus `CLAUDE.md`.
 - the public site built with production's switches: byte-identical to 9e48e7c's build (269 files).
 
 **Found, for the public site:** the Filters sheet (`BottomSheet` in `src/ui/controls.tsx`) sets up its Escape listener the same way, a frame late. It's public code, so its fix waits for the next public release, with the owner's OK.
+
+## Phase F, part 2 (the lead and JR)
+
+The gaps and drills in `_handoff/MY-CARE-PHASE-F-PLAN.md` (1.2, 1.3), split between two branches:
+- **The lead, on `build/18-my-care-e`:** G1, G2, G3, G7, G8 and D2.
+- **JR, on `build/18-my-care-f-api`, cut from 2801632:** G4, G5, G6 and D1. The lead merges it in before the final proof.
+
+Each gap's proof is in its row of the plan's tables.
+
+**Committed so far (the lead):**
+- **G3 (dc3ce5f): request privacy on every care test.**
+  - `tests/e2e/care/fixtures.ts` watches every request and every address the care pages use, history changes included. A request to another origin is stopped before it leaves the machine.
+  - The six care spec files import it in place of `../fixtures.ts`.
+- **G7 (58d2104): each threat and its tests.**
+  - `docs/MY-CARE-THREAT-TESTS.md` has one line per threat in MY-CARE-PLAN 7.4.
+  - `tests/unit/care/threats.test.ts` holds it to the plan, and fails if a cited test is gone.
+  - Found: nothing audits the Worker's own packages (T22).
+- **D2 (5a3d3a7): the breach drill, on paper.** RUNBOOK 7 now says:
+  - how to contain one account without a deploy;
+  - the fast way to the kill switch;
+  - what a leaked token needs;
+  - two queries for assessing.
+
+  Section 11 lists the contacts still open.
+- **G1 and G2 (141d177): the care tests on WebKit and on phones.**
+  - New projects: `care-webkit`, `care-iphone` and `care-pixel`. `npm run test:care -- --project=…` runs any of them. On the 8 GB Mac, run WebKit's two big files in their describe groups (`file:line`).
+  - The fix: `FormSheet` notes the control pressed. Safari and iOS don't focus a clicked button, so a sheet had given focus back to the wrong place.
+- **G8 (d6584cd): worst-case data on a 320px phone.** The fixes, in My care's own CSS and markup:
+  - a record's entry is one column no wider than its card;
+  - a list row's status takes at most 45% of the row, and wraps;
+  - names in the greeting, the account page and a question's line wrap anywhere.
+
+**Committed (JR, cherry-picked onto this branch):**
+- G4 (dd48dfa): rows read by the patient list;
+- G5 (c8e48d8): the D1 round trip;
+- G6 (c3a6753): the retention job on a running Worker;
+- D1 (fb5b98f): the restore drill and RUNBOOK 6.
+
+Their tests are in `tests/api/`, and `bash tests/api/run.sh` runs them all.
+
+**Public-site findings, for its next release (never on this branch):**
+- the Filters sheet's Escape listener, a frame late (part 1);
+- offline, WebKit asks the service worker for a manifest it hasn't saved;
+- Chromium now and then throws an uncaught error when it skips a page transition on a quick navigation. `tests/e2e/fixtures.ts` ignores that one message.
+
+**Open for the owner:** the alpha on Cloudflare (8.5, 9.1's cron), real phones (8.6), and the people in section 4 of the phase F plan.
