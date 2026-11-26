@@ -463,21 +463,38 @@ summary.c-privacy {
   line-height: 1;
 }
 
-/* Next, pinned above the floating tab bar while the tab bar shows (theme.css:806-807), and in
-   the flow from the nav's width: 1140px in English and 1240px in Filipino (HANDOFF.md:236;
-   src/lib/breakpoints.ts), as Check's pinned Next is. */
+/* Next, after the last field. */
 .c-pin {
-  position: sticky;
-  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
-  z-index: 5;
   display: grid;
   gap: 8px;
 }
 
-/* A focused field or the error line lands clear of the pinned Next (review a11y-1), as global.css
-   does for Check's Next bar: the tab bar's 88px, Next's 58px and a gap; at most half the window. */
-html:has(.c-pin) {
-  scroll-padding-bottom: min(calc(158px + env(safe-area-inset-bottom)), 50vh);
+/* From 740px tall, Next is pinned above the floating tab bar while the tab bar shows
+   (theme.css:806-807), as Check's pinned Next is. It sits on that bar's backing (check.css), so a
+   field that scrolls under it is hidden by a bar, not seen around the button.
+   - Below 740px it stays in the flow: pinned, it rose over the step's last field as the page
+     opened (390x664, a phone's Safari with its bars, hid the sign-up's name field; preview finding
+     P1, 26 Nov 2026, tests/e2e/care/pin.spec.ts).
+   - Sticky or not, it holds the same place in the flow, so the switch moves nothing else.
+   - The nav's width puts it back in the flow on wide screens: 1140px in English and 1240px in
+     Filipino (HANDOFF.md:236; src/lib/breakpoints.ts). */
+@media (min-height: 46.25em) {
+  .c-pin {
+    position: sticky;
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    z-index: 5;
+    margin: 0 -4px;
+    padding: 10px 4px;
+    background: var(--canvas);
+  }
+
+  /* A focused field or the error line lands clear of the pinned Next (review a11y-1), as
+     global.css does for Check's Next bar. That's the tab bar's 88px, the bar's 78px (Next's 58px
+     and 10px of backing above and below) and a gap, at most half the window. Below 740px the
+     page keeps the tab bar's own padding (global.css). */
+  html:has(.c-pin) {
+    scroll-padding-bottom: min(calc(178px + env(safe-area-inset-bottom)), 50vh);
+  }
 }
 
 @media (min-width: 71.25em) {
