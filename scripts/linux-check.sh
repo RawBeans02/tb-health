@@ -84,7 +84,8 @@ step_cmd() {
     pwa) echo 'node_modules/.bin/playwright test --project=pwa' ;;
     phones) echo 'node_modules/.bin/playwright test --project=iphone --project=pixel' ;;
     no-check) echo 'npm run test:no-check' ;;
-    audit) echo 'npm audit --omit=dev' ;;
+    # The site's packages, then the Worker's own in worker/ (T22). Both run, so one pass shows both.
+    audit) echo 'npm audit --omit=dev; site=$?; npm audit --omit=dev --prefix worker && [ "$site" = 0 ]' ;;
     *) return 1 ;;
   esac
 }
