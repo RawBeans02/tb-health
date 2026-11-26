@@ -85,6 +85,7 @@ step_cmd() {
     phones) echo 'node_modules/.bin/playwright test --project=iphone --project=pixel' ;;
     no-check) echo 'npm run test:no-check' ;;
     # The site's packages, then the Worker's own in worker/ (T22). Both run, so one pass shows both.
+    # Its one known failure until the astro bump is in docs/MY-CARE-THREAT-TESTS.md, T22.
     audit) echo 'npm audit --omit=dev; site=$?; npm audit --omit=dev --prefix worker && [ "$site" = 0 ]' ;;
     *) return 1 ;;
   esac
