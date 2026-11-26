@@ -30,7 +30,7 @@ The public site (https://tb-ph.pages.dev) is **not** covered here. Its releases 
 | Worker | `tbph-care-alpha` | Serves the site built with `TBPH_CARE=true` and runs `/api/*` |
 | Address | `https://tbph-care-alpha.<account-subdomain>.workers.dev` | Public if known: share with testers only |
 | D1 database | `tbph-care-alpha` | Free plan; Time Travel 7 days |
-| API token | Keychain item `tbhealth-care-alpha` | TB Health account only. Permissions to edit Workers scripts and D1, the exact names to confirm in the dashboard (unverified) |
+| API token | Keychain item `tbhealth-care-alpha` | TB Health account only. Account · Workers Scripts · Edit, Account · D1 · Edit, and Account · Account Settings · Read, as the dashboard's custom-token form names them (unverified) |
 | Cron | One daily job, `0 18 * * *` | The retention job (9.1). The planned wipe isn't built (section 9) |
 
 | Secret | What it does | If lost |
@@ -73,14 +73,23 @@ Only after the owner's approval, and after the code is on a reviewed branch.
 **Every line here runs in the owner's own Terminal,** never through a Claude session. The lines handle the token, the secrets and the admin's PIN, and a session keeps what a command prints in its transcript. Each step that touches Cloudflare also waits for the owner's yes (section 1).
 
 1. **Create the token** in the Cloudflare dashboard, as HANDOVER's setup step 2 does for Pages:
-   - permissions to edit Workers scripts and D1 only;
+   - permissions: Workers Scripts and D1, to edit, and Account Settings, read-only, so that step 3's `whoami` can name the account (section 2.1);
    - Account Resources: the TB Health account only.
-2. **Store it in the Keychain:**
+
+   If a later step answers `Authentication error [code: 10000]`, the token lacks a permission. Edit the token in the dashboard and add it. The token's value doesn't change, so nothing earlier needs redoing.
+2. **Store it in the Keychain,** in this order, because copying the line replaces the token on the clipboard:
+   1. Copy this line, run it, and wait for `password data for new item:`:
+      ```
+      security add-generic-password -U -a "$USER" -s tbhealth-care-alpha -w
+      ```
+   2. Only then copy the token, and paste it at both prompts. Nothing shows as you paste.
+   3. Copy something else, so the token leaves the clipboard.
+
+   **Check it:** this prints only the token's length. A `0`, or "could not be found", means nothing was stored: run the step again, since `-U` replaces the item.
    ```
-   security add-generic-password -a "$USER" -s tbhealth-care-alpha -w
+   security find-generic-password -s tbhealth-care-alpha -w </dev/null | tr -d '\n' | wc -c
    ```
-   Paste the token at both prompts. Then copy something else, so the token leaves the clipboard.
-3. **Check the account:** `W whoami`. Stop unless it names the TB Health account. Keep the account ID it prints outside the repo.
+3. **Check the account:** `W whoami`. Stop unless it names the TB Health account. Keep the account ID it prints outside the repo. If it prints nothing at all, the Keychain holds an empty token: `[ -n "$T" ]` stops the line without a word. Check it as in step 2.
 4. **Read the account's workers.dev subdomain** in the dashboard, under Workers & Pages. Choose one there if there is none (unverified where the dashboard shows it).
    - The alpha's address is `https://tbph-care-alpha.<account-subdomain>.workers.dev`.
    - The build, the config and the steps below all need it.
