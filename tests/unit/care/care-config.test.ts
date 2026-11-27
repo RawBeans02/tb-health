@@ -56,4 +56,13 @@ describe("the alpha's Wrangler config (care-config.mjs)", () => {
     expect(ALPHA_CONFIG).toBe('deploy/wrangler.alpha.jsonc');
     expect(read('.gitignore')).toMatch(/^deploy\/$/m);
   });
+
+  it("has RUNBOOK 4 write the config in its fresh clone before the first line that reads it (review TB-R15)", () => {
+    const runbook = read('docs/RUNBOOK.md');
+    const section = runbook.slice(runbook.indexOf('\n## 4. '), runbook.indexOf('\n## 5. '));
+    const writes = section.indexOf('node scripts/care-config.mjs alpha');
+    expect(writes, 'section 4 runs care-config.mjs').toBeGreaterThan(-1);
+    expect(writes).toBeLessThan(section.indexOf(`--config ${ALPHA_CONFIG}`));
+    for (const input of ['CLOUDFLARE_ACCOUNT_ID=', 'TBPH_D1_ID=', 'TBPH_ALPHA_ORIGIN=']) expect(section).toContain(input);
+  });
 });

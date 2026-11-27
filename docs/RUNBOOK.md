@@ -134,7 +134,10 @@ Only after the owner's approval, and after the code is on a reviewed branch.
     ```
     - **`care-admin.mjs`** asks for the test code (step 10) and the new PIN, without echo. There's no admin page yet: this script stands in for it, through the API, so each task is audited as the admin's.
     - **`d1 execute`'s flags** are unverified against the remote database; the API tests and the local rehearsal run the same file with `--local`.
-    - **To recover a lost admin PIN,** run the seed again for the same number. That ends the admin's sessions and removes the PIN. Then set a new one with `first-pin`, at once: until then, anyone with the shared test code could set it.
+    - **To recover a lost admin PIN,** first rotate `ALPHA_TEST_CODE` (section 5) and give the testers the new code. Then run the seed again for the same number, which ends the admin's sessions and removes the PIN, and set a new PIN with `first-pin` at once. Until then, anyone with the test code could set it (review TB-R3).
+    - **If `first-pin` answers `invalid_code` with the right test code,** the number's code sends may be used up (3 an hour, 5 a day), so no code was made. Wait an hour and try again, or rotate `CODE_HMAC_KEY` (section 5), which forgets every code cap and lockout (review TB-R3).
+    - **Each `care-admin.mjs` log-in** says how many wrong PINs were tried on the admin's number since the last log-in. If they weren't yours, someone is guessing: see section 7.
+    - **After a third lockout,** a log-in needs a code as well (`code_needed`, T24). `care-admin.mjs` then asks for the test code and logs in with it, or you can log in once at `/care/account` with the PIN and the test code. Never re-seed for this: a re-seed is for a lost PIN only (review TB-R12).
     - **The seed refuses** a number that belongs to a patient or a health worker. The whole file then fails, and nothing changes.
     - Delete `~/care-seed.sql` afterwards (to the Trash).
 13. **Add the testers' made-up numbers** to the allow-list, each with a label ("tester 3"), never a name:
@@ -145,18 +148,27 @@ Only after the owner's approval, and after the code is on a reviewed branch.
     - `invite <made-up number> <facility id>`, which prints the invitation code to hand over in person;
     - once they've signed up, `workers`, to find their user ID;
     - `verify <user id> "<how it was checked>"`, with no numbers in that note.
+
+    **To change the list later:**
+    - `invitations` lists the invitations and their state;
+    - `revoke <invitation id>` cancels one;
+    - `disallow <made-up number>` takes a number off the allow-list. Off the list, a number gets no new codes or sign-ups, but an account it already has still logs in (section 9).
 14. **The smoke pass, before any tester is told.** The alpha's settings (`ENVIRONMENT=alpha` over https) run end to end here for the first time.
     - With one tester's number, on a phone or the Mac's browser: sign up with the test code, see the record, log out, then log in again.
     - Stop and tell the lead if any step fails.
 15. **Brief the testers in writing:**
     - made-up names and records only;
     - the test code;
+    - that their test account isn't private from the other testers: everyone has the same test code, and with it anyone can reset another tester's PIN. The shared code is the owner's answer N2, and one code per tester would be the fix (review TB-R2);
     - the banner;
     - who to tell if something real was typed in: the owner, until someone is named (section 11).
 
 ## 4. Deploying the alpha (each time)
 
-1. **A fresh clone** of the branch the lead names, in a new dated folder (HANDOVER "Each release", step 1), with the Worker's own package installed too: `( cd worker && npm ci --ignore-scripts )`. Then `W whoami`.
+1. **A fresh clone** of the branch the lead names, in a new dated folder (HANDOVER "Each release", step 1), with the Worker's own package installed too: `( cd worker && npm ci --ignore-scripts )`. Then `W whoami`. Then write the config in the new folder, as section 3, step 7 does, because `deploy/` is git-ignored and a clone has none (review TB-R15):
+   ```
+   CLOUDFLARE_ACCOUNT_ID=<account-id> TBPH_D1_ID=<d1-id> TBPH_ALPHA_ORIGIN=https://tbph-care-alpha.<account-subdomain>.workers.dev node scripts/care-config.mjs alpha
+   ```
 2. **Build:**
    ```
    [ "$PWD" = "$D" ] && SITE_URL=https://tbph-care-alpha.<account-subdomain>.workers.dev TBPH_PRODUCTION= TBPH_CHECK=false TBPH_CARE=true GUARD_NO_DOCKER=1 _handoff/lowmem-run.sh npm run build
@@ -264,11 +276,11 @@ A breach is any time health or account data may have reached someone it shouldn'
 
 1. **Contain, at once.**
    - **One account** (a lost phone, a health worker who shouldn't have access). No deploy is needed:
-     - a health worker: suspend them from the admin page, which ends their sessions at once (`worker/routes/admin.ts`);
-     - a patient: delete their sessions, `W d1 execute tbph-care-alpha --remote --config deploy/wrangler.alpha.jsonc --command "DELETE FROM session WHERE userId = '<user id>'"`, or they use "Log out everywhere" on another device.
+     - a health worker: `node scripts/care-admin.mjs <site> <admin number> suspend <user id>` (`workers` lists the IDs). It ends their sessions at once and writes the audit row. There's no admin page yet. A suspension made with SQL works too, but it writes no `worker_suspended` row, so a restore (section 6) would lift it (review TB-R13);
+     - a patient: delete their sessions, `W d1 execute tbph-care-alpha --remote --config deploy/wrangler.alpha.jsonc --command "DELETE FROM session WHERE userId = '<user id>'"`. The app has no "Log out everywhere" yet (section 11). Ending sessions doesn't stop someone who knows the PIN: an alpha tester who must not come back also comes off the allow-list (section 9).
    - **Everything:** set `CARE_API=off` and deploy. Every `/api` route then answers 503 except log-out, and the public pages are unaffected.
      - **Fast way:** from the last alpha release folder, `W deploy --config deploy/wrangler.alpha.jsonc --var CARE_API:off`. Wrangler 4.151.3 has `deploy --var`; this is unverified against the alpha. So keep that folder until the next release: it holds made-up data only and no secrets.
-     - **Without that folder,** a release (section 4) comes first, and its build can wait for the guard's memory limit.
+     - **Without that folder,** a release (section 4, whose step 1 writes the config) comes first, and its build can wait for the guard's memory limit.
    - **A leaked token:**
      - revoke it in the Cloudflare dashboard;
      - check the account's audit log there for what it did since it leaked (unverified where the dashboard shows it);
@@ -307,7 +319,8 @@ A breach is any time health or account data may have reached someone it shouldn'
 
 ## 8. Requests from users
 
-- **In the app:** export, correction (retract and re-enter), deletion (which also withdraws consent), and log out everywhere. No one needs to act.
+- **In the app:** export, and deletion (which also withdraws consent). No one needs to act.
+  - Correction (retract and re-enter) and "Log out everywhere" are in the API, but no page offers them yet (section 11; review TB-R13).
   - The account page's "Your data" section (phase E) has the download and the deletion, which asks for the PIN again. Patients and health workers have both; an admin downloads only (MY-CARE-PLAN 13.40).
   - What each export holds, and what a deletion keeps, are in `worker/db/export.ts` and `worker/db/erase.ts`.
 - **By email to the DPO** (production; the address is still to fill in):
@@ -323,7 +336,9 @@ A breach is any time health or account data may have reached someone it shouldn'
   2. Note it as an incident (section 7).
   3. Remind the tester of the brief.
   4. Check that no export or screenshot holds it.
-- **Testers leaving:** remove their number from the allow-list and delete their accounts.
+- **Testers leaving:** ask them to delete their account in the app (Your data) first. Then take their number off the allow-list: `node scripts/care-admin.mjs <site> <admin number> disallow <made-up number>`.
+  - Off the list, a number gets no new codes or sign-ups, but its account still logs in with its PIN.
+  - No admin action deletes another person's account yet (section 11; review TB-R14).
 - **At the handover:** delete the alpha database and Worker and revoke the alpha token, after production passes its tests (MY-CARE-PLAN 9.3). Nothing moves from the alpha to production.
 
 ### 9.1 The retention job (phase E)
@@ -361,3 +376,7 @@ The checklist is in `docs/MY-CARE-PLAN.md`, section 9.3. Production is set up wi
 - The tester brief's wording.
 - The rotation schedule for production.
 - Whether `post-deploy-check`'s care mode needs the alpha's address in a variable.
+- An admin page. Until then, `scripts/care-admin.mjs` stands in for it (sections 3, 7 and 9).
+- In the app: "Log out everywhere", and correcting an entry by retract and re-enter. The API has both (section 8; review TB-R13).
+- An admin action that deletes another person's account through `worker/db/erase.ts`, so that a leaving tester's account, or real data found, can go with the audit rows a deletion writes (sections 7 and 9; review TB-R14).
+- The other findings of the ca11f82 review, planned for before production. The plan stays outside the repository while they're open.
