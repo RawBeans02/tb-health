@@ -59,7 +59,7 @@ describe('the export (db/export.ts against every table; T15)', () => {
     expect(record['stage_changes']).toEqual([{ id: `${m}-stage`, stage: 'intensive', effective_on: '2026-11-01', set_by_role: 'worker', created_at: at }]);
     expect(record['medicines']).toEqual([{ id: `${m}-medicine`, name: 'Sample medicine', amount: '1 tablet', note: null, starts_on: '2026-11-01', ends_on: null, entered_by_role: 'worker', created_at: at, ended_at: null, times: ['08:00'] }]);
     expect(record['doses']).toEqual([{ id: `${m}-dose`, medicine_id: `${m}-medicine`, time_of_day: '08:00', dose_on: '2026-11-02', taken_at: at, undone_at: null }]);
-    expect(record['consultations']).toEqual([{ id: `${m}-consultation`, seen_on: '2026-11-01', place: null, seen_by: null, notes: 'Sample note', next_visit_on: null, author_role: 'worker', created_at: at, retracted_at: null }]);
+    expect(record['consultations']).toEqual([{ id: `${m}-consultation`, seen_on: '2026-11-01', place: null, seen_by: nameOf(w, 'worker'), notes: 'Sample note', next_visit_on: null, author_role: 'worker', created_at: at, retracted_at: null }]);
     expect(record['results']).toEqual([{ id: `${m}-result`, result_on: '2026-11-01', kind: 'smear', text: 'Sample result', author_role: 'patient', created_at: at, retracted_at: null }]);
     expect(record['feelings']).toEqual([{ id: `${m}-feeling`, feel_on: '2026-11-02', recorded_at: at, note: 'Sample', list_version: 'sample-list', superseded_at: null, items: ['fine'] }]);
     expect(record['missed_reasons']).toEqual([{ id: `${m}-missed`, missed_on: '2026-11-03', reason: 'forgot', recorded_at: at, superseded_at: null }]);

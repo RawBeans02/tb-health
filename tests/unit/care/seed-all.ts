@@ -79,7 +79,8 @@ export function seedPatient(raw: DatabaseSync, p: Seeded, w: Seeded, now: number
   insert(raw, 'medicines', { id: `${m}-medicine`, patient_id: p.userId, name: 'Sample medicine', amount: '1 tablet', starts_on: '2026-11-01', entered_by: w.userId, entered_by_role: 'worker', created_at: now });
   insert(raw, 'medicine_times', { id: `${m}-time`, medicine_id: `${m}-medicine`, time_of_day: '08:00' });
   insert(raw, 'doses', { id: `${m}-dose`, patient_id: p.userId, medicine_time_id: `${m}-time`, dose_on: '2026-11-02', taken_at: now });
-  insert(raw, 'consultations', { id: `${m}-consultation`, patient_id: p.userId, seen_on: '2026-11-01', notes: 'Sample note', author_id: w.userId, author_role: 'worker', created_at: now });
+  // A health worker's note carries their name, as POST /worker/patients/{pid}/notes writes it (review TB-R19).
+  insert(raw, 'consultations', { id: `${m}-consultation`, patient_id: p.userId, seen_on: '2026-11-01', seen_by: nameOf(w, 'worker'), notes: 'Sample note', author_id: w.userId, author_role: 'worker', created_at: now });
   insert(raw, 'results', { id: `${m}-result`, patient_id: p.userId, result_on: '2026-11-01', kind: 'smear', text: 'Sample result', author_id: p.userId, author_role: 'patient', created_at: now });
   insert(raw, 'feelings', { id: `${m}-feeling`, patient_id: p.userId, feel_on: '2026-11-02', recorded_at: now, note: 'Sample', list_version: 'sample-list' });
   insert(raw, 'feeling_items', { feeling_id: `${m}-feeling`, item: 'fine' });

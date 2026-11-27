@@ -18,8 +18,12 @@ const KEPT: Record<string, string> = {
   signup_allowlist: "the alpha's made-up numbers: the admin's list, not the person's data",
 };
 
-/** What a deleted health worker also leaves: their name where a patient's record shows it (the phase E plan, 1.3). */
-const WORKER_NAME_KEPT = ['check_ins', 'questions'];
+/**
+ * What a deleted health worker also leaves: their name where a patient's record shows it (the
+ * phase E plan, 1.3). That's on check-ins, answers, and the visit notes they wrote
+ * (consultations.seen_by; review TB-R19). Whether it should go is the DPO's call.
+ */
+const WORKER_NAME_KEPT = ['check_ins', 'consultations', 'questions'];
 
 /** Only health workers have a row here. */
 const WORKERS_ONLY = ['workers'];
@@ -91,7 +95,7 @@ describe('deleting an account (db/erase.ts against every table; T15)', () => {
       [null, nameOf(w, 'worker')],
       [null, nameOf(w, 'worker')],
     ]);
-    expect(raw.prepare('SELECT author_id, notes FROM consultations WHERE patient_id = ?').all(p.userId)).toEqual([{ author_id: null, notes: 'Sample note' }]);
+    expect(raw.prepare('SELECT author_id, seen_by, notes FROM consultations WHERE patient_id = ?').all(p.userId)).toEqual([{ author_id: null, seen_by: nameOf(w, 'worker'), notes: 'Sample note' }]);
     expect(auditAt(raw)).toEqual([
       { action: 'consent_withdrawn', actor_id: w.userId, actor_role: 'worker', patient_id: null, target: `consents:${w.mark}-consent` },
       { action: 'account_deleted', actor_id: w.userId, actor_role: 'worker', patient_id: null, target: `user:${w.userId}` },
