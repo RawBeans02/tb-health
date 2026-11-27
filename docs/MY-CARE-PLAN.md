@@ -707,7 +707,8 @@ All made up. Times are Manila (UTC in brackets). One medicine, one dose a day, s
 | `POST /auth/code` | PUBLIC | `phone`, `purpose` (`signup`, `reset`, or `login` after the third lockout), Turnstile token if approved | 202, always the same reply (no hint whether the number exists) |
 | `POST /auth/signup` | PUBLIC with a valid code | `phone`, `code`, `role`, `display_name`, `invite_code` (workers), `pin`, `consent.notice_version`, `adult: true`, `lang` (optional) | 201 `me`, sets the cookie |
 | `POST /auth/login` | PUBLIC | `phone`, `pin`, and `code` after the third lockout (T24) | 200 `me` with `wrong_pin_tries` (T24's notice) and the cookie; 401 one generic error, or `code_needed`; 429 while locked |
-| `POST /auth/reset-pin` | PUBLIC with a valid code | `phone`, `code`, `pin` | 204; ends every session of the account. A health worker needs verifying again (T1). An admin with a PIN can't reset by code; one with none sets a first PIN this way (the lead, 23 Nov 2026) |
+| `POST /auth/reset-pin` | PUBLIC with a valid code | `phone`, `code`, `pin` | 204; ends every session of the account. A health worker needs verifying again (T1). An admin's PIN is never set by a code, with a PIN or without (review TB-R3, 27 Nov 2026; it was the lead's 23 Nov call for an admin with a PIN) |
+| `POST /auth/admin-setup` | PUBLIC with the seed's setup secret | `phone`, `secret`, `pin` | 204; a seeded admin's first PIN. The secret is one-time and lasts an hour: `scripts/care-seed-admin.mjs` prints it once and stores only its SHA-256. A re-seed makes a new one (review TB-R3) |
 | `POST /auth/logout` | SELF | none | 204; ends this session; expires the cookie |
 | `POST /auth/logout-all` | SELF | `pin` | 204; ends every session. 401 `invalid_pin`, counted toward the number's lockout; 429 while locked; 401 `code_needed` from the third lockout, when the owner logs in with a code first (T24) |
 | `GET /me` | SELF | none | `id`, `role`, `display_name`, `lang`, consent version and date; for workers, `verified` |
@@ -727,7 +728,7 @@ The role is never chosen at log-in (13.14): it comes from the account.
 | `GET /care/records?kind=visits\|results\|medicines&before=` | kind, cursor | A page of entries, newest first, with author role |
 | `PUT /care/doses/{timeId}` | none | 200 `taken_at`. Marks **today's** dose; 409 if already marked; 404 if the time isn't the caller's or isn't due today |
 | `DELETE /care/doses/{timeId}` | none | 204. Undo for today only |
-| `POST /care/medicines` | `name`, `amount`, `note`, `times` (`HH:MM`, 1 to 6), `starts_on` (today or later; optional, today by default: B5) | 201; 422 if back-dated. Allowed only if decision 4 lets patients add medicines |
+| `POST /care/medicines` | `name`, `amount`, `note`, `times` (`HH:MM`, 1 to 6), `starts_on` (today or later; optional, today by default: B5) | 201; 422 if back-dated. Allowed only if decision 4 lets patients add medicines. 422 `medicines: too_many` past 20 medicines not yet ended, or 20 added in 24 hours; a health worker's route shares the caps (`RECORD_CAPS`, review TB-R6) |
 | `POST /care/medicines/{id}/end` | `ends_on` (today or later) | 200; 422 if back-dated. Only for a medicine the patient entered (decision 4) |
 | `POST /care/stage` | `stage` | 201, effective today. Allowed only if decision 4 lets patients change the stage (13.16) |
 | `POST /care/consultations` | `seen_on`, `place`, `seen_by`, `notes`, `next_visit_on` | 201 |
@@ -735,7 +736,7 @@ The role is never chosen at log-in (13.14): it comes from the account.
 | `POST /care/{consultations\|results\|questions}/{id}/retract` | none | 200. Only the author retracts |
 | `PUT /care/next-visit` | `on`, `place`, `place_id`, or `null` | 200 |
 | `PUT /care/reminder` | `on`, `time` | 200 (stored only: 13.18). *Not built in phase C (N5, B3): the page has no reminder row* |
-| `POST /care/feelings` | `items` (from the list; `fine` only alone), `note` | 201 `flagged`. Always about today |
+| `POST /care/feelings` | `items` (from the list; `fine` only alone), `note` | 201 `flagged`. Always about today. 422 `feelings: too_many` past 20 saves in a day, and the day's last save stays (`RECORD_CAPS`, review TB-R6) |
 | `POST /care/missed-reasons` | `missed_on`, `reason` | 201; 422 unless `missed_on` is a missed day in the last 7 |
 | `POST /care/weights` | `kg` (one decimal) | 201, for today; 422 outside 2 to 300 |
 | `POST /care/questions` | `text` | 201 |

@@ -4,6 +4,7 @@
 // people only. The real Worker on a local D1 runs the same routes in tests/api/care.test.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeApp } from '../../../worker/app.ts';
+import { RECORD_CAPS } from '../../../worker/db/care.ts';
 import { addPerson } from '../../../worker/db/people.ts';
 import { ROUTES } from '../../../worker/routes/index.ts';
 import { fakeAccounts, fakeEnv, ORIGIN } from './fakes.ts';
@@ -259,5 +260,53 @@ describe('who may reach a record (5.2, 8.3, T14)', () => {
       const answer = await people[who](method, path, body);
       expect([path, answer.status, answer.json?.error?.code]).toEqual([path, status, code]);
     }
+  });
+});
+
+describe('what one patient can write, at most (review TB-R6)', () => {
+  const count = (raw: Awaited<ReturnType<typeof world>>['raw'], sql: string) => (raw.prepare(sql).get() as { n: number }).n;
+  const medicine = (n: number) => ({ name: `Sample medicine ${n}`, times: ['07:00', '19:00'] });
+
+  it('refuses a medicine past the live cap and writes nothing; ending one makes room', async () => {
+    const { raw, a } = await world();
+    const half = RECORD_CAPS.liveMedicines / 2;
+    for (let n = 0; n < half; n++) expect((await a('POST', '/care/medicines', medicine(n))).status).toBe(201);
+    vi.setSystemTime(manila('2026-11-21'));
+    for (let n = half; n < RECORD_CAPS.liveMedicines; n++) expect((await a('POST', '/care/medicines', medicine(n))).status).toBe(201);
+    vi.setSystemTime(manila('2026-11-22'));
+    const before = raw.prepare("SELECT updated_at FROM patients WHERE user_id = ?").get(A);
+    const refused = await a('POST', '/care/medicines', medicine(99));
+    expect([refused.status, refused.json.error]).toEqual([422, { code: 'validation', fields: { medicines: 'too_many' } }]);
+    expect(count(raw, 'SELECT count(*) AS n FROM medicines')).toBe(RECORD_CAPS.liveMedicines);
+    expect(count(raw, 'SELECT count(*) AS n FROM medicine_times')).toBe(RECORD_CAPS.liveMedicines * 2);
+    expect(raw.prepare("SELECT updated_at FROM patients WHERE user_id = ?").get(A)).toEqual(before);
+    const first = (raw.prepare('SELECT id FROM medicines ORDER BY created_at LIMIT 1').get() as { id: string }).id;
+    expect((await a('POST', `/care/medicines/${first}/end`, { ends_on: '2026-11-22' })).status).toBe(200);
+    expect((await a('POST', '/care/medicines', medicine(99))).status).toBe(201);
+  });
+
+  it('refuses more medicines in a day than the daily cap, even when each is ended; the next day takes them', async () => {
+    const { raw, a } = await world();
+    for (let n = 0; n < RECORD_CAPS.medicinesPerDay; n++) {
+      const id = (await a('POST', '/care/medicines', medicine(n))).json.id;
+      expect((await a('POST', `/care/medicines/${id}/end`, { ends_on: '2026-11-20' })).status).toBe(200);
+    }
+    expect((await a('POST', '/care/medicines', medicine(99))).json.error.fields).toEqual({ medicines: 'too_many' });
+    expect(count(raw, 'SELECT count(*) AS n FROM medicines')).toBe(RECORD_CAPS.medicinesPerDay);
+    vi.setSystemTime(manila('2026-11-21'));
+    expect((await a('POST', '/care/medicines', medicine(99))).status).toBe(201);
+  });
+
+  it("refuses a How I feel save past the day's cap, and the day's last save stays live", async () => {
+    const { raw, a } = await world();
+    let last = '';
+    for (let n = 0; n < RECORD_CAPS.feelingsPerDay; n++) last = (await a('POST', '/care/feelings', { items: ['fine'] })).json.id;
+    const refused = await a('POST', '/care/feelings', { items: ['nausea'] });
+    expect([refused.status, refused.json.error.fields]).toEqual([422, { feelings: 'too_many' }]);
+    expect(count(raw, 'SELECT count(*) AS n FROM feelings')).toBe(RECORD_CAPS.feelingsPerDay);
+    expect(raw.prepare('SELECT id FROM feelings WHERE superseded_at IS NULL').all()).toEqual([{ id: last }]);
+    expect(count(raw, "SELECT count(*) AS n FROM feeling_items WHERE item = 'nausea'")).toBe(0);
+    vi.setSystemTime(manila('2026-11-21'));
+    expect((await a('POST', '/care/feelings', { items: ['nausea'] })).status).toBe(201);
   });
 });

@@ -261,19 +261,42 @@ export interface NewMedicine {
   startsOn: string;
 }
 
-/** Adds a medicine with its times of day: a new time is a new medicine (0004). */
+/**
+ * What one patient can write, at most (review TB-R6):
+ * - medicines not yet ended, and medicines added in the last 24 hours;
+ * - How I feel saves in a day.
+ * A health worker's list reads every live medicine time and every save in its window, for every
+ * patient who shares, so one patient's writes must stay small. That's far above any real
+ * treatment: about 4 to 6 TB medicines, with a few others.
+ */
+export const RECORD_CAPS = { liveMedicines: 20, medicinesPerDay: 20, feelingsPerDay: 20 } as const;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Adds a medicine with its times of day: a new time is a new medicine (0004). Past a cap (review
+ * TB-R6) nothing is written: the count is in the INSERT itself, so requests at the same time can't
+ * all pass it. Everything after it runs only if it did, `also`'s statements included (`added`).
+ */
 export async function addMedicine(db: Db, scope: PatientScope, by: { userId: string; role: Role }, medicine: NewMedicine, today: string, now: number, also: Also = none): Promise<string> {
   const id = randomId();
-  await db.batch([
+  const added = 'EXISTS (SELECT 1 FROM medicines WHERE id = ?1)';
+  const results = await db.batch([
     ensure(db, scope, now),
     db
-      .prepare('INSERT INTO medicines (id, patient_id, name, amount, note, starts_on, entered_by, entered_by_role, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)')
-      .bind(id, scope.patientId, medicine.name, medicine.amount, medicine.note, medicine.startsOn, by.userId, by.role, now),
-    ...medicine.times.map((time) => db.prepare('INSERT INTO medicine_times (id, medicine_id, time_of_day) VALUES (?1, ?2, ?3)').bind(randomId(), id, time)),
+      .prepare(
+        `INSERT INTO medicines (id, patient_id, name, amount, note, starts_on, entered_by, entered_by_role, created_at)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+         WHERE (SELECT count(*) FROM medicines WHERE patient_id = ?2 AND ended_at IS NULL) < ?10
+           AND (SELECT count(*) FROM medicines WHERE patient_id = ?2 AND created_at > ?9 - ?11) < ?12
+         RETURNING id`,
+      )
+      .bind(id, scope.patientId, medicine.name, medicine.amount, medicine.note, medicine.startsOn, by.userId, by.role, now, RECORD_CAPS.liveMedicines, DAY_MS, RECORD_CAPS.medicinesPerDay),
+    ...medicine.times.map((time) => db.prepare(`INSERT INTO medicine_times (id, medicine_id, time_of_day) SELECT ?2, ?1, ?3 WHERE ${added}`).bind(id, randomId(), time)),
     ...also(id),
-    startTreatment(db, scope, today),
-    touch(db, scope, now),
+    db.prepare(`UPDATE patients SET treatment_start_on = coalesce(treatment_start_on, ?2) WHERE user_id = ?3 AND ${added}`).bind(id, today, scope.patientId),
+    db.prepare(`UPDATE patients SET updated_at = ?2 WHERE user_id = ?3 AND ${added}`).bind(id, now, scope.patientId),
   ]);
+  if (returned(results, 1).length === 0) throw new HttpError(422, 'validation', { medicines: 'too_many' });
   return id;
 }
 
@@ -440,16 +463,25 @@ export async function setNextVisit(db: Db, scope: PatientScope, visit: { on: str
 /**
  * Saves how the patient feels today (plan 5.3): a new entry, with the day's earlier one marked
  * superseded, in one batch, so a day has one live entry (B25).
+ * - **The cap:** a day holds at most RECORD_CAPS.feelingsPerDay saves, superseded ones included
+ *   (review TB-R6).
+ * - **Past it:** nothing changes, so the day's last save stays live. The count goes in both the
+ *   superseding UPDATE and the INSERT, and the UPDATE doesn't change it, so the two agree.
  */
 export async function addFeeling(db: Db, scope: PatientScope, entry: { items: Feeling[]; note: string | null; listVersion: string }, today: string, now: number): Promise<string> {
   const id = randomId();
-  await db.batch([
+  const room = '(SELECT count(*) FROM feelings WHERE patient_id = ?1 AND feel_on = ?2) < ?4';
+  const added = 'EXISTS (SELECT 1 FROM feelings WHERE id = ?1)';
+  const results = await db.batch([
     ensure(db, scope, now),
-    db.prepare('UPDATE feelings SET superseded_at = ?3 WHERE patient_id = ?1 AND feel_on = ?2 AND superseded_at IS NULL').bind(scope.patientId, today, now),
-    db.prepare('INSERT INTO feelings (id, patient_id, feel_on, recorded_at, note, list_version) VALUES (?1, ?2, ?3, ?4, ?5, ?6)').bind(id, scope.patientId, today, now, entry.note, entry.listVersion),
-    ...entry.items.map((item) => db.prepare('INSERT INTO feeling_items (feeling_id, item) VALUES (?1, ?2)').bind(id, item)),
-    touch(db, scope, now),
+    db.prepare(`UPDATE feelings SET superseded_at = ?3 WHERE patient_id = ?1 AND feel_on = ?2 AND superseded_at IS NULL AND ${room}`).bind(scope.patientId, today, now, RECORD_CAPS.feelingsPerDay),
+    db
+      .prepare(`INSERT INTO feelings (id, patient_id, feel_on, recorded_at, note, list_version) SELECT ?5, ?1, ?2, ?3, ?6, ?7 WHERE ${room} RETURNING id`)
+      .bind(scope.patientId, today, now, RECORD_CAPS.feelingsPerDay, id, entry.note, entry.listVersion),
+    ...entry.items.map((item) => db.prepare(`INSERT INTO feeling_items (feeling_id, item) SELECT ?1, ?2 WHERE ${added}`).bind(id, item)),
+    db.prepare(`UPDATE patients SET updated_at = ?2 WHERE user_id = ?3 AND ${added}`).bind(id, now, scope.patientId),
   ]);
+  if (returned(results, 2).length === 0) throw new HttpError(422, 'validation', { feelings: 'too_many' });
   return id;
 }
 

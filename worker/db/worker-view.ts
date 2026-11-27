@@ -73,16 +73,22 @@ export async function workerList(db: Db, workerId: string, from: string, to: str
     db.prepare(`SELECT patient_id, max(contacted_at) AS last FROM check_ins WHERE patient_id IN (${SHARED}) GROUP BY patient_id`).bind(workerId),
     audit(db, now, requestId, { actorId: workerId, actorRole: 'worker', action: 'record_viewed', patientId: null, target: `workers:${workerId}` }),
   ]);
-  const by = <T extends { patient_id: string }>(rows: T[]) => {
+  // One array per patient, pushed into: copying it for each row grew with the square of one
+  // patient's rows (review TB-R6).
+  const group = <T>(rows: T[], key: (row: T) => string) => {
     const map = new Map<string, T[]>();
-    for (const row of rows) map.set(row.patient_id, [...(map.get(row.patient_id) ?? []), row]);
+    for (const row of rows) {
+      const list = map.get(key(row));
+      if (list) list.push(row);
+      else map.set(key(row), [row]);
+    }
     return map;
   };
+  const by = <T extends { patient_id: string }>(rows: T[]) => group(rows, (row) => row.patient_id);
   const stages = by(rowsOf<StageRow & { patient_id: string }>(results, 1));
   const times = by(rowsOf<DoseTime & { patient_id: string }>(results, 2));
   const marks = by(rowsOf<Mark & { patient_id: string }>(results, 3));
-  const saves = new Map<string, FeelingEntry[]>();
-  for (const save of savesOf(rowsOf(results, 4))) saves.set(save.patientId, [...(saves.get(save.patientId) ?? []), save]);
+  const saves = group(savesOf(rowsOf(results, 4)), (save: FeelingEntry) => save.patientId);
   const last = new Map(rowsOf<{ patient_id: string; last: number }>(results, 5).map((row) => [row.patient_id, row.last]));
   return rowsOf<{ patient_id: string; display_name: string; treatment_start_on: string | null; planned_months: number | null }>(results, 0).map((row) => ({
     id: row.patient_id,

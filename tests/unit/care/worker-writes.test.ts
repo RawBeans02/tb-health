@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PatientScope } from '../../../worker/access.ts';
 import { makeApp } from '../../../worker/app.ts';
+import { RECORD_CAPS } from '../../../worker/db/care.ts';
 import { addPerson } from '../../../worker/db/people.ts';
 import { addShare } from '../../../worker/db/sharing.ts';
 import { ROUTES } from '../../../worker/routes/index.ts';
@@ -86,6 +87,15 @@ describe("a health worker's notes, stage and medicines (5.3; DB11, DB21)", () =>
       ['medicine_added', `medicines:${theirs.json.id}`],
       ['medicine_ended', `medicines:${mine}`],
     ]);
+  });
+
+  it("refuses a health worker's medicine past the patient's cap, with no audit row (review TB-R6)", async () => {
+    const { raw, worker, audit } = await world();
+    for (let n = 0; n < RECORD_CAPS.medicinesPerDay; n++) expect((await worker('POST', `${P}/medicines`, { name: `Sample medicine ${n}`, times: ['07:00'] })).status).toBe(201);
+    const refused = await worker('POST', `${P}/medicines`, { name: 'Sample medicine past the cap', times: ['07:00'] });
+    expect([refused.status, refused.json.error.fields]).toEqual([422, { medicines: 'too_many' }]);
+    expect((raw.prepare('SELECT count(*) AS n FROM medicines').get() as { n: number }).n).toBe(RECORD_CAPS.medicinesPerDay);
+    expect(audit().filter((row) => row.action === 'medicine_added')).toHaveLength(RECORD_CAPS.medicinesPerDay);
   });
 });
 

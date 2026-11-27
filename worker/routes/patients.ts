@@ -200,10 +200,18 @@ export async function postAnswer(ctx: Ctx): Promise<Response> {
   return json(200, { id: qid, answer, answered_by_name: worker.name, answered_at: iso(ctx.now) });
 }
 
-/** POST /worker/patients/{pid}/medicines: as the patient's route; API only this week (DB21). */
+/**
+ * POST /worker/patients/{pid}/medicines: as the patient's route; API only this week (DB21). Its
+ * audit row is written only if the medicine went in: past a cap it doesn't (review TB-R6).
+ */
 export async function postWorkerMedicine(ctx: Ctx): Promise<Response> {
   const day = manilaDate(ctx.now);
-  const id = await addMedicine(ctx.env.DB, scoped(ctx), { userId: signedIn(ctx).userId, role: 'worker' }, medicineFields(ctx, day), day, ctx.now, audited(ctx, 'medicine_added', 'medicines'));
+  const worker = signedIn(ctx).userId;
+  const scope = scoped(ctx);
+  const also: Also = (id) => [
+    auditWhen(ctx.env.DB, ctx.now, ctx.requestId, { actorId: worker, actorRole: 'worker', action: 'medicine_added', patientId: scope.patientId, target: `medicines:${id}` }, 'EXISTS (SELECT 1 FROM medicines WHERE id = ?8)', id),
+  ];
+  const id = await addMedicine(ctx.env.DB, scope, { userId: worker, role: 'worker' }, medicineFields(ctx, day), day, ctx.now, also);
   return json(201, { id });
 }
 
