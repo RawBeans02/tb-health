@@ -10,14 +10,26 @@
 //   node scripts/care-admin.mjs <site> <admin number> invite <number> <facility id>   a health worker's invitation; prints its code
 //   node scripts/care-admin.mjs <site> <admin number> workers               the health workers, verified or not
 //   node scripts/care-admin.mjs <site> <admin number> verify <user id> "<how it was checked>"
+//   node scripts/care-admin.mjs <site> <admin number> suspend <user id>      a health worker suspended; their sessions end
+//   node scripts/care-admin.mjs <site> <admin number> invitations            the invitations: open, used, revoked or expired
+//   node scripts/care-admin.mjs <site> <admin number> revoke <invitation id> an invitation's code no longer signs anyone up
+//   node scripts/care-admin.mjs <site> <admin number> disallow <number>      a number off the allow-list: no new codes or sign-ups
 //
 // <site> is the alpha's address, https://tbph-care-alpha.<account-subdomain>.workers.dev. Each run
 // logs in, does its one task and logs out. Exit 1: the API refused (its answer is shown, never a
 // secret). Exit 2: the command is wrong.
+// - **Wrong PINs:** each log-in says how many wrong PINs were tried on the admin's number since the
+//   last one, which it clears.
+// - **The code step:** after a number's third lockout, a log-in needs a code too (T24), so the
+//   script asks for one (review TB-R12).
+// suspend, invitations, revoke and disallow stand in for the admin page's containment and
+// off-boarding (RUNBOOK 7 and 9; review TB-R13).
 import { isMain } from './is-main.mjs';
 
 const PHONE = /^\+639\d{9}$/;
 const PIN = /^\d{6}$/;
+/** A user's or an invitation's id, as `workers` or `invitations` prints it. */
+const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 export class Refused extends Error {}
 
@@ -48,6 +60,26 @@ export function client(site, fetcher = fetch) {
   return { call, expect, signedIn: () => cookie !== '' };
 }
 
+const refusal = (what, answer) => new Refused(`${what}: the API answered ${answer.status}${answer.json?.error ? ` ${JSON.stringify(answer.json.error)}` : ''}`);
+
+/**
+ * The admin's log-in. After the number's third lockout it needs a code as well (T24). The script
+ * then asks for a log-in code and tries once more with it (review TB-R12). It says how many wrong
+ * PINs were tried since the last log-in, which this one clears, so a guess isn't missed.
+ */
+async function logIn(api, admin, pin, { ask, say }) {
+  let answer = await api.call('POST', '/auth/login', { phone: admin, pin });
+  if (answer.status === 401 && answer.json?.error?.code === 'code_needed') {
+    await api.expect(202, 'a log-in code', 'POST', '/auth/code', { phone: admin, purpose: 'login' });
+    say("The admin's number needs a code to log in, after repeated wrong PINs.");
+    const code = await ask('The log-in code (the test code, in the alpha): ');
+    answer = await api.call('POST', '/auth/login', { phone: admin, pin, code });
+  }
+  if (answer.status !== 200) throw refusal("the admin's log-in", answer);
+  const tries = Number(answer.json?.wrong_pin_tries ?? 0);
+  if (tries > 0) say(`${tries} wrong PIN ${tries === 1 ? 'try' : 'tries'} on the admin's number since its last log-in. If they weren't yours, someone may be guessing: see RUNBOOK 7.`);
+}
+
 /**
  * The tasks. `ask(question)` returns what the owner typed, unechoed. Each task but first-pin logs
  * in as the admin and out again; `say` gets what to print.
@@ -59,12 +91,17 @@ export async function run(site, admin, command, args, { ask, say, fetcher = fetc
     const code = await ask('The test code: ');
     const pin = await ask('The admin\'s new PIN (6 digits): ');
     if (!PIN.test(pin) || (await ask('The same PIN again: ')) !== pin) throw new Refused('the PINs are not 6 digits, or not the same');
-    await api.expect(204, "the admin's first PIN", 'POST', '/auth/reset-pin', { phone: admin, code, pin });
+    const reset = await api.call('POST', '/auth/reset-pin', { phone: admin, code, pin });
+    // Past the number's code cap, a code request still answers 202 but makes no code (review TB-R3).
+    if (reset.status === 401 && reset.json?.error?.code === 'invalid_code') {
+      throw new Refused("the admin's first PIN: the API answered 401 invalid_code. If the test code was right, the number's code sends may be used up (3 an hour, 5 a day), so no code was made: wait an hour, or see RUNBOOK 3, step 12");
+    }
+    if (reset.status !== 204) throw refusal("the admin's first PIN", reset);
     say('The admin has a PIN now. Log in with it: node scripts/care-admin.mjs <site> <admin number> workers');
     return;
   }
   const pin = await ask("The admin's PIN: ");
-  await api.expect(200, "the admin's log-in", 'POST', '/auth/login', { phone: admin, pin });
+  await logIn(api, admin, pin, { ask, say });
   try {
     if (command === 'allow') {
       const [number, label] = args;
@@ -83,6 +120,26 @@ export async function run(site, admin, command, args, { ask, say, fetcher = fetc
       const [uid, note] = args;
       await api.expect(200, 'the verification', 'POST', `/admin/workers/${encodeURIComponent(uid)}/verify`, { note });
       say(`${uid} is verified.`);
+    } else if (command === 'suspend') {
+      const [uid] = args;
+      const answer = await api.call('POST', `/admin/workers/${encodeURIComponent(uid)}/suspend`, {});
+      // A retry for a worker already suspended still ends their sessions (routes/admin.ts).
+      if (answer.status === 200) say(`${uid} is suspended, and their sessions have ended.`);
+      else if (answer.status === 409 && answer.json?.error?.code === 'already_suspended') say(`${uid} was already suspended. Their sessions were ended again.`);
+      else throw refusal('the suspension', answer);
+    } else if (command === 'invitations') {
+      const list = await api.expect(200, 'the invitations', 'GET', '/admin/invitations');
+      const invitations = Array.isArray(list?.invitations) ? list.invitations : [];
+      if (invitations.length === 0) say('No invitations.');
+      for (const i of invitations) say(`${i.id}  ${i.state}  ${i.phone}  ${i.facility_id}  until ${i.expires_at}`);
+    } else if (command === 'revoke') {
+      const [id] = args;
+      await api.expect(200, 'the revocation', 'POST', `/admin/invitations/${encodeURIComponent(id)}/revoke`, {});
+      say(`Invitation ${id} is revoked: its code no longer signs anyone up.`);
+    } else if (command === 'disallow') {
+      const [number] = args;
+      await api.expect(200, 'the allow-list', 'POST', '/admin/allowlist/remove', { phone: number });
+      say(`${number} is off the allow-list: it gets no new codes or sign-ups. An account it already has still logs in with its PIN (RUNBOOK 9).`);
     }
   } finally {
     if (api.signedIn()) await api.call('POST', '/auth/logout', {});
@@ -99,10 +156,11 @@ export function usageProblem(site, admin, command, args) {
   }
   if (!url || url.origin !== site || !(url.protocol === 'https:' || url.hostname === '127.0.0.1')) return 'the site must be the alpha\'s address, https://… with nothing after it';
   if (!PHONE.test(admin ?? '')) return "the admin's number must be +639 and 9 digits";
-  const shapes = { 'first-pin': 0, allow: 2, invite: 2, workers: 0, verify: 2 };
+  const shapes = { 'first-pin': 0, allow: 2, invite: 2, workers: 0, verify: 2, suspend: 1, invitations: 0, revoke: 1, disallow: 1 };
   if (!(command in shapes)) return `the command must be one of: ${Object.keys(shapes).join(', ')}`;
   if (args.length !== shapes[command]) return `${command} takes ${shapes[command]} more argument(s)`;
-  if ((command === 'allow' || command === 'invite') && !PHONE.test(args[0])) return 'the number must be +639 and 9 digits (a made-up one)';
+  if ((command === 'allow' || command === 'invite' || command === 'disallow') && !PHONE.test(args[0])) return 'the number must be +639 and 9 digits (a made-up one)';
+  if ((command === 'verify' || command === 'suspend' || command === 'revoke') && !ID.test(args[0])) return 'the id must be letters, digits, - or _, as `workers` or `invitations` prints it';
   return null;
 }
 
