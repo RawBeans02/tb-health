@@ -4,7 +4,7 @@
 // sharing and the health worker's view. Paths are under /api/v1.
 import { json } from '../http.ts';
 import type { Route } from '../router.ts';
-import { postCode, postLogin, postLogout, postLogoutAll, postResetPin, postSignup } from './auth.ts';
+import { postAdminSetup, postCode, postLogin, postLogout, postLogoutAll, postResetPin, postSignup } from './auth.ts';
 import {
   deleteDose,
   getCare,
@@ -52,6 +52,8 @@ export const ROUTES: readonly Route[] = [
   { id: 'auth_signup', method: 'POST', path: '/auth/signup', rules: ['PUBLIC'], handler: postSignup },
   { id: 'auth_login', method: 'POST', path: '/auth/login', rules: ['PUBLIC'], handler: postLogin },
   { id: 'auth_reset_pin', method: 'POST', path: '/auth/reset-pin', rules: ['PUBLIC'], handler: postResetPin },
+  // A seeded admin's first PIN, with the seed's one-time setup secret (review TB-R3).
+  { id: 'auth_admin_setup', method: 'POST', path: '/auth/admin-setup', rules: ['PUBLIC'], handler: postAdminSetup },
   // The one route that answers with the kill switch on (RUNBOOK section 7).
   { id: 'auth_logout', method: 'POST', path: '/auth/logout', rules: ['SELF'], duringPause: true, endsSession: true, handler: postLogout },
   { id: 'auth_logout_all', method: 'POST', path: '/auth/logout-all', rules: ['SELF'], endsSession: true, handler: postLogoutAll },

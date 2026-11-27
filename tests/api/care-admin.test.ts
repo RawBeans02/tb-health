@@ -7,11 +7,11 @@
 //   (TB-R13).
 // Each run logs in and out again, says no PIN or test code, and leaves the admin's actions in the
 // audit log. Made-up numbers only.
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { run, usageProblem } from '../../scripts/care-admin.mjs';
-import { api, askCode, BASE, freshCode, login, phoneKey, PIN, rows, signupBody, TEST_CODE, write, WRONG_PIN } from './helpers.ts';
+import { api, askCode, BASE, freshCode, login, OTHER_PIN, phoneKey, PIN, rows, signupBody, TEST_CODE, write, WRONG_PIN } from './helpers.ts';
 
 const ADMIN = '+639000000201';
 const TESTER = '+639000000202';
@@ -20,16 +20,24 @@ const INVITED = '+639000000204';
 const NEW_ADMIN = '+639000000205';
 const FACILITY = 'sample-health-center-quezon-city';
 
-/** A second admin, seeded as RUNBOOK 3.10 seeds the first: the seed script's SQL, run on the D1. */
-function seedAdmin(phone = ADMIN, name = 'Sample admin two'): void {
-  const sql = execFileSync(process.execPath, ['scripts/care-seed-admin.mjs', '--phone', phone, '--name', name, '--env', 'local'], { encoding: 'utf8' });
+/**
+ * A second admin, seeded as RUNBOOK 3.12 seeds the first: the seed script's SQL, run on the D1.
+ * Returns the one-time setup secret it printed to stderr (review TB-R3).
+ */
+function seedAdmin(phone = ADMIN, name = 'Sample admin two'): string {
+  const made = spawnSync(process.execPath, ['scripts/care-seed-admin.mjs', '--phone', phone, '--name', name, '--env', 'local'], { encoding: 'utf8' });
+  if (made.status !== 0) throw new Error(`the seed: ${made.stderr}`);
   const handle = new DatabaseSync(process.env.API_D1_FILE as string);
   try {
     handle.exec('PRAGMA busy_timeout = 5000');
-    handle.exec(sql);
+    handle.exec(made.stdout);
   } finally {
     handle.close();
   }
+  const secret = /^ {2}setup secret: (\S+)$/m.exec(made.stderr)?.[1];
+  if (!secret) throw new Error('the seed printed no setup secret');
+  expect(made.stdout).not.toContain(secret);
+  return secret;
 }
 
 /** What the owner types at each prompt, in turn. */
@@ -49,9 +57,9 @@ describe('care-admin.mjs against the local Worker (RUNBOOK 3, steps 10 and 11)',
   const said: string[] = [];
   const say = (line: string) => said.push(line);
 
-  it("sets a seeded admin's first PIN with the test code, then the PIN logs in", async () => {
-    seedAdmin();
-    await run(BASE, ADMIN, 'first-pin', [], { ask: typed(TEST_CODE, PIN, PIN), say });
+  it("sets a seeded admin's first PIN with the seed's setup secret, then the PIN logs in", async () => {
+    const secret = seedAdmin();
+    await run(BASE, ADMIN, 'first-pin', [], { ask: typed(secret, PIN, PIN), say });
     const login = await api('POST', '/auth/login', { body: { phone: ADMIN, pin: PIN } });
     expect(login.status).toBe(200);
   });
@@ -149,11 +157,26 @@ describe('care-admin.mjs against the local Worker (RUNBOOK 3, steps 10 and 11)',
     }
   });
 
-  it('names a full code cap when the first PIN answers invalid_code (review TB-R3)', async () => {
-    seedAdmin(NEW_ADMIN, 'Sample admin three');
-    write('DELETE FROM code_sends');
+  it("sets a seeded admin's first PIN only with its setup secret: never a code, once, and within the hour (review TB-R3)", async () => {
+    const setupRows = () => rows('SELECT count(*) AS n FROM "verification" WHERE "identifier" = ?', `admin-setup-${NEW_ADMIN}`);
+    let secret = seedAdmin(NEW_ADMIN, 'Sample admin three');
+    // A reset code can't set an admin's PIN, even while it has none, and filling its code sends can't block the secret.
+    await freshCode(NEW_ADMIN, 'reset');
+    expect((await api('POST', '/auth/reset-pin', { body: { phone: NEW_ADMIN, code: TEST_CODE, pin: PIN } })).status).toBe(401);
     for (let i = 0; i < 3; i++) expect((await askCode(NEW_ADMIN, 'signup')).status).toBe(202);
-    await expect(run(BASE, NEW_ADMIN, 'first-pin', [], { ask: typed(TEST_CODE, PIN, PIN), say })).rejects.toThrow(/code sends may be used up/);
+    // A wrong secret is refused, and doesn't spend the right one.
+    await expect(run(BASE, NEW_ADMIN, 'first-pin', [], { ask: typed('2222-2222-2222-2222-2222-2222-2222-2222', PIN, PIN), say })).rejects.toThrow(/setup secret is wrong/);
+    expect(setupRows()).toEqual([{ n: 1 }]);
+    await run(BASE, NEW_ADMIN, 'first-pin', [], { ask: typed(secret, PIN, PIN), say });
+    expect((await login(NEW_ADMIN, PIN)).status).toBe(200);
+    // Spent: the same secret can't set a PIN again.
+    expect(setupRows()).toEqual([{ n: 0 }]);
+    expect((await api('POST', '/auth/admin-setup', { body: { phone: NEW_ADMIN, secret, pin: OTHER_PIN } })).status).toBe(401);
+    // A re-seed removes the PIN and makes a new secret, which stops working after its hour.
+    secret = seedAdmin(NEW_ADMIN, 'Sample admin three');
+    write('UPDATE "verification" SET "expiresAt" = ?1 WHERE "identifier" = ?2', new Date(Date.now() - 1000).toISOString(), `admin-setup-${NEW_ADMIN}`);
+    await expect(run(BASE, NEW_ADMIN, 'first-pin', [], { ask: typed(secret, PIN, PIN), say })).rejects.toThrow(/more than an hour old/);
+    expect((await login(NEW_ADMIN, PIN)).status).toBe(401);
   });
 
   it('suspends a health worker, lists and revokes an invitation, and takes a number off the allow-list (review TB-R13)', async () => {

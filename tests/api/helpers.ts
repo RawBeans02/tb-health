@@ -123,15 +123,15 @@ export function signupBody(number: string, extra: Record<string, unknown> = {}):
 export const login = (number: string, pin: string, code?: string) => api('POST', '/auth/login', { body: code === undefined ? { phone: number, pin } : { phone: number, pin, code } });
 
 /**
- * The seeded admin, signed in: its first PIN set by code if it has none yet (the lead's call 4),
- * then a log-in. Returns the Cookie header value.
+ * The seeded admin, signed in: its first PIN set with the seed's one-time setup secret if it has
+ * none yet (run.sh passes it as API_ADMIN_SETUP; review TB-R3), then a log-in. Returns the Cookie
+ * header value.
  */
 export async function adminCookie(): Promise<string> {
   const first = await login(ADMIN_PHONE, PIN);
   if (first.status === 200) return sessionCookie(first);
-  await freshCode(ADMIN_PHONE, 'reset');
-  const reset = await api('POST', '/auth/reset-pin', { body: { phone: ADMIN_PHONE, code: TEST_CODE, pin: PIN } });
-  if (reset.status !== 204) throw new Error(`the admin's first PIN: ${reset.status} ${reset.text}`);
+  const setup = await api('POST', '/auth/admin-setup', { body: { phone: ADMIN_PHONE, secret: need('API_ADMIN_SETUP'), pin: PIN } });
+  if (setup.status !== 204) throw new Error(`the admin's first PIN: ${setup.status} ${setup.text}`);
   const answer = await login(ADMIN_PHONE, PIN);
   if (answer.status !== 200) throw new Error(`the admin's log-in: ${answer.status} ${answer.text}`);
   return sessionCookie(answer);

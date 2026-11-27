@@ -53,6 +53,26 @@ export function readCode(input: unknown): string | null {
   return CODE.test(code) ? code : null;
 }
 
+/**
+ * The admin's one-time setup secret (review TB-R3): 32 characters from CODE_ALPHABET, about 157
+ * bits. scripts/care-seed-admin.mjs makes it and shows it in fours. Only its SHA-256 is stored.
+ */
+export const SETUP_LENGTH = 32;
+const SETUP = new RegExp(`^[${CODE_ALPHABET}]{${SETUP_LENGTH}}$`);
+
+/** A typed setup secret back to its 32 characters, or null: case, spaces and dashes don't matter. */
+export function readSetupSecret(input: unknown): string | null {
+  if (typeof input !== 'string' || input.length > 80 || !/^[A-Za-z0-9 -]*$/.test(input)) return null;
+  const bare = input.toUpperCase().replace(/[ -]/g, '');
+  return SETUP.test(bare) ? bare : null;
+}
+
+/** SHA-256 in hex. Only for a secret too long to guess, which needs no key: the setup secret. */
+export async function sha256Hex(text: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 // The imported key, kept for the isolate's later requests. The key is kept, never the promise
 // of one: on workerd, a promise made in one request and awaited in another can hang
 // (docs/MY-CARE-SPIKE.md). Two first requests at once each import it, which is harmless.

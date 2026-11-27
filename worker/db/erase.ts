@@ -81,8 +81,9 @@ export async function eraseAccount(db: Db, now: number, requestId: string | null
     guarded('DELETE FROM codes WHERE phone_hmac = ?1', who.phoneKey),
     guarded('DELETE FROM login_guards WHERE phone_hmac = ?1', who.phoneKey),
     // The library's phone plugin names its rows phone-number-otp-<number> and
-    // phone-number-reset-<number> (better-auth 1.7.18, plugins/phone-number).
-    guarded(`DELETE FROM "verification" WHERE "identifier" IN (?1, 'phone-number-otp-' || ?1, 'phone-number-reset-' || ?1)`, who.phone),
+    // phone-number-reset-<number> (better-auth 1.7.18, plugins/phone-number). An admin's unused
+    // setup secret is admin-setup-<number> (scripts/care-seed-admin.mjs; review TB-R3).
+    guarded(`DELETE FROM "verification" WHERE "identifier" IN (?1, 'phone-number-otp-' || ?1, 'phone-number-reset-' || ?1, 'admin-setup-' || ?1)`, who.phone),
     guarded('DELETE FROM invitations WHERE (phone_e164 = ?1 OR used_by = ?2)', who.phone, who.userId),
     // Last, so every condition above still saw the account. RETURNING says whether it went.
     db

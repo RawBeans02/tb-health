@@ -6,7 +6,7 @@ import { loadCaller, type Caller } from '../access.ts';
 import { audit } from '../db/audit.ts';
 import { addPerson, allowListed, auditPinReset, clearVerification, openInvitation, reopenInvitation, useInvitation } from '../db/people.ts';
 import { checkCode, CODE_PURPOSES, phoneKey, sendCode } from '../codes.ts';
-import { hmac, readCode } from '../crypto.ts';
+import { hmac, readCode, readSetupSecret, sha256Hex } from '../crypto.ts';
 import { afterReset, beginAttempt, LOCK, lock, lockLength, standing, succeed, uncount } from '../guard.ts';
 import { empty, HttpError, json } from '../http.ts';
 import { commonPin, isPin } from '../pin.ts';
@@ -191,10 +191,10 @@ export async function postLogin(ctx: Ctx): Promise<Response> {
 
 /**
  * POST /auth/reset-pin (5.3, T1): a reset code and a new PIN; ends every session. A health worker
- * needs verifying again. A seeded admin sets a first PIN this way; once an admin has a PIN, a
- * reset by code is refused, since the alpha's test code is shared (the lead, 23 Nov 2026).
- * The code is checked first, the same work for every number: only someone holding the number's
- * code learns whether it has an account (T20, auth-1).
+ * needs verifying again. An admin's PIN is never set by a code (review TB-R3): the alpha's test
+ * code is shared, and anyone can ask for codes to an admin's number. A seeded admin's first PIN
+ * comes from POST /auth/admin-setup instead. The code is checked first, the same work for every
+ * number: only someone holding the number's code learns whether it has an account (T20, auth-1).
  */
 export async function postResetPin(ctx: Ctx): Promise<Response> {
   const { env, body } = ctx;
@@ -208,9 +208,40 @@ export async function postResetPin(ctx: Ctx): Promise<Response> {
   if ((await checkCode(env, phone, 'reset', code, ctx.now)) !== 'ok') throw new HttpError(401, 'invalid_code');
   const account = await ctx.accounts.findByPhone(phone);
   const caller = account ? await loadCaller(env.DB, account.userId) : null;
-  // No account, an unfinished one, or an admin with a PIN: the answer a wrong code gets.
-  if (!account || !caller || (caller.role === 'admin' && account.hasPin)) throw new HttpError(401, 'invalid_code');
+  // No account, an unfinished one, or an admin: the answer a wrong code gets.
+  if (!account || !caller || caller.role === 'admin') throw new HttpError(401, 'invalid_code');
   if (caller.role === 'worker') await clearVerification(env.DB, caller.userId);
+  if (!(await ctx.accounts.resetPin(phone, pin))) throw new HttpError(401, 'invalid_code');
+  await auditPinReset(env.DB, ctx.now, ctx.requestId, caller.userId, caller.role);
+  await afterReset(env.DB, await phoneKey(env, phone));
+  return empty(204);
+}
+
+/**
+ * POST /auth/admin-setup (review TB-R3): a seeded admin's first PIN, with the one-time setup secret
+ * that scripts/care-seed-admin.mjs printed.
+ * - **Storage:** the seed stores only the secret's SHA-256, as a library verification row named
+ *   after the number, for an hour.
+ * - **One use:** the secret is spent before anything else is looked at. A re-seed makes a new one.
+ * - **Refusals:** every refusal gets the answer a wrong secret gets.
+ */
+export async function postAdminSetup(ctx: Ctx): Promise<Response> {
+  const { env, body } = ctx;
+  const fields = new Fields(body, ['phone', 'secret', 'pin']);
+  const phone = fields.phone('phone') as string;
+  const typed = fields.line('secret', 80) as string;
+  const pin = pinField(fields, body, 'pin', true) as string;
+  fields.done();
+
+  const secret = readSetupSecret(typed);
+  if (!secret) throw new HttpError(401, 'invalid_code');
+  const spent = await env.DB.prepare('DELETE FROM "verification" WHERE "identifier" = ?1 AND "value" = ?2 AND "expiresAt" > ?3 RETURNING 1')
+    .bind(`admin-setup-${phone}`, await sha256Hex(secret), new Date(ctx.now).toISOString())
+    .first();
+  if (!spent) throw new HttpError(401, 'invalid_code');
+  const account = await ctx.accounts.findByPhone(phone);
+  const caller = account ? await loadCaller(env.DB, account.userId) : null;
+  if (!account || !caller || caller.role !== 'admin' || account.hasPin) throw new HttpError(401, 'invalid_code');
   if (!(await ctx.accounts.resetPin(phone, pin))) throw new HttpError(401, 'invalid_code');
   await auditPinReset(env.DB, ctx.now, ctx.requestId, caller.userId, caller.role);
   await afterReset(env.DB, await phoneKey(env, phone));

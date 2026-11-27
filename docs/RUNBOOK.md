@@ -113,7 +113,7 @@ Only after the owner's approval, and after the code is on a reviewed branch.
    ```
    The `--remote` flag is how Wrangler targets the real database rather than a local copy (unverified against the D1 migrations page, which doesn't show it).
 9. **Build and deploy:** section 4, steps 2 and 3. The pages show at once. Until step 11 sets the secrets, the Worker answers every `/api` request with 503, because it refuses to run without them (T18).
-10. **The test code goes into a Keychain item only the owner reads.** Testers need it, and so does step 12, so it isn't piped away unseen:
+10. **The test code goes into a Keychain item only the owner reads.** Testers need it, and so does the admin's log-in after a lockout (step 12), so it isn't piped away unseen:
     ```
     C=$(python3 -I -c "import secrets; print(f'{secrets.randbelow(10**6):06d}')") && security add-generic-password -a "$USER" -s tbhealth-care-alpha-test-code -w "$C"; unset C
     ```
@@ -126,16 +126,18 @@ Only after the owner's approval, and after the code is on a reviewed branch.
     - For `ALPHA_TEST_CODE`, pipe the Keychain item from step 10 instead of `openssl rand`: `security find-generic-password -s tbhealth-care-alpha-test-code -w | …`.
     - **Check the API answers:** `curl -sS -D - -o /dev/null https://tbph-care-alpha.<account-subdomain>.workers.dev/api/v1/health` shows 200, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`, and no `Access-Control-Allow-Origin`.
     - In production, also keep a copy of `PIN_PEPPER` in Amazing Labs' password manager, because losing it locks everyone out.
-12. **Create the admin account** (the owner, with a made-up number), then set its PIN straight away. The alpha's made-up numbers follow a known pattern, so the admin's number is easy to guess, and the window before the PIN is set must stay short.
+12. **Create the admin account** (the owner, with a made-up number), then set its PIN straight away.
     ```
     node scripts/care-seed-admin.mjs --phone <made-up number> --name "<display name>" --env alpha > ~/care-seed.sql
     W d1 execute tbph-care-alpha --remote --file=$HOME/care-seed.sql --config deploy/wrangler.alpha.jsonc
     node scripts/care-admin.mjs https://tbph-care-alpha.<account-subdomain>.workers.dev <made-up number> first-pin
     ```
-    - **`care-admin.mjs`** asks for the test code (step 10) and the new PIN, without echo. There's no admin page yet: this script stands in for it, through the API, so each task is audited as the admin's.
+    - **The seed prints a one-time setup secret** to the screen, never into `care-seed.sql`, and puts only its SHA-256 in the file. It lasts an hour and works once. Type it at `first-pin`; never save or send it.
+    - **Only that secret sets an admin's PIN.** A code never does (review TB-R3): the test code is shared, and anyone can ask for codes to the admin's number.
+    - **`care-admin.mjs`** asks for the setup secret and the new PIN, without echo. There's no admin page yet: this script stands in for it, through the API, so each task is audited as the admin's.
     - **`d1 execute`'s flags** are unverified against the remote database; the API tests and the local rehearsal run the same file with `--local`.
-    - **To recover a lost admin PIN,** first rotate `ALPHA_TEST_CODE` (section 5) and give the testers the new code. Then run the seed again for the same number, which ends the admin's sessions and removes the PIN, and set a new PIN with `first-pin` at once. Until then, anyone with the test code could set it (review TB-R3).
-    - **If `first-pin` answers `invalid_code` with the right test code,** the number's code sends may be used up (3 an hour, 5 a day), so no code was made. Wait an hour and try again, or rotate `CODE_HMAC_KEY` (section 5), which forgets every code cap and lockout (review TB-R3).
+    - **To recover a lost admin PIN,** run the seed again for the same number. That ends the admin's sessions, removes the PIN and makes a new secret. Then set a new PIN with `first-pin`, as above.
+    - **If `first-pin` answers `invalid_code`,** the secret is wrong, used, or more than an hour old: run the seed again for a new one.
     - **Each `care-admin.mjs` log-in** says how many wrong PINs were tried on the admin's number since the last log-in. If they weren't yours, someone is guessing: see section 7.
     - **After a third lockout,** a log-in needs a code as well (`code_needed`, T24). `care-admin.mjs` then asks for the test code and logs in with it, or you can log in once at `/care/account` with the PIN and the test code. Never re-seed for this: a re-seed is for a lost PIN only (review TB-R12).
     - **The seed refuses** a number that belongs to a patient or a health worker. The whole file then fails, and nothing changes.
@@ -202,7 +204,7 @@ When:
 | Secret | How | What users notice |
 |---|---|---|
 | `BETTER_AUTH_SECRET` | `secret put` a new value | Everyone is signed out |
-| `PIN_PEPPER` | **Not built yet.** Hashes carry their scrypt cost but no pepper version (`worker/pin.ts`), so a new `PIN_PEPPER` stops every PIN working: everyone resets by code. The planned rotation (a pepper version in each hash, `PIN_PEPPER_NEXT`, re-hashing at each log-in) is open point 31 in MY-CARE-PLAN | Today: every PIN stops working until reset. An admin with a PIN can't reset by code: run the seed again for the admin's number (3.10), then set a new PIN at once |
+| `PIN_PEPPER` | **Not built yet.** Hashes carry their scrypt cost but no pepper version (`worker/pin.ts`), so a new `PIN_PEPPER` stops every PIN working: everyone resets by code. The planned rotation (a pepper version in each hash, `PIN_PEPPER_NEXT`, re-hashing at each log-in) is open point 31 in MY-CARE-PLAN | Today: every PIN stops working until reset. An admin can't reset by code: run the seed again for the admin's number, then set a new PIN at once with `first-pin` and the new setup secret (3.12) |
 | `CODE_HMAC_KEY` | `secret put` a new value | Open invitations and sharing codes stop working; issue new ones. Every lockout, T24 count, code cap and live SMS code is forgotten, so a rotation in an attack lifts its locks |
 | `ALPHA_TEST_CODE` | `secret put` a new value | Testers need the new code |
 | Cloudflare API token | Roll it in the dashboard, then `security add-generic-password -U -a "$USER" -s tbhealth-care-alpha -w` | Nothing |
@@ -253,7 +255,7 @@ After each: run `post-deploy-check`, and note what was rotated, when (from `date
    - **`pin_reset`:** the restore brought back the old PIN. Remove it, as `scripts/care-seed-admin.mjs` does, and the person sets a new one by code. A health worker's reset also ended their verification, so end it again:
      `DELETE FROM "account" WHERE "userId" = '<actor_id>' AND "providerId" = 'credential';`
      `UPDATE workers SET verified_by = NULL, verified_at = NULL, verification_note = NULL WHERE user_id = '<actor_id>';`
-     For an admin, having no PIN reopens reset by code for their number: that is how an admin sets a first PIN (3.10).
+     For an admin, a code never sets a PIN (review TB-R3): run the seed again for their number, which makes a new setup secret, then `first-pin` (3.12).
    - **`logout_all`:** nothing more; every session goes at the end.
    - **`worker_suspended`:** the health worker is in the target, `workers:{id}`. A suspension leaves shares as they are.
      `UPDATE workers SET suspended_at = <at> WHERE user_id = '<id>' AND suspended_at IS NULL;`

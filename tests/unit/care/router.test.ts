@@ -61,6 +61,7 @@ describe('the route table (5.5)', () => {
       'auth_signup POST /auth/signup PUBLIC',
       'auth_login POST /auth/login PUBLIC',
       'auth_reset_pin POST /auth/reset-pin PUBLIC',
+      'auth_admin_setup POST /auth/admin-setup PUBLIC',
       'auth_logout POST /auth/logout SELF pause ends',
       'auth_logout_all POST /auth/logout-all SELF ends',
       'me_get GET /me SELF',

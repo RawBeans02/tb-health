@@ -85,6 +85,7 @@ const PATHS: Record<string, (a: Ids) => string> = {
   auth_signup: () => '/auth/signup',
   auth_login: () => '/auth/login',
   auth_reset_pin: () => '/auth/reset-pin',
+  auth_admin_setup: () => '/auth/admin-setup',
   auth_logout: () => '/auth/logout',
   auth_logout_all: () => '/auth/logout-all',
   me_get: () => '/me',

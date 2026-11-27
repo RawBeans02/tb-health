@@ -62,7 +62,11 @@ ADMIN=+639000000009
 
 echo "api: $(date +%T) migrations and the admin seed, on a fresh local D1 (tests/api/$STATE)"
 limit 120 "${W[@]}" d1 migrations apply tbph-care-local --local --persist-to "$STATE" </dev/null >>"$LOG" 2>&1 || { echo "api: migrations failed; see tests/api/$LOG" >&2; exit 4; }
-node "$ROOT/scripts/care-seed-admin.mjs" --phone "$ADMIN" --name "Sample admin" --env local >"$STATE/seed.sql"
+node "$ROOT/scripts/care-seed-admin.mjs" --phone "$ADMIN" --name "Sample admin" --env local >"$STATE/seed.sql" 2>"$STATE/seed-setup.txt"
+# The seed prints the admin's one-time setup secret to stderr (review TB-R3); the tests set the
+# admin's first PIN with it (helpers.ts adminCookie). A made-up admin on a throwaway D1.
+ADMIN_SETUP="$(sed -n 's/^  setup secret: //p' "$STATE/seed-setup.txt")"
+[ -n "$ADMIN_SETUP" ] || { echo "api: the seed printed no setup secret; see tests/api/$STATE/seed-setup.txt" >&2; exit 4; }
 limit 120 "${W[@]}" d1 execute tbph-care-local --local --persist-to "$STATE" --file "$STATE/seed.sql" </dev/null >>"$LOG" 2>&1 || { echo "api: the seed failed; see tests/api/$LOG" >&2; exit 4; }
 
 # A D1 export and import round trip (MY-CARE-PLAN 8.2, T13), before the Worker starts. `from`
@@ -129,6 +133,7 @@ API_BASE=http://127.0.0.1:8791 \
   API_D1_FILE="$ROOT/tests/api/$D1" \
   API_LOG="$ROOT/tests/api/$LOG" \
   API_ADMIN_PHONE="$ADMIN" \
+  API_ADMIN_SETUP="$ADMIN_SETUP" \
   API_TEST_CODE="$TEST_CODE" \
   API_PIN_COST="$PIN_COST" \
   limit 900 node node_modules/.bin/vitest run --config tests/api/vitest.config.ts "$@"
@@ -189,8 +194,10 @@ scheduled production --var ENVIRONMENT:production --var PIN_COST:library --var S
 # T10, once every line is written: the Workers' logs hold no phone number, PIN or code from
 # the tests (helpers.ts: the numbers, the three PINs and the test code; every made-up number is
 # +639000NNNNNN, list-reads.test.ts's seed among them), no invitation or sharing code as people
-# see them (TBPH-XXXX-XXXX), and no record value (the fixtures all contain "Sample record fixture").
-if grep -E -q "\+?639000[0-9]{6}|\b0?9000[0-9]{6}\b|135790|864213|975310|$TEST_CODE|TBPH-[0-9A-Z]{4}-[0-9A-Z]{4}|Sample record fixture" $LOGS; then
+# see them (TBPH-XXXX-XXXX), no record value (the fixtures all contain "Sample record fixture"),
+# and no admin setup secret, shown or bare (review TB-R3).
+SECRET_CHAR='[2-9A-HJ-NP-TV-Z]'
+if grep -E -q "\+?639000[0-9]{6}|\b0?9000[0-9]{6}\b|135790|864213|975310|$TEST_CODE|TBPH-[0-9A-Z]{4}-[0-9A-Z]{4}|Sample record fixture|($SECRET_CHAR{4}-){7}$SECRET_CHAR{4}|\b$SECRET_CHAR{32}\b" $LOGS; then
   echo "api: FAIL (T10): a Worker's log holds a test phone number, PIN or code; see $LOGS" >&2
   status=1
 elif [ $? -ne 1 ]; then # grep says 1 for no match, 2 for a log it couldn't read

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // My care's admin tasks on the alpha, through the API, so each one is audited as the admin's
 // (RUNBOOK 3, steps 10 and 11; MY-CARE-PLAN 5.3). There is no admin page yet: this is its stand-in.
-// The owner runs it in their own Terminal. It asks for the admin's PIN, and for the test code where
-// one is needed, without echo: never from the command line, the environment or a file, and it never
-// prints them. Made-up numbers only (the alpha's allow-list, T18).
+// The owner runs it in their own Terminal. It asks for the admin's PIN, the seed's setup secret
+// and the test code where each is needed, without echo: never from the command line, the
+// environment or a file, and it never prints them. Made-up numbers only (the alpha's allow-list, T18).
 //
-//   node scripts/care-admin.mjs <site> <admin number> first-pin            the admin's first PIN, set with the test code
+//   node scripts/care-admin.mjs <site> <admin number> first-pin            the admin's first PIN, set with the seed's setup secret
 //   node scripts/care-admin.mjs <site> <admin number> allow <number> <label>   a tester's made-up number on the allow-list
 //   node scripts/care-admin.mjs <site> <admin number> invite <number> <facility id>   a health worker's invitation; prints its code
 //   node scripts/care-admin.mjs <site> <admin number> workers               the health workers, verified or not
@@ -87,16 +87,15 @@ async function logIn(api, admin, pin, { ask, say }) {
 export async function run(site, admin, command, args, { ask, say, fetcher = fetch }) {
   const api = client(site, fetcher);
   if (command === 'first-pin') {
-    await api.expect(202, 'a reset code', 'POST', '/auth/code', { phone: admin, purpose: 'reset' });
-    const code = await ask('The test code: ');
+    // The seed's one-time setup secret, never a code (review TB-R3).
+    const secret = await ask('The setup secret the seed printed: ');
     const pin = await ask('The admin\'s new PIN (6 digits): ');
     if (!PIN.test(pin) || (await ask('The same PIN again: ')) !== pin) throw new Refused('the PINs are not 6 digits, or not the same');
-    const reset = await api.call('POST', '/auth/reset-pin', { phone: admin, code, pin });
-    // Past the number's code cap, a code request still answers 202 but makes no code (review TB-R3).
-    if (reset.status === 401 && reset.json?.error?.code === 'invalid_code') {
-      throw new Refused("the admin's first PIN: the API answered 401 invalid_code. If the test code was right, the number's code sends may be used up (3 an hour, 5 a day), so no code was made: wait an hour, or see RUNBOOK 3, step 12");
+    const setup = await api.call('POST', '/auth/admin-setup', { phone: admin, secret, pin });
+    if (setup.status === 401 && setup.json?.error?.code === 'invalid_code') {
+      throw new Refused("the admin's first PIN: the API answered 401 invalid_code. The setup secret is wrong, already used or more than an hour old, or the admin already has a PIN: seed the admin again for a new secret (RUNBOOK 3, step 12)");
     }
-    if (reset.status !== 204) throw refusal("the admin's first PIN", reset);
+    if (setup.status !== 204) throw refusal("the admin's first PIN", setup);
     say('The admin has a PIN now. Log in with it: node scripts/care-admin.mjs <site> <admin number> workers');
     return;
   }
