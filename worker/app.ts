@@ -30,6 +30,8 @@ export function makeApp(routes: readonly Route[], accountsFor: (env: Env) => Acc
      * The daily retention job (worker/retention.ts), on the cron in the alpha's and production's
      * configs. It refuses to run with the settings wrong (production keeps no placeholder period)
      * or while the API is paused: a pause means hands off until someone looks.
+     * A run that throws, or whose deletions failed, fails the invocation (review TB-R16). Its log
+     * line isn't kept while Workers Logs are off, but the platform still counts the run as failed.
      */
     async scheduled(_controller: unknown, env: Env): Promise<void> {
       const requestId = crypto.randomUUID();
@@ -38,11 +40,15 @@ export function makeApp(routes: readonly Route[], accountsFor: (env: Env) => Acc
         logError('retention', 503, problem, requestId);
         return;
       }
+      let failed = 0;
       try {
-        await purge(env.DB, Date.now(), requestId, (phone) => phoneKey(env, phone));
-      } catch {
+        failed = (await purge(env.DB, Date.now(), requestId, (phone) => phoneKey(env, phone))).failed;
+      } catch (error) {
         logError('retention', 500, 'internal', requestId);
+        throw error;
       }
+      // Each failed deletion was logged as erase_failed and skipped; the next run tries it again.
+      if (failed > 0) throw new Error(`retention: ${failed} deletion(s) failed; the next run tries them again`);
     },
   };
 }

@@ -2,7 +2,7 @@
 // (MY-CARE-PLAN 3.4): what each rule deletes and when, unused accounts, the run's audit row, and
 // the scheduled handler's refusals. Every table is seeded at NOW (seed-all.ts), then the job runs
 // just past each period. Made-up data only.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { makeApp } from '../../../worker/app.ts';
 import type { PhoneKey } from '../../../worker/codes.ts';
 import { INACTIVE_PER_RUN, PLACEHOLDERS, purge, RETENTION } from '../../../worker/retention.ts';
@@ -167,5 +167,21 @@ describe('the scheduled handler (app.ts)', () => {
     await app.scheduled(null, fakeEnv({ DB: db, ENVIRONMENT: 'production', SITE_ORIGIN: 'https://example.org', ALPHA_TEST_CODE: undefined, PIN_COST: 'library' }));
     await app.scheduled(null, fakeEnv({ DB: db, CARE_API: 'off' }));
     expect(purgeRows(raw)).toEqual({ n: 0 });
+  });
+
+  it('fails the run when the job throws, or when a deletion failed, after writing what it could (review TB-R16)', async () => {
+    const broken = { prepare: () => { throw new Error('made-up D1 failure'); }, batch: async () => { throw new Error('made-up D1 failure'); } };
+    await expect(app.scheduled(null, fakeEnv({ DB: broken as unknown as ReturnType<typeof sqlite>['db'] }))).rejects.toThrow('made-up D1 failure');
+    const { db, raw, ps } = seeded();
+    raw.exec(`CREATE TRIGGER made_up_failure BEFORE DELETE ON "user" WHEN old.id = '${ps[0]!.userId}' BEGIN SELECT RAISE(ABORT, 'made-up failure'); END`);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW + RETENTION.inactiveMs);
+    try {
+      await expect(app.scheduled(null, fakeEnv({ DB: db }))).rejects.toThrow('retention: 1 deletion(s) failed');
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(purgeRows(raw)).toEqual({ n: 1 });
+    expect(rowsWith(raw, 'profiles', [ps[1]!.mark])).toEqual([]);
   });
 });

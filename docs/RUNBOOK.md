@@ -354,6 +354,9 @@ A breach is any time health or account data may have reached someone it shouldn'
   - `RETENTION` and `PLACEHOLDERS` in `worker/retention.ts`;
   - `INACTIVE_MONTHS` in `src/lib/care/limits.ts`, which W65 shows and a test holds to the job's period.
 - **A failed deletion** is logged as `erase_failed` and skipped. The next day's run tries it again.
+  - **The run then fails** (review TB-R16), and so does a run that throws.
+  - **Where to look:** while Workers Logs are off (T10), the log lines aren't kept, so the failed cron runs in Cloudflare's metrics for the Worker are the sign. Look there now and then (unverified where the dashboard shows it).
+  - **Still open:** writing the run's counts into its `retention_purge` row, or keeping console lines with only invocation logs off. That's a T10 decision (section 11).
 
 ## 10. Handover
 
@@ -382,3 +385,4 @@ The checklist is in `docs/MY-CARE-PLAN.md`, section 9.3. Production is set up wi
 - In the app: "Log out everywhere", and correcting an entry by retract and re-enter. The API has both (section 8; review TB-R13).
 - An admin action that deletes another person's account through `worker/db/erase.ts`, so that a leaving tester's account, or real data found, can go with the audit rows a deletion writes (sections 7 and 9; review TB-R14).
 - The other findings of the ca11f82 review, planned for before production. The plan stays outside the repository while they're open.
+- T10 against the configs: keep all Workers Logs off and rely on failed cron runs (9.1), or keep console lines with only invocation logs off. Either way, should the retention job's `retention_purge` row carry the run's counts (review TB-R16)?
