@@ -229,6 +229,24 @@ describe('the day-to-day entries (5.3)', () => {
     expect((await a('PUT', '/care/next-visit', { on: null })).status).toBe(200);
     expect((await a('GET', '/care')).json.next_visit).toBeNull();
   });
+
+  it("doesn't let a visit typed in afterwards move the next visit to an older one; a newer visit still does (review TB-R21)", async () => {
+    const { a } = await world();
+    const visit = (seenOn: string, nextOn: string, place: string) => a('POST', '/care/consultations', { seen_on: seenOn, notes: 'Sample record fixture', next_visit_on: nextOn, place });
+    const upcoming = { on: '2026-12-03', place: 'Sample health center', place_id: null };
+    expect((await visit('2026-11-19', '2026-12-03', 'Sample health center')).status).toBe(201);
+    // An older visit whose own next date has passed, then one whose next date is later: neither replaces it.
+    expect((await visit('2026-10-01', '2026-10-15', 'Sample old clinic')).status).toBe(201);
+    expect((await a('GET', '/care')).json.next_visit).toEqual(upcoming);
+    expect((await visit('2026-11-01', '2026-12-20', 'Sample other clinic')).status).toBe(201);
+    expect((await a('GET', '/care')).json.next_visit).toEqual(upcoming);
+    // Each keeps its own next date in the list.
+    const entries = (await a('GET', '/care/records?kind=visits')).json.entries as { next_visit_on: string }[];
+    expect(entries.map((entry) => entry.next_visit_on).sort()).toEqual(['2026-10-15', '2026-12-03', '2026-12-20']);
+    // A newer visit that moves it earlier still sets it.
+    expect((await visit('2026-11-20', '2026-11-27', 'Sample health center')).status).toBe(201);
+    expect((await a('GET', '/care')).json.next_visit).toEqual({ on: '2026-11-27', place: 'Sample health center', place_id: null });
+  });
 });
 
 describe('who may reach a record (5.2, 8.3, T14)', () => {

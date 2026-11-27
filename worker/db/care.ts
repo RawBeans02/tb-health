@@ -10,6 +10,7 @@ import { randomId } from '../crypto.ts';
 import { HttpError } from '../http.ts';
 import type { CheckInHow, Feeling, HouseholdChecked, MissedReason, ResultKind, Stage } from '../labels.ts';
 import type { DoseTime, Mark, StageRow } from '../record.ts';
+import { manilaDate } from '../time.ts';
 import type { Db, Stmt } from './d1.ts';
 import { liveSharesStatement, shareOf, type LiveShare } from './sharing.ts';
 
@@ -347,7 +348,12 @@ export interface NewConsultation {
   nextVisitOn: string | null;
 }
 
-/** A consultation; its next visit, if any, becomes the patient's next visit (B7). */
+/**
+ * A consultation. Its next visit, if any, becomes the patient's next visit (B7), but only when
+ * the date is today or later and no other live consultation was seen later (review TB-R21). So a
+ * visit typed in afterwards (3.2 allows them) never replaces the real upcoming visit with an old
+ * date. The consultation keeps its own next date either way.
+ */
 export async function addConsultation(db: Db, scope: PatientScope, by: { userId: string; role: Role }, entry: NewConsultation, now: number, also: Also = none): Promise<string> {
   const id = randomId();
   await db.batch([
@@ -357,7 +363,15 @@ export async function addConsultation(db: Db, scope: PatientScope, by: { userId:
       .bind(id, scope.patientId, entry.seenOn, entry.place, entry.seenBy, entry.notes, entry.nextVisitOn, by.userId, by.role, now),
     ...also(id),
     ...(entry.nextVisitOn
-      ? [db.prepare('UPDATE patients SET next_visit_on = ?2, next_visit_place = ?3, next_visit_place_id = NULL WHERE user_id = ?1').bind(scope.patientId, entry.nextVisitOn, entry.place)]
+      ? [
+          db
+            .prepare(
+              `UPDATE patients SET next_visit_on = ?2, next_visit_place = ?3, next_visit_place_id = NULL
+               WHERE user_id = ?1 AND ?2 >= ?4
+                 AND NOT EXISTS (SELECT 1 FROM consultations WHERE patient_id = ?1 AND id <> ?5 AND retracted_at IS NULL AND next_visit_on IS NOT NULL AND seen_on > ?6)`,
+            )
+            .bind(scope.patientId, entry.nextVisitOn, entry.place, manilaDate(now), id, entry.seenOn),
+        ]
       : []),
     touch(db, scope, now),
   ]);
