@@ -8,10 +8,19 @@ import { FEELINGS, type Feeling, type HouseholdChecked, type MissedReason, type 
 import type { DoseTime, Mark, StageRow } from '../record.ts';
 import type { FeelingEntry } from '../rule.ts';
 import { audit } from './audit.ts';
-import type { Db } from './d1.ts';
+import type { Db, Stmt } from './d1.ts';
 
 /** The patients this worker has a live share with: the list's every statement starts here. */
 const SHARED = 'SELECT patient_id FROM shares WHERE worker_id = ?1 AND revoked_at IS NULL';
+
+/**
+ * Fails unless this worker's share of the patient is still live, and so rolls back its whole
+ * batch (review TB-R22). It uses SQLite's json() on text that isn't JSON. The router checked the
+ * share a round trip before the batch; this makes the batch check it again, so a "Stop sharing"
+ * in between stops the write or the read. routes/patients.ts then answers 404.
+ */
+export const shareGuard = (db: Db, patientId: string, workerId: string): Stmt =>
+  db.prepare("SELECT CASE WHEN EXISTS (SELECT 1 FROM shares WHERE patient_id = ?1 AND worker_id = ?2 AND revoked_at IS NULL) THEN 1 ELSE json('share ended') END").bind(patientId, workerId);
 
 const rowsOf = <T>(results: { results: unknown[] }[], i: number): T[] => (results[i]?.results ?? []) as T[];
 
@@ -88,7 +97,7 @@ export async function workerList(db: Db, workerId: string, from: string, to: str
   const stages = by(rowsOf<StageRow & { patient_id: string }>(results, 1));
   const times = by(rowsOf<DoseTime & { patient_id: string }>(results, 2));
   const marks = by(rowsOf<Mark & { patient_id: string }>(results, 3));
-  const saves = group(savesOf(rowsOf(results, 4)), (save: FeelingEntry) => save.patientId);
+  const saves = group(savesOf(rowsOf(results, 4)), (save) => save.patientId);
   const last = new Map(rowsOf<{ patient_id: string; last: number }>(results, 5).map((row) => [row.patient_id, row.last]));
   return rowsOf<{ patient_id: string; display_name: string; treatment_start_on: string | null; planned_months: number | null }>(results, 0).map((row) => ({
     id: row.patient_id,
@@ -177,6 +186,8 @@ export async function patientRecord(db: Db, scope: PatientScope, workerId: strin
     db.prepare('SELECT total, under_5, checked FROM households WHERE patient_id = ?1').bind(id),
     // A check-in's answer reads the record for the new status only: its own row is checkin_added.
     ...(viewed ? [audit(db, now, requestId, { actorId: workerId, actorRole: 'worker', action: 'record_viewed', patientId: id, target: `patients:${id}` })] : []),
+    // Last, so the reads keep their places (review TB-R22).
+    shareGuard(db, id, workerId),
   ]);
   const person = rowsOf<{ display_name: string; treatment_start_on: string | null; planned_months: number | null; updated_at: number | null }>(results, 0)[0];
   const medicines = new Map<string, PatientRecord['medicines'][number]>();

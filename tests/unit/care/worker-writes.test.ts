@@ -48,7 +48,7 @@ async function world() {
     return { status: response.status, json: text ? JSON.parse(text) : null };
   };
   const audit = () => raw.prepare("SELECT actor_id, actor_role, patient_id, action, target FROM audit_log WHERE actor_role = 'worker' AND action NOT IN ('record_viewed', 'signup', 'consent_agreed') ORDER BY id").all() as { action: string; target: string; patient_id: string }[];
-  return { raw, patient: as(A), worker: as(W), admin: as(ADMIN), audit };
+  return { db, raw, patient: as(A), worker: as(W), admin: as(ADMIN), audit };
 }
 
 beforeEach(() => {
@@ -87,6 +87,31 @@ describe("a health worker's notes, stage and medicines (5.3; DB11, DB21)", () =>
       ['medicine_added', `medicines:${theirs.json.id}`],
       ['medicine_ended', `medicines:${mine}`],
     ]);
+  });
+
+  it('stops a write or a read when the patient stops sharing after the router checked: 404, and nothing written (review TB-R22)', async () => {
+    const { db, raw, worker } = await world();
+    // The race: "Stop sharing" lands after the router's check, just before the request's own
+    // batch. Only a batch that carries the share check is delayed, so this is that check working.
+    const batch = db.batch.bind(db);
+    db.batch = async (statements) => {
+      if ((statements as unknown as { sql: string }[]).some((s) => s.sql.includes("json('share ended')"))) raw.prepare('UPDATE shares SET revoked_at = 1 WHERE patient_id = ?').run(A);
+      return batch(statements);
+    };
+    const tries: [string, string, unknown][] = [
+      ['POST', `${P}/notes`, { notes: 'Sample record fixture' }],
+      ['POST', `${P}/check-ins`, { how: 'call', agreed: 'Sample record fixture' }],
+      ['POST', `${P}/stage`, { stage: 'intensive' }],
+      ['POST', `${P}/medicines`, { name: 'Sample tablet', times: ['07:00'] }],
+      ['GET', P, undefined],
+    ];
+    for (const [method, path, body] of tries) {
+      raw.prepare('UPDATE shares SET revoked_at = NULL WHERE patient_id = ?').run(A);
+      expect([method, path, (await worker(method, path, body)).status]).toEqual([method, path, 404]);
+    }
+    const written = raw.prepare('SELECT (SELECT count(*) FROM consultations) + (SELECT count(*) FROM check_ins) + (SELECT count(*) FROM stage_changes) + (SELECT count(*) FROM medicines) AS n').get();
+    expect(written).toEqual({ n: 0 });
+    expect(raw.prepare("SELECT count(*) AS n FROM audit_log WHERE actor_id = ? AND action NOT IN ('signup', 'consent_agreed')").get(W)).toEqual({ n: 0 });
   });
 
   it("refuses a health worker's medicine past the patient's cap, with no audit row (review TB-R6)", async () => {

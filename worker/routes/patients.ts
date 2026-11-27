@@ -10,7 +10,7 @@ import { audit, auditWhen, type AuditAction } from '../db/audit.ts';
 import { addCheckIn, addConsultation, addMedicine, answerQuestion, endMedicine, setStage, type Also } from '../db/care.ts';
 import type { Stmt } from '../db/d1.ts';
 import { clearFailures, failRedeem, redeemPatientCode, stopShare } from '../db/sharing.ts';
-import { patientRecord, workerList } from '../db/worker-view.ts';
+import { patientRecord, shareGuard, workerList } from '../db/worker-view.ts';
 import { empty, HttpError, json } from '../http.ts';
 import { scoped, signedIn, type Ctx } from '../router.ts';
 import { addDays, manilaDate } from '../time.ts';
@@ -99,7 +99,7 @@ export async function getPatient(ctx: Ctx): Promise<Response> {
   const worker = signedIn(ctx);
   const today = manilaDate(ctx.now);
   const from = since(today, Math.max(RECORD_DAYS, RULE_DAYS));
-  const record = await patientRecord(ctx.env.DB, scope, worker.userId, { from, to: today, feelFrom: since(today, FEEL_DAYS) }, ctx.now, ctx.requestId);
+  const record = await whileShared(ctx, () => patientRecord(ctx.env.DB, scope, worker.userId, { from, to: today, feelFrom: since(today, FEEL_DAYS) }, ctx.now, ctx.requestId));
   const rule = needsCheckIn({ stages: record.stages, times: record.times, marks: record.marks, feelings: record.saves, lastCheckIn: record.checkIns[0]?.contacted_at ?? null }, ctx.now);
   const fortnight = days(record.stages, record.times, record.marks, since(today, RECORD_DAYS), today, today);
   const why = new Map(record.reasons.map((row) => [row.missed_on, row.reason]));
@@ -145,6 +145,29 @@ const audited =
   (ctx: Ctx, action: AuditAction, table: string): Also =>
   (id: string): Stmt[] => [audit(ctx.env.DB, ctx.now, ctx.requestId, { actorId: signedIn(ctx).userId, actorRole: 'worker', action, patientId: scoped(ctx).patientId, target: `${table}:${id}` })];
 
+/**
+ * A worker write's extra statements, with the share checked again inside its batch (review
+ * TB-R22). The batch rolls back if the patient stopped sharing after the router's check.
+ */
+const inShare =
+  (ctx: Ctx, also: Also): Also =>
+  (id: string): Stmt[] => [shareGuard(ctx.env.DB, scoped(ctx).patientId, signedIn(ctx).userId), ...also(id)];
+
+/**
+ * Runs a health worker's write or read. If it failed and the share has ended since the router
+ * checked it, the answer is the router's own for an ended share: 404 (review TB-R22).
+ */
+async function whileShared<T>(ctx: Ctx, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    const live = await ctx.env.DB.prepare('SELECT 1 AS live FROM shares WHERE patient_id = ?1 AND worker_id = ?2 AND revoked_at IS NULL').bind(scoped(ctx).patientId, signedIn(ctx).userId).first();
+    if (!live) throw new HttpError(404, 'not_found');
+    throw error;
+  }
+}
+
 /** POST /worker/patients/{pid}/notes: a consultation dated today, by this worker (DB11); its next visit, if any, is the patient's (B7). */
 export async function postNote(ctx: Ctx): Promise<Response> {
   const day = manilaDate(ctx.now);
@@ -155,7 +178,7 @@ export async function postNote(ctx: Ctx): Promise<Response> {
   fields.done();
   const worker = workerOf(ctx);
   const entry = { seenOn: day, place: null, seenBy: worker.name, notes: notes as string, nextVisitOn: nextVisitOn ?? null };
-  const id = await addConsultation(ctx.env.DB, scoped(ctx), { userId: worker.userId, role: 'worker' }, entry, ctx.now, audited(ctx, 'note_added', 'consultations'));
+  const id = await whileShared(ctx, () => addConsultation(ctx.env.DB, scoped(ctx), { userId: worker.userId, role: 'worker' }, entry, ctx.now, inShare(ctx, audited(ctx, 'note_added', 'consultations'))));
   return json(201, { id });
 }
 
@@ -165,7 +188,7 @@ export async function postWorkerStage(ctx: Ctx): Promise<Response> {
   const stage = fields.oneOf('stage', STAGES);
   fields.done();
   const day = manilaDate(ctx.now);
-  await setStage(ctx.env.DB, scoped(ctx), { userId: signedIn(ctx).userId, role: 'worker' }, stage as (typeof STAGES)[number], day, ctx.now, audited(ctx, 'stage_set', 'stage_changes'));
+  await whileShared(ctx, () => setStage(ctx.env.DB, scoped(ctx), { userId: signedIn(ctx).userId, role: 'worker' }, stage as (typeof STAGES)[number], day, ctx.now, inShare(ctx, audited(ctx, 'stage_set', 'stage_changes'))));
   return json(201, { stage, effective_on: day });
 }
 
@@ -176,10 +199,10 @@ export async function postCheckIn(ctx: Ctx): Promise<Response> {
   const agreed = fields.text('agreed', 1000);
   fields.done();
   const scope = scoped(ctx);
-  const id = await addCheckIn(ctx.env.DB, scope, workerOf(ctx), { how: how as (typeof CHECK_IN_HOWS)[number], agreed: agreed as string }, ctx.now, audited(ctx, 'checkin_added', 'check_ins'));
+  const id = await whileShared(ctx, () => addCheckIn(ctx.env.DB, scope, workerOf(ctx), { how: how as (typeof CHECK_IN_HOWS)[number], agreed: agreed as string }, ctx.now, inShare(ctx, audited(ctx, 'checkin_added', 'check_ins'))));
   // The status the list now shows, from the same rule (4.1): the record's read, without its audit row.
   const today = manilaDate(ctx.now);
-  const record = await patientRecord(ctx.env.DB, scope, signedIn(ctx).userId, { from: since(today, Math.max(RECORD_DAYS, RULE_DAYS)), to: today, feelFrom: since(today, FEEL_DAYS) }, ctx.now, ctx.requestId, false);
+  const record = await whileShared(ctx, () => patientRecord(ctx.env.DB, scope, signedIn(ctx).userId, { from: since(today, Math.max(RECORD_DAYS, RULE_DAYS)), to: today, feelFrom: since(today, FEEL_DAYS) }, ctx.now, ctx.requestId, false));
   const rule = needsCheckIn({ stages: record.stages, times: record.times, marks: record.marks, feelings: record.saves, lastCheckIn: record.checkIns[0]?.contacted_at ?? null }, ctx.now);
   return json(201, { id, status: rule.status, open: rule.open, reasons: reasonsOf(rule.reasons) });
 }
@@ -196,7 +219,7 @@ export async function postAnswer(ctx: Ctx): Promise<Response> {
   const also: Also = (id) => [
     auditWhen(ctx.env.DB, ctx.now, ctx.requestId, { actorId: worker.userId, actorRole: 'worker', action: 'answer_added', patientId: scope.patientId, target: `questions:${id}` }, 'EXISTS (SELECT 1 FROM questions WHERE id = ?8 AND patient_id = ?4 AND retracted_at IS NULL AND answer IS NULL)', id),
   ];
-  await answerQuestion(ctx.env.DB, scope, worker, qid, answer as string, ctx.now, also);
+  await whileShared(ctx, () => answerQuestion(ctx.env.DB, scope, worker, qid, answer as string, ctx.now, inShare(ctx, also)));
   return json(200, { id: qid, answer, answered_by_name: worker.name, answered_at: iso(ctx.now) });
 }
 
@@ -211,7 +234,7 @@ export async function postWorkerMedicine(ctx: Ctx): Promise<Response> {
   const also: Also = (id) => [
     auditWhen(ctx.env.DB, ctx.now, ctx.requestId, { actorId: worker, actorRole: 'worker', action: 'medicine_added', patientId: scope.patientId, target: `medicines:${id}` }, 'EXISTS (SELECT 1 FROM medicines WHERE id = ?8)', id),
   ];
-  const id = await addMedicine(ctx.env.DB, scope, { userId: worker, role: 'worker' }, medicineFields(ctx, day), day, ctx.now, also);
+  const id = await whileShared(ctx, () => addMedicine(ctx.env.DB, scope, { userId: worker, role: 'worker' }, medicineFields(ctx, day), day, ctx.now, inShare(ctx, also)));
   return json(201, { id });
 }
 
@@ -225,7 +248,7 @@ export async function postWorkerMedicineEnd(ctx: Ctx): Promise<Response> {
   const also: Also = (id) => [
     auditWhen(ctx.env.DB, ctx.now, ctx.requestId, { actorId: worker, actorRole: 'worker', action: 'medicine_ended', patientId: scope.patientId, target: `medicines:${id}` }, 'EXISTS (SELECT 1 FROM medicines WHERE id = ?8 AND patient_id = ?4 AND ended_at IS NULL AND starts_on <= ?9)', id, endsOn),
   ];
-  await endMedicine(ctx.env.DB, scope, { userId: worker, role: 'worker' }, mid, endsOn, ctx.now, also);
+  await whileShared(ctx, () => endMedicine(ctx.env.DB, scope, { userId: worker, role: 'worker' }, mid, endsOn, ctx.now, inShare(ctx, also)));
   return json(200, { id: mid, ends_on: endsOn });
 }
 
