@@ -4,7 +4,7 @@
 // can, so run.sh's T10 scan of the Worker's log covers them. The 429 tests use up the hour's
 // tries and then clear share_tries through write(), the one seam that changes D1 from outside.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { adminCookie, API_HEADERS, api, apiHeaders, freshCode, login, OTHER_PIN, patientCookie, phone, rows, sessionCookie, TEST_CODE, workerCookie, write } from './helpers.ts';
+import { adminCookie, API_HEADERS, api, apiHeaders, freshCode, login, OTHER_PIN, patientCookie, phone, rows, sessionCookie, shownName, TEST_CODE, workerCookie, write } from './helpers.ts';
 
 let admin = '';
 let patient = '';
@@ -148,7 +148,7 @@ describe("the health worker's writes (5.3; phase D's D6)", () => {
     expect(back.status).toBe(200);
     worker.cookie = sessionCookie(back);
     expect((await api('GET', `/worker/patients/${pid}`, { cookie: worker.cookie })).json).toEqual({ error: { code: 'not_found' } });
-    expect((await api('POST', `/admin/workers/${worker.id}/verify`, { body: { note: "Called the facility's listed number" }, cookie: admin })).status).toBe(200);
+    expect((await api('POST', `/admin/workers/${worker.id}/verify`, { body: { note: "Called the facility's listed number", display_name: shownName(worker.id) }, cookie: admin })).status).toBe(200);
     expect((await api('GET', `/worker/patients/${pid}`, { cookie: worker.cookie })).status).toBe(200);
   });
 
@@ -158,7 +158,7 @@ describe("the health worker's writes (5.3; phase D's D6)", () => {
     expect((await api('GET', `/worker/patients/${pid}`, { cookie: worker.cookie })).status).toBe(404);
     write('DELETE FROM share_tries');
     expect((await api('POST', '/care/shares/preview', { body: { worker_code: workerCode }, cookie: patient })).status).toBe(404);
-    expect((await api('POST', `/admin/workers/${worker.id}/verify`, { body: { note: "Called the facility's listed number" }, cookie: admin })).status).toBe(200);
+    expect((await api('POST', `/admin/workers/${worker.id}/verify`, { body: { note: "Called the facility's listed number", display_name: 'Sample record fixture renamed' }, cookie: admin })).status).toBe(200);
     expect((await api('DELETE', `/worker/patients/${pid}`, { body: {}, cookie: worker.cookie })).status).toBe(204);
     expect((await api('GET', `/worker/patients/${pid}`, { cookie: worker.cookie })).status).toBe(404);
   });

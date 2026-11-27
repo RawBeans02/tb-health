@@ -86,7 +86,12 @@ describe('care-admin.mjs against the local Worker (RUNBOOK 3, steps 10 and 11)',
     said.length = 0;
     await run(BASE, ADMIN, 'workers', [], { ask: typed(PIN), say });
     expect(said.find((line) => line.startsWith(worker))).toMatch(/ NOT verified /);
-    await run(BASE, ADMIN, 'verify', [worker, "Called the facility's listed number"], { ask: typed(PIN), say });
+    // verify shows the name and facility, and verifies only on a yes (review TB-R9).
+    said.length = 0;
+    await expect(run(BASE, ADMIN, 'verify', [worker, "Called the facility's listed number"], { ask: typed(PIN, 'no'), say })).rejects.toThrow(/not confirmed/);
+    expect(said).toContain(`${worker} is "Sample record fixture worker two" at ${FACILITY}, not verified yet.`);
+    await run(BASE, ADMIN, 'verify', [worker, "Called the facility's listed number"], { ask: typed(PIN, 'yes'), say });
+    expect(said).toContain(`${worker} is verified, as "Sample record fixture worker two".`);
     said.length = 0;
     await run(BASE, ADMIN, 'workers', [], { ask: typed(PIN), say });
     expect(said.find((line) => line.startsWith(worker))).toMatch(/^\S+ {2}verified /);

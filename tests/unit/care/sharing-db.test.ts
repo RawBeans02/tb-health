@@ -50,8 +50,8 @@ async function world() {
     if (role !== 'admin') await addPerson(db, NOW, 'r', { userId: id, role, displayName: `Sample ${id}`, lang: 'en', noticeVersion: 'care-draft-1', ...(role === 'worker' ? { facilityId: 'sample-facility' } : {}) });
   }
   const admin = { db, now: NOW, requestId: 'r', actorId: 'admin' };
-  await verifyWorker(admin, 'w1', 'Called the facility');
-  await verifyWorker(admin, 'w3', 'Called the facility');
+  await verifyWorker(admin, 'w1', 'Called the facility', 'Sample w1');
+  await verifyWorker(admin, 'w3', 'Called the facility', 'Sample w3');
   await suspendWorker(admin, 'w3');
   const code = (id: string) => (raw.prepare('SELECT share_code FROM workers WHERE user_id = ?').get(id) as { share_code: string }).share_code;
   const audit = () => raw.prepare("SELECT actor_id, actor_role, patient_id, action, target FROM audit_log WHERE action NOT IN ('signup', 'consent_agreed', 'worker_verified', 'worker_suspended') ORDER BY id").all();

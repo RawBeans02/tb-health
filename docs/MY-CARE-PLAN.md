@@ -781,7 +781,7 @@ The role is never chosen at log-in (13.14): it comes from the account.
 | `GET /admin/invitations` | none | Invitations without codes |
 | `POST /admin/invitations/{id}/revoke` | none | 200 |
 | `GET /admin/workers` | none | Name, facility, verified, suspended, and the **number** of live shares only |
-| `POST /admin/workers/{uid}/verify` | `note` (how it was checked) | 200 |
+| `POST /admin/workers/{uid}/verify` | `note` (how it was checked), `display_name` (the name the admin checked, as `GET /admin/workers` showed it) | 200; 409 `name_changed` if the worker renamed since, with no change and no audit row (review TB-R9) |
 | `POST /admin/workers/{uid}/suspend` | `note` | 200; ends the worker's sessions; their patients' shares stop answering at once |
 | `POST /admin/allowlist` and `POST /admin/allowlist/remove` | `phone`, `label` | 200. **Alpha only**: production answers 404 |
 

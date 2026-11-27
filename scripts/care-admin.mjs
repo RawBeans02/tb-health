@@ -9,7 +9,7 @@
 //   node scripts/care-admin.mjs <site> <admin number> allow <number> <label>   a tester's made-up number on the allow-list
 //   node scripts/care-admin.mjs <site> <admin number> invite <number> <facility id>   a health worker's invitation; prints its code
 //   node scripts/care-admin.mjs <site> <admin number> workers               the health workers, verified or not
-//   node scripts/care-admin.mjs <site> <admin number> verify <user id> "<how it was checked>"
+//   node scripts/care-admin.mjs <site> <admin number> verify <user id> "<how it was checked>"   shows the name and facility; verifies on a yes
 //   node scripts/care-admin.mjs <site> <admin number> suspend <user id>      a health worker suspended; their sessions end
 //   node scripts/care-admin.mjs <site> <admin number> invitations            the invitations: open, used, revoked or expired
 //   node scripts/care-admin.mjs <site> <admin number> revoke <invitation id> an invitation's code no longer signs anyone up
@@ -116,9 +116,18 @@ export async function run(site, admin, command, args, { ask, say, fetcher = fetc
       if (workers.length === 0) say('No health workers yet.');
       for (const w of workers) say(`${w.id}  ${w.verified ? 'verified' : 'NOT verified'}${w.suspended ? ', suspended' : ''}  ${w.display_name ?? ''}  ${w.facility_id ?? ''}`);
     } else if (command === 'verify') {
+      // Verified under the name the admin checked (review TB-R9). The script shows the current
+      // name and facility and asks for a yes. The API refuses if the name changes after that.
       const [uid, note] = args;
-      await api.expect(200, 'the verification', 'POST', `/admin/workers/${encodeURIComponent(uid)}/verify`, { note });
-      say(`${uid} is verified.`);
+      const list = await api.expect(200, 'the health workers', 'GET', '/admin/workers');
+      const worker = (Array.isArray(list?.workers) ? list.workers : []).find((w) => w.id === uid);
+      if (!worker) throw new Refused(`no health worker has the id ${uid}: see \`workers\``);
+      say(`${uid} is "${worker.display_name}" at ${worker.facility_id}, ${worker.verified ? 'already verified' : 'not verified yet'}.`);
+      if ((await ask('Is that the name and facility you checked? Type yes to verify: ')).trim().toLowerCase() !== 'yes') throw new Refused('not verified: the name and facility were not confirmed');
+      const answer = await api.call('POST', `/admin/workers/${encodeURIComponent(uid)}/verify`, { note, display_name: worker.display_name });
+      if (answer.status === 409 && answer.json?.error?.code === 'name_changed') throw new Refused('not verified: the worker changed their name just now. Check the new name, then run verify again');
+      if (answer.status !== 200) throw refusal('the verification', answer);
+      say(`${uid} is verified, as "${worker.display_name}".`);
     } else if (command === 'suspend') {
       const [uid] = args;
       const answer = await api.call('POST', `/admin/workers/${encodeURIComponent(uid)}/suspend`, {});

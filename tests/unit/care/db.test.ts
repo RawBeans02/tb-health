@@ -84,12 +84,27 @@ describe('people (db/people.ts against the schema)', () => {
     await addPerson(db, NOW, 'r', { userId: 'w1', role: 'worker', displayName: 'Sample worker', lang: 'en', noticeVersion: 'care-draft-1', facilityId: 'sample-facility' });
     expect(raw.prepare('SELECT facility_id, length(share_code) AS n, verified_at FROM workers').get()).toEqual({ facility_id: 'sample-facility', n: 8, verified_at: null });
     const admin = { db, now: NOW, requestId: 'r', actorId: 'admin' };
-    await verifyWorker(admin, 'w1', 'Called the facility');
+    await verifyWorker(admin, 'w1', 'Called the facility', 'Sample worker');
     await clearVerification(db, 'w1');
     expect(raw.prepare('SELECT verified_at, verified_by, verification_note FROM workers').get()).toEqual({ verified_at: null, verified_by: null, verification_note: null });
     await auditPinReset(db, NOW, 'r', 'w1', 'worker');
-    await verifyWorker(admin, 'w1', 'Called the facility again');
+    await verifyWorker(admin, 'w1', 'Called the facility again', 'Sample worker');
     expect(raw.prepare("SELECT count(*) AS n FROM audit_log WHERE action IN ('pin_reset', 'worker_verified')").get()).toEqual({ n: 3 });
+  });
+
+  it('verifies under the name the admin checked only: a rename since gives 409 name_changed, with no change and no row (review TB-R9)', async () => {
+    const { db, raw } = sqlite();
+    user(raw, 'admin', P(9));
+    user(raw, 'w1', P(3));
+    await addPerson(db, NOW, 'r', { userId: 'w1', role: 'worker', displayName: 'Sample worker', lang: 'en', noticeVersion: 'care-draft-1', facilityId: 'sample-facility' });
+    raw.prepare("UPDATE profiles SET display_name = 'Sample colleague' WHERE user_id = 'w1'").run();
+    const admin = { db, now: NOW, requestId: 'r', actorId: 'admin' };
+    await expect(verifyWorker(admin, 'w1', 'Called the facility', 'Sample worker')).rejects.toMatchObject({ status: 409, code: 'name_changed' });
+    expect(raw.prepare('SELECT verified_at FROM workers').get()).toEqual({ verified_at: null });
+    expect(raw.prepare("SELECT count(*) AS n FROM audit_log WHERE action = 'worker_verified'").get()).toEqual({ n: 0 });
+    await verifyWorker(admin, 'w1', 'Called the facility', 'Sample colleague');
+    expect(raw.prepare('SELECT verified_by FROM workers').get()).toEqual({ verified_by: 'admin' });
+    await expect(verifyWorker(admin, 'w1', 'Called the facility', 'Sample colleague')).rejects.toMatchObject({ status: 409, code: 'already_verified' });
   });
 
   it('changes a profile, and adds and removes allow-list numbers', async () => {

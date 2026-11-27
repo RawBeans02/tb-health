@@ -182,11 +182,14 @@ export async function workerCookie(admin: string, number: string, facility = 'sa
   }
   const id = rows<{ id: string }>('SELECT id FROM "user" WHERE phoneNumber = ?', number)[0]?.id ?? '';
   if (!(await api('GET', '/worker', { cookie })).json.verified) {
-    const verified = await api('POST', `/admin/workers/${id}/verify`, { body: { note: "Called the facility's listed number" }, cookie: admin });
+    const verified = await api('POST', `/admin/workers/${id}/verify`, { body: { note: "Called the facility's listed number", display_name: shownName(id) }, cookie: admin });
     if (verified.status !== 200) throw new Error(`verify ${verified.status} ${verified.text}`);
   }
   return { cookie, id };
 }
+
+/** A worker's display name now, as GET /admin/workers shows it: the name an admin checks and verifies under (review TB-R9). */
+export const shownName = (userId: string): string => rows<{ display_name: string }>('SELECT display_name FROM profiles WHERE user_id = ?', userId)[0]?.display_name ?? '';
 
 /** The six headers every API answer carries (5.1). */
 export const API_HEADERS = {

@@ -2,7 +2,7 @@
 // (MY-CARE-PLAN 5.3, 8.2; decision 2; T1, T3, T5, T14; review findings http-A1, data-A6).
 // Number 3 (a health worker), and number 6, which must stay without an account.
 import { describe, expect, it } from 'vitest';
-import { adminCookie, allowList, api, freshCode, login, OTHER_PIN, phone, PIN, rows, sessionCookie, signupBody, TEST_CODE, write } from './helpers.ts';
+import { adminCookie, allowList, api, freshCode, login, OTHER_PIN, phone, PIN, rows, sessionCookie, shownName, signupBody, TEST_CODE, write } from './helpers.ts';
 
 const P3 = phone(3);
 const SPARE = phone(6);
@@ -70,9 +70,9 @@ describe('invitations (5.3, T5)', () => {
 describe('verifying and suspending health workers (decision 2, T1, T3, T5)', () => {
   it('refuses a verification note with a number in it, then verifies; the worker gets a code', async () => {
     const id = workerId();
-    const noted = await api('POST', `/admin/workers/${id}/verify`, { body: { note: 'Called the facility, reference 00000' }, cookie: admin });
+    const noted = await api('POST', `/admin/workers/${id}/verify`, { body: { note: 'Called the facility, reference 00000', display_name: 'Sample health worker' }, cookie: admin });
     expect(noted.json).toEqual({ error: { code: 'validation', fields: { note: 'has_number' } } });
-    expect((await api('POST', `/admin/workers/${id}/verify`, { body: { note: "Called the facility's listed number" }, cookie: admin })).status).toBe(200);
+    expect((await api('POST', `/admin/workers/${id}/verify`, { body: { note: "Called the facility's listed number", display_name: 'Sample health worker' }, cookie: admin })).status).toBe(200);
     const status = await api('GET', '/worker', { cookie: worker });
     expect(status.json).toMatchObject({ verified: true, suspended: false });
     expect(status.json.share_code).toMatch(/^TBPH-/);
@@ -93,7 +93,14 @@ describe('verifying and suspending health workers (decision 2, T1, T3, T5)', () 
     expect(renamed.json).toMatchObject({ display_name: 'Sample health worker two', verified: false });
     expect((await api('GET', '/worker', { cookie: worker })).json).toEqual({ verified: false, suspended: false, facility_id: FACILITY });
     expect(rows("SELECT count(*) AS n FROM audit_log WHERE action = 'name_changed' AND actor_id = ?", id)[0]).toEqual({ n: 1 });
-    expect((await api('POST', `/admin/workers/${id}/verify`, { body: { note: 'Called the facility about the new name' }, cookie: admin })).status).toBe(200);
+    // Verified only under the name the admin checked (review TB-R9): the old one is refused, with no row.
+    const verifiedRows = () => rows("SELECT count(*) AS n FROM audit_log WHERE action = 'worker_verified' AND target = ?", `workers:${id}`)[0];
+    const before = verifiedRows();
+    const stale = await api('POST', `/admin/workers/${id}/verify`, { body: { note: 'Called the facility about the new name', display_name: 'Sample health worker' }, cookie: admin });
+    expect(stale.json).toEqual({ error: { code: 'name_changed' } });
+    expect(verifiedRows()).toEqual(before);
+    expect((await api('GET', '/worker', { cookie: worker })).json).toMatchObject({ verified: false });
+    expect((await api('POST', `/admin/workers/${id}/verify`, { body: { note: 'Called the facility about the new name', display_name: 'Sample health worker two' }, cookie: admin })).status).toBe(200);
   });
 
   it("ends a worker's session after 8 hours idle (T3)", async () => {
@@ -115,7 +122,7 @@ describe('verifying and suspending health workers (decision 2, T1, T3, T5)', () 
     worker = sessionCookie(await login(P3, OTHER_PIN));
     const status = await api('GET', '/worker', { cookie: worker });
     expect(status.json).toEqual({ verified: false, suspended: false, facility_id: FACILITY });
-    expect((await api('POST', `/admin/workers/${workerId()}/verify`, { body: { note: 'Called the facility again' }, cookie: admin })).status).toBe(200);
+    expect((await api('POST', `/admin/workers/${workerId()}/verify`, { body: { note: 'Called the facility again', display_name: shownName(workerId()) }, cookie: admin })).status).toBe(200);
   });
 
   it("suspends a worker, ending their sessions; a retry still ends them, then answers 409 (http-A1)", async () => {

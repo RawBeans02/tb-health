@@ -2,7 +2,7 @@
 // Every change and its audit row go in one batch. A check before a change can race with
 // another admin's change; the change itself is conditional, so the worst a race leaves is a
 // second audit row for an action that happened once.
-import { audit } from './audit.ts';
+import { audit, auditWhen } from './audit.ts';
 import type { Db } from './d1.ts';
 import type { Lang } from '../access.ts';
 import { hmac, newCode, randomId } from '../crypto.ts';
@@ -232,15 +232,35 @@ async function workerRow(db: Db, userId: string) {
   return row;
 }
 
-/** Verifies a worker (decision 2), with how it was checked. Never an ID or licence number (0002). */
-export async function verifyWorker(who: Who, userId: string, note: string): Promise<void> {
+/**
+ * Verifies a worker (decision 2), with how it was checked: never an ID or licence number (0002).
+ * - **The name:** the worker is verified under the name the admin checked (review TB-R9). The
+ *   change and its audit row hold only while the display name is still `checkedName`.
+ * - **A rename:** a pending worker can rename at any time, and a rename after the admin's check
+ *   leaves them unverified, with 409 name_changed.
+ */
+export async function verifyWorker(who: Who, userId: string, note: string, checkedName: string): Promise<void> {
   if ((await workerRow(who.db, userId)).verified_at !== null) throw new HttpError(409, 'already_verified');
-  await who.db.batch([
+  const results = await who.db.batch([
+    // Just before the change, on its own condition (audit.ts auditWhen).
+    auditWhen(
+      who.db,
+      who.now,
+      who.requestId,
+      { actorId: who.actorId, actorRole: 'admin', action: 'worker_verified', target: `workers:${userId}` },
+      'EXISTS (SELECT 1 FROM workers w JOIN profiles p ON p.user_id = w.user_id WHERE w.user_id = ?8 AND w.verified_at IS NULL AND p.display_name = ?9)',
+      userId,
+      checkedName,
+    ),
     who.db
-      .prepare('UPDATE workers SET verified_by = ?2, verified_at = ?3, verification_note = ?4 WHERE user_id = ?1 AND verified_at IS NULL')
-      .bind(userId, who.actorId, who.now, note),
-    audit(who.db, who.now, who.requestId, { actorId: who.actorId, actorRole: 'admin', action: 'worker_verified', target: `workers:${userId}` }),
+      .prepare(
+        'UPDATE workers SET verified_by = ?2, verified_at = ?3, verification_note = ?4 WHERE user_id = ?1 AND verified_at IS NULL AND EXISTS (SELECT 1 FROM profiles WHERE user_id = ?1 AND display_name = ?5) RETURNING user_id',
+      )
+      .bind(userId, who.actorId, who.now, note, checkedName),
   ]);
+  if ((results[1]?.results ?? []).length > 0) return;
+  if ((await workerRow(who.db, userId)).verified_at !== null) throw new HttpError(409, 'already_verified');
+  throw new HttpError(409, 'name_changed');
 }
 
 /**

@@ -66,12 +66,17 @@ export async function getWorkers(ctx: Ctx): Promise<Response> {
   });
 }
 
-/** How the admin checked, in at most 200 characters, with no ID, licence or phone number (0002). */
+/**
+ * How the admin checked, in at most 200 characters, with no ID, licence or phone number (0002),
+ * and the name the admin checked. That's the worker's display name as `GET /admin/workers` showed
+ * it; if it has changed since, 409 name_changed (review TB-R9).
+ */
 export async function postVerifyWorker(ctx: Ctx): Promise<Response> {
-  const fields = new Fields(ctx.body, ['note']);
+  const fields = new Fields(ctx.body, ['note', 'display_name']);
   const note = fields.line('note', 200, { noNumbers: true });
+  const checkedName = fields.line('display_name', 60);
   fields.done();
-  await verifyWorker(who(ctx), param(ctx, 'uid'), note as string);
+  await verifyWorker(who(ctx), param(ctx, 'uid'), note as string, checkedName as string);
   return json(200, { id: param(ctx, 'uid'), verified: true });
 }
 
