@@ -4,6 +4,7 @@
 // number has an account gets the same answer as the case where it doesn't (T20).
 import { loadCaller, type Caller } from '../access.ts';
 import { audit } from '../db/audit.ts';
+import { eraseAccount } from '../db/erase.ts';
 import { addPerson, allowListed, auditPinReset, clearVerification, openInvitation, reopenInvitation, useInvitation } from '../db/people.ts';
 import { checkCode, CODE_PURPOSES, phoneKey, sendCode } from '../codes.ts';
 import { hmac, readCode, readSetupSecret, sha256Hex } from '../crypto.ts';
@@ -109,7 +110,10 @@ export async function postSignup(ctx: Ctx): Promise<Response> {
     // A sign-up that died half-way (its request killed, say) leaves a user with no profile. The
     // code proves the number, so that user goes, rather than blocking the number for good (spike-A9).
     if (await loadCaller(env.DB, existing.userId)) throw new HttpError(409, 'phone_taken');
-    await ctx.accounts.remove(existing.userId);
+    // Removed only if it still has no profile, checked inside the deletion's own batch (review
+    // TB-R11): a sign-up for the same number that finished a moment ago keeps its account.
+    const unfinished = { userId: existing.userId, role: null, phone: phone as string, phoneKey: await phoneKey(env, phone as string), by: 'system', only: { when: 'unfinished' } } as const;
+    if (!(await eraseAccount(env.DB, ctx.now, ctx.requestId, unfinished))) throw new HttpError(409, 'phone_taken');
   }
   const started = await ctx.accounts.create({ phone: phone as string, pin: pin as string });
   try {
@@ -165,8 +169,16 @@ export async function postLogin(ctx: Ctx): Promise<Response> {
   }
 
   const codeOk = !before.needsCode || (await checkCode(env, phone, 'login', code as string, ctx.now)) === 'ok';
+  // The PIN hash before the check: if a reset writes a new one while this log-in checks the old
+  // PIN, the session this log-in starts must not outlive the reset (review TB-R7). Read for every
+  // number, known or not, so the work stays the same (T20).
+  const hashBefore = await ctx.accounts.pinHashOf(phone);
   // An unknown number, a wrong PIN or a wrong code: the same work and the same answer (T20).
   const result = codeOk ? await ctx.accounts.signIn(phone, pin) : { ok: false as const, userId: (await ctx.accounts.findByPhone(phone))?.userId ?? null };
+  if (result.ok && (await ctx.accounts.pinHashOf(phone)) !== hashBefore) {
+    await ctx.accounts.endAll(result.started.userId);
+    throw new HttpError(401, 'invalid_login');
+  }
   if (!result.ok) {
     const failed = result.userId ? await loadCaller(env.DB, result.userId) : null;
     const actor = failed ? { actorId: failed.userId, actorRole: failed.role } : { actorId: null, actorRole: 'system' as const };
@@ -212,6 +224,9 @@ export async function postResetPin(ctx: Ctx): Promise<Response> {
   if (!account || !caller || caller.role === 'admin') throw new HttpError(401, 'invalid_code');
   if (caller.role === 'worker') await clearVerification(env.DB, caller.userId);
   if (!(await ctx.accounts.resetPin(phone, pin))) throw new HttpError(401, 'invalid_code');
+  // Every session again, after the library's own ending, so one a racing log-in started in
+  // between goes too (review TB-R7; postLogin checks the hash from its side).
+  await ctx.accounts.endAll(caller.userId);
   await auditPinReset(env.DB, ctx.now, ctx.requestId, caller.userId, caller.role);
   await afterReset(env.DB, await phoneKey(env, phone));
   return empty(204);
@@ -243,6 +258,9 @@ export async function postAdminSetup(ctx: Ctx): Promise<Response> {
   const caller = account ? await loadCaller(env.DB, account.userId) : null;
   if (!account || !caller || caller.role !== 'admin' || account.hasPin) throw new HttpError(401, 'invalid_code');
   if (!(await ctx.accounts.resetPin(phone, pin))) throw new HttpError(401, 'invalid_code');
+  // Every session again, after the library's own ending, so one a racing log-in started in
+  // between goes too (review TB-R7; postLogin checks the hash from its side).
+  await ctx.accounts.endAll(caller.userId);
   await auditPinReset(env.DB, ctx.now, ctx.requestId, caller.userId, caller.role);
   await afterReset(env.DB, await phoneKey(env, phone));
   return empty(204);

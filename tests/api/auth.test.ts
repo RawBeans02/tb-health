@@ -102,6 +102,18 @@ describe('sign-up (5.3, T1, T2, T18, decision 6)', () => {
     await freshCode(P2, 'signup');
     expect((await api('POST', '/auth/signup', { body: signupBody(P2) })).json).toEqual({ error: { code: 'phone_taken' } });
   });
+
+  it('clears a sign-up that died half-way through erase, audited as the system, then signs up (spike-A9; review TB-R11)', async () => {
+    const number = '+639000000711';
+    const halfMade = 'madeUpHalfMadeSignup000000000001';
+    await allowList(admin, number);
+    write('INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt, phoneNumber, phoneNumberVerified) VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5, 1)', halfMade, 'account', `${halfMade}@users.invalid`, new Date().toISOString(), number);
+    await freshCode(number, 'signup');
+    expect((await api('POST', '/auth/signup', { body: signupBody(number) })).status).toBe(201);
+    expect(rows('SELECT count(*) AS n FROM "user" WHERE id = ?', halfMade)).toEqual([{ n: 0 }]);
+    expect(rows('SELECT actor_role, action FROM audit_log WHERE target = ?', `user:${halfMade}`)).toEqual([{ actor_role: 'system', action: 'account_deleted' }]);
+    expect(rows('SELECT p.role FROM profiles p JOIN "user" u ON u.id = p.user_id WHERE u.phoneNumber = ?', number)).toEqual([{ role: 'patient' }]);
+  });
 });
 
 describe('log-in (5.3, T2, T20, T24)', () => {

@@ -237,6 +237,13 @@ export function accountsFor(env: Env): Accounts {
       return hasher().verify(account.password, pin);
     },
 
+    async pinHashOf(phone) {
+      const { internalAdapter } = await auth().$context;
+      const user = await userByPhone(phone);
+      const account = await internalAdapter.findCredentialAccount(user?.id ?? '');
+      return account?.password ?? null;
+    },
+
     async resetPin(phone, pin) {
       gate.phone = phone;
       try {

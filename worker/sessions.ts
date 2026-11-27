@@ -59,6 +59,12 @@ export interface Accounts {
   /** Checks a signed-in user's PIN without starting a session (log out everywhere). */
   checkPin(userId: string, pin: string): Promise<boolean>;
   /**
+   * The PIN hash a number's account holds now, or null. A log-in reads it before and after, so a
+   * log-in racing a PIN reset doesn't keep a session (review TB-R7). An unknown number costs the
+   * same two reads as a known one (T20).
+   */
+  pinHashOf(phone: string): Promise<string | null>;
+  /**
    * Sets a new PIN, and ends every session of the account (T1). The route has checked and
    * spent the reset code first. The library makes the PIN if the account has none yet (a
    * seeded admin). False if the number has no account.
