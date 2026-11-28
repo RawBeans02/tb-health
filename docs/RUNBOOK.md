@@ -223,7 +223,7 @@ After each: run `post-deploy-check`, and note what was rotated, when (from `date
 - The alpha needs no backup: its data is made up.
 
 **A restore brings back what people deleted after the restore point.** A drill on a local D1 restored without step 5 (phase F, D1). The deleted account could log in again, every old session worked, a reset PIN was the old one again, stopped shares and retracted entries came back, a suspended health worker saw their list again, and a revoked invitation signed someone up. So:
-1. **Stop writes:** set `CARE_API=off` and deploy (section 7, step 1). The retention job doesn't run while the API is paused (9.1).
+1. **Stop writes:** set `CARE_API=off` and deploy (section 7, step 1). The retention job doesn't run while the API is paused, and each night's run shows as failed (9.1).
 2. **Note the time,** from `date`, and choose the restore point, in unix seconds. The database keeps milliseconds: below, `<ms>` is those seconds followed by `000`.
 3. **Save the list of what has to be done again.** Before restoring, from the current database. Both lists hold ids and times only, no health data. The planned script is `scripts/care-reapply.mjs export <ms>`.
    - **The audit rows since the restore point,** for these actions: `account_deleted`, `consent_withdrawn`, `share_revoked`, `pin_reset`, `logout_all`, `worker_suspended` and `invite_revoked`.
@@ -280,7 +280,7 @@ A breach is any time health or account data may have reached someone it shouldn'
    - **One account** (a lost phone, a health worker who shouldn't have access). No deploy is needed:
      - a health worker: `node scripts/care-admin.mjs <site> <admin number> suspend <user id>` (`workers` lists the IDs). It ends their sessions at once and writes the audit row. There's no admin page yet. A suspension made with SQL works too, but it writes no `worker_suspended` row, so a restore (section 6) would lift it (review TB-R13);
      - a patient: delete their sessions, `W d1 execute tbph-care-alpha --remote --config deploy/wrangler.alpha.jsonc --command "DELETE FROM session WHERE userId = '<user id>'"`. The app has no "Log out everywhere" yet (section 11). Ending sessions doesn't stop someone who knows the PIN: an alpha tester who must not come back also comes off the allow-list (section 9).
-   - **Everything:** set `CARE_API=off` and deploy. Every `/api` route then answers 503 except log-out, and the public pages are unaffected.
+   - **Everything:** set `CARE_API=off` and deploy. Every `/api` route then answers 503 except log-out, and the public pages are unaffected. The nightly retention run shows as failed until the API is back on (9.1).
      - **Fast way:** from the last alpha release folder, `W deploy --config deploy/wrangler.alpha.jsonc --var CARE_API:off`. Wrangler 4.151.3 has `deploy --var`; this is unverified against the alpha. So keep that folder until the next release: it holds made-up data only and no secrets.
      - **Without that folder,** a release (section 4, whose step 1 writes the config) comes first, and its build can wait for the guard's memory limit.
    - **A leaked token:**
@@ -349,12 +349,12 @@ A breach is any time health or account data may have reached someone it shouldn'
 - **What it does:** `worker/retention.ts`, and MY-CARE-PLAN 3.4.
   - It deletes expired sessions and codes, old code sends, sign-in guards and share tries, used or expired one-time codes, old invitations, and old audit rows. Each run writes one `retention_purge` audit row.
   - It deletes patients' accounts unused for the inactive period, unless a share is live, the way a person's own deletion would. It also deletes sign-ups that never made a profile.
-- **When it refuses:** with the settings wrong, or while the API is paused (`CARE_API=off`). A pause means hands off until someone looks.
+- **When it refuses:** with the settings wrong, or while the API is paused (`CARE_API=off`). A pause means hands off until someone looks. A refused run fails too (review TB-R16), so while the API is paused, every night shows a failed run. That's expected.
 - **Production refuses to run while any period is a placeholder** (`retention_placeholders` in the log). Setting the periods, with the DPO (decision 5), means changing:
   - `RETENTION` and `PLACEHOLDERS` in `worker/retention.ts`;
   - `INACTIVE_MONTHS` in `src/lib/care/limits.ts`, which W65 shows and a test holds to the job's period.
 - **A failed deletion** is logged as `erase_failed` and skipped. The next day's run tries it again.
-  - **The run then fails** (review TB-R16), and so does a run that throws.
+  - **The run then fails** (review TB-R16), and so does a run that throws or refuses.
   - **Where to look:** while Workers Logs are off (T10), the log lines aren't kept, so the failed cron runs in Cloudflare's metrics for the Worker are the sign. Look there now and then (unverified where the dashboard shows it).
   - **Still open:** writing the run's counts into its `retention_purge` row, or keeping console lines with only invocation logs off. That's a T10 decision (section 11).
 

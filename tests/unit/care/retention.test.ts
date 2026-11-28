@@ -162,10 +162,12 @@ describe('the scheduled handler (app.ts)', () => {
     expect(purgeRows(raw)).toEqual({ n: 1 });
   });
 
-  it('refuses production while a period is a placeholder, and a paused API', async () => {
+  it('refuses production while a period is a placeholder, and a paused API, failing the run (review TB-R16)', async () => {
     const { db, raw } = sqlite();
-    await app.scheduled(null, fakeEnv({ DB: db, ENVIRONMENT: 'production', SITE_ORIGIN: 'https://example.org', ALPHA_TEST_CODE: undefined, PIN_COST: 'library' }));
-    await app.scheduled(null, fakeEnv({ DB: db, CARE_API: 'off' }));
+    await expect(app.scheduled(null, fakeEnv({ DB: db, ENVIRONMENT: 'production', SITE_ORIGIN: 'https://example.org', ALPHA_TEST_CODE: undefined, PIN_COST: 'library' }))).rejects.toThrow(
+      'retention: refused (retention_placeholders); nothing was deleted',
+    );
+    await expect(app.scheduled(null, fakeEnv({ DB: db, CARE_API: 'off' }))).rejects.toThrow('retention: refused (paused); nothing was deleted');
     expect(purgeRows(raw)).toEqual({ n: 0 });
   });
 

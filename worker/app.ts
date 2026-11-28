@@ -30,15 +30,16 @@ export function makeApp(routes: readonly Route[], accountsFor: (env: Env) => Acc
      * The daily retention job (worker/retention.ts), on the cron in the alpha's and production's
      * configs. It refuses to run with the settings wrong (production keeps no placeholder period)
      * or while the API is paused: a pause means hands off until someone looks.
-     * A run that throws, or whose deletions failed, fails the invocation (review TB-R16). Its log
-     * line isn't kept while Workers Logs are off, but the platform still counts the run as failed.
+     * A run that refuses, throws, or has failed deletions fails the invocation (review TB-R16).
+     * Its log line isn't kept while Workers Logs are off, but the platform still counts the run as
+     * failed. So a paused API shows a failed run every night until it's back on.
      */
     async scheduled(_controller: unknown, env: Env): Promise<void> {
       const requestId = crypto.randomUUID();
       const problem = misconfigured(env) ?? (env.CARE_API === 'on' ? null : 'paused');
       if (problem) {
         logError('retention', 503, problem, requestId);
-        return;
+        throw new Error(`retention: refused (${problem}); nothing was deleted`);
       }
       let failed = 0;
       try {

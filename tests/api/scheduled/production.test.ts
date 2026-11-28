@@ -40,7 +40,8 @@ beforeAll(async () => {
   seed();
   before = everything();
   const ran = await runJob();
-  expect(ran.status).toBe(200);
+  // The refusal fails the run (review TB-R16): Wrangler's test route answers 500 for a run that threw.
+  expect(ran.status).toBe(500);
   lines = await linesAfterRun();
 });
 
