@@ -4,6 +4,14 @@ Decisions the owner (Rovince) made, recorded by the TB Health lead. Question num
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 28 November 2026 (owner, in chat with the lead)
+
+### MC10. A deleted health worker's name stays on what they wrote, and the delete sheet says so
+- **The owner's answer to review TB-R19** ("keep the name on notes", 28 Nov 2026, before 20:15:45): when a health worker deletes their account, their name stays where a patient's record shows it. That's on check-ins, answers, and the visit notes they wrote (`consultations.seen_by`). Nothing is cleared, so nothing in the code changes: `worker/db/erase.ts` keeps the name, and `tests/unit/care/erase.test.ts` holds it.
+- **The DPO** may revisit it with the retention periods (decision 5).
+- **W68 says so** ("Yes, add it", 28 Nov 2026, before 20:47:53). The owner approved the lead's draft, which adds "with your name" to MC9's line. The English is the owner's. The Filipino is the lead's draft, for the Filipino review (FIL-REVIEW), and the English carries REVIEW as before. The lead builds it next.
+- **W68, the delete sheet's body for a health worker** (`account.deleteWorker`): "This deletes your account and your log-in, and ends your patients' sharing with you. What you wrote in their records stays there, with your name. It can't be undone." / "Mabubura ang iyong account at log-in, at titigil ang pagbabahagi sa iyo ng iyong mga pasyente. Mananatili sa kanilang record ang mga isinulat mo, kasama ang iyong pangalan. Hindi na ito maibabalik."
+
 ## 24 November 2026 (owner, in chat with the lead)
 
 ### MC9. Phase E's lines: the account page's data section

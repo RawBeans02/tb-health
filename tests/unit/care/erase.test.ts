@@ -21,7 +21,7 @@ const KEPT: Record<string, string> = {
 /**
  * What a deleted health worker also leaves: their name where a patient's record shows it (the
  * phase E plan, 1.3). That's on check-ins, answers, and the visit notes they wrote
- * (consultations.seen_by; review TB-R19). Whether it should go is the DPO's call.
+ * (consultations.seen_by; review TB-R19). The owner decided it stays (decision MC10).
  */
 const WORKER_NAME_KEPT = ['check_ins', 'consultations', 'questions'];
 

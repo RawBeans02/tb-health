@@ -9,8 +9,8 @@
 // Rows other people wrote keep their content, with the deleted person's id set to null. A health
 // worker's name stays where a patient's record shows it: on check-ins, answers, and the visit
 // notes they wrote, as `consultations.seen_by` (the phase E plan, 1.3; review TB-R19). W68
-// tells the worker that what they wrote stays. Whether a deleted worker's name should go from
-// those is the DPO's call, with the retention periods (decision 5).
+// tells the worker that what they wrote stays. The owner decided the name stays too (decision
+// MC10); the DPO may revisit it with the retention periods (decision 5).
 //
 // What the phone number keys goes in the same batch:
 // - its codes and its sign-in guard;
