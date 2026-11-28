@@ -141,6 +141,17 @@ export async function postSignup(ctx: Ctx): Promise<Response> {
 }
 
 /**
+ * A log-in whose code was wrong (T24) still checks the PIN, once, and ignores the result. A right
+ * code with a wrong PIN checks it once too, so the time taken doesn't tell a right code from a
+ * wrong one (T20; review TB-R8). An unknown number gets the library's dummy hash (accounts.ts).
+ */
+async function wrongCode(ctx: Ctx, phone: string, pin: string): Promise<{ ok: false; userId: string | null }> {
+  const userId = (await ctx.accounts.findByPhone(phone))?.userId ?? null;
+  await ctx.accounts.checkPin(userId ?? '', pin);
+  return { ok: false, userId };
+}
+
+/**
  * POST /auth/login (5.3, 5.4, T2, T20, T24): the PIN, and a code from the third lockout on. Each
  * try is counted before its PIN is checked; the 5th wrong one locks the number, and a locked
  * number gets 429 with Retry-After whatever it sends. A right log-in reports the wrong tries
@@ -174,7 +185,7 @@ export async function postLogin(ctx: Ctx): Promise<Response> {
   // number, known or not, so the work stays the same (T20).
   const hashBefore = await ctx.accounts.pinHashOf(phone);
   // An unknown number, a wrong PIN or a wrong code: the same work and the same answer (T20).
-  const result = codeOk ? await ctx.accounts.signIn(phone, pin) : { ok: false as const, userId: (await ctx.accounts.findByPhone(phone))?.userId ?? null };
+  const result = codeOk ? await ctx.accounts.signIn(phone, pin) : await wrongCode(ctx, phone, pin);
   if (result.ok && (await ctx.accounts.pinHashOf(phone)) !== hashBefore) {
     await ctx.accounts.endAll(result.started.userId);
     throw new HttpError(401, 'invalid_login');

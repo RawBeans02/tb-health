@@ -56,7 +56,11 @@ export interface Accounts {
    * the same work as a wrong PIN and gets the same answer (T20). The lockout runs first, in guard.ts.
    */
   signIn(phone: string, pin: string): Promise<{ ok: true; started: Started } | { ok: false; userId: string | null }>;
-  /** Checks a signed-in user's PIN without starting a session (log out everywhere). */
+  /**
+   * Checks a user's PIN without starting a session: a signed-in user's confirmation (log out
+   * everywhere, deleting the account), and a log-in whose code was wrong (routes/auth.ts
+   * wrongCode). A user id with no PIN, '' included, costs the dummy hash.
+   */
   checkPin(userId: string, pin: string): Promise<boolean>;
   /**
    * The PIN hash a number's account holds now, or null. A log-in reads it before and after, so a
