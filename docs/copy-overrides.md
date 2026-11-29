@@ -213,3 +213,6 @@ The owner made design v3 the design to build (V24) and asked for the Learn figur
 ### MC9: phase E's lines (24 November 2026)
 - The owner's English and the lead's Filipino drafts, quoted in `docs/decisions.md` MC9: `account.dataH`, `account.dataDownload`, `account.dataDelete`, `account.dataInactive`, `account.deleteH`, `account.deletePatient`, `account.deleteWorker`, `account.deleteFirst`, `account.ePinWrong`, `account.deleted`.
 - **No design source:** the design has no screen for downloading or deleting, so all ten are new. W65's `{months}` is the retention job's inactive period, from `src/lib/care/limits.ts`.
+
+### MC10: W68 says the name stays (28 November 2026)
+- `account.deleteWorker` now quotes `docs/decisions.md` MC10: MC9's line, plus "with your name" / "kasama ang iyong pangalan". The owner's English; the lead's Filipino draft, for the Filipino review.
