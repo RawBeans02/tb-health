@@ -101,7 +101,10 @@ Only after the owner's approval, and after the code is on a reviewed branch.
    - the Worker runs only for `/api/*`;
    - the pages and files come from `dist/`, with its `_headers`;
    - the alpha's settings and the retention job's daily cron are set;
-   - Workers Logs are off.
+   - Workers Logs are off;
+   - the public auth routes take 60 requests a minute per connecting address (`AUTH_LIMIT`; review TB-R4, decision MC11).
+
+   The limit needs nothing in the dashboard: the deploy creates it. Cloudflare's docs don't say whether the free plan includes it, so the first deploy with it is the test. If a deploy is refused for it, the running version stays as it was. If the limiter itself fails, requests go on under the per-number limits (MY-CARE-PLAN 5.4), and while Workers Logs are off nothing shows it.
 
    It goes in `deploy/`, which git ignores, because it holds the two IDs:
    ```
@@ -378,6 +381,7 @@ The checklist is in `docs/MY-CARE-PLAN.md`, section 9.3. Production is set up wi
   - whom the alpha's testers tell (section 3, step 12): the owner until someone is named.
 - Who at Amazing Labs holds Cloudflare and GitHub access (decision 9), and the production column of section 2.3.
 - The SMS provider, its secret's name, its daily cap and the alert (decision 1).
+- Production's per-client limit on the public auth routes: its own number (the alpha's is 60 a minute, decision MC11) and a namespace id no other binding in that account uses.
 - Turnstile keys and secret names (question N3).
 - The real domain and its DNS (Q7; MY-CARE-PLAN 2.2).
 - The exact Cloudflare token permission names, and confirmation of Wrangler's `--remote`, `rollback` and `secret put` piping on the pinned Wrangler (unverified here).

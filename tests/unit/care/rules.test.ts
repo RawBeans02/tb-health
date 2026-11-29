@@ -154,6 +154,8 @@ describe('settings the Worker refuses (T18)', () => {
     [{ ENVIRONMENT: 'production', SITE_ORIGIN: 'https://example.org', ALPHA_TEST_CODE: undefined }, 'pin_cost_in_production'],
     [{ SITE_ORIGIN: `${ORIGIN}/` }, 'site_origin'],
     [{ ENVIRONMENT: 'alpha', SITE_ORIGIN: 'http://example.org' }, 'site_origin'],
+    // A config without the public auth routes' per-client limit (review TB-R4).
+    [{ AUTH_LIMIT: undefined }, 'auth_limit_missing'],
   ];
   it.each(cases)('refuses %o', (over, code) => {
     expect(misconfigured(fakeEnv(over))).toBe(code);

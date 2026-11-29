@@ -1,8 +1,9 @@
 // One route table (MY-CARE-PLAN 5.5). Each route names its method, path, access rules and
 // handler, and the router refuses to start if a route has no rule. Every request then takes
-// the same steps in the same order: the kill switch, the origin check, size and type, the
-// session and its role's limits (T3), then role, status and consent (access.ts), then, on a
-// SHARED route, the health worker's status and share for the patient in the path.
+// the same steps in the same order: the kill switch, the origin check, the public auth routes'
+// per-client limit (review TB-R4), size and type, the session and its role's limits (T3), then
+// role, status and consent (access.ts), then, on a SHARED route, the health worker's status
+// and share for the patient in the path.
 import { admit, loadCaller, RULES, shareScope, type Caller, type PatientScope, type Rule } from './access.ts';
 import { markSeen, SEEN_EVERY_MS } from './db/people.ts';
 import { sessionLive, type Accounts } from './sessions.ts';
@@ -107,6 +108,28 @@ function find(table: readonly Compiled[], method: string, path: string): { route
   return null;
 }
 
+/** The public auth routes: sign-up, log-in, codes, PIN reset and the admin's first PIN (review TB-R4). */
+export const perClient = (route: Route): boolean => route.method === 'POST' && route.rules.includes('PUBLIC') && route.path.startsWith('/auth/');
+
+/** How long a refused client waits: the binding's period, a minute (scripts/care-config.mjs). */
+export const RETRY_AFTER_S = 60;
+
+/**
+ * The per-client limit (review TB-R4; plan 5.4's outer layer): Cloudflare's binding counts each
+ * connecting address's requests, approximately and per location. The address goes to the
+ * binding only; nothing here stores or logs it. If the binding itself fails, the request goes
+ * on under the per-number limits (guard.ts, codes.ts), and one line is logged (T10).
+ */
+async function underLimit(env: Env, request: Request, routeId: string, requestId: string): Promise<boolean> {
+  try {
+    const { success } = await env.AUTH_LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'unknown' });
+    return success;
+  } catch {
+    logError(routeId, 500, 'rate_limit', requestId);
+    return true;
+  }
+}
+
 export type Handle = (request: Request, env: Env, accounts: Accounts) => Promise<Response>;
 
 export function makeRouter(routes: readonly Route[]): Handle {
@@ -130,6 +153,9 @@ export function makeRouter(routes: readonly Route[]): Handle {
     try {
       if (env.CARE_API !== 'on' && !route.duringPause) return fail(503, 'paused');
       if (WRITES.has(route.method) && !sameOrigin(request, env.SITE_ORIGIN)) return fail(403, 'bad_origin');
+      if (perClient(route) && !(await underLimit(env, request, route.id, requestId))) {
+        return fail(429, 'rate_limited', undefined, { headers: { 'Retry-After': String(RETRY_AFTER_S) } });
+      }
       const body = WITH_BODY.has(route.method) ? await readJson(request) : {};
       let caller: Caller | null = null;
       if (!route.rules.includes('PUBLIC')) {

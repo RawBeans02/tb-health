@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SESSION_LIMITS, sessionLive } from '../../../worker/sessions.ts';
 import { makeApp } from '../../../worker/app.ts';
 import { HttpError, json } from '../../../worker/http.ts';
-import { compile, makeRouter, type Route } from '../../../worker/router.ts';
+import { compile, makeRouter, perClient, RETRY_AFTER_S, type Route } from '../../../worker/router.ts';
 import { ROUTES } from '../../../worker/routes/index.ts';
 import type { Ctx } from '../../../worker/router.ts';
 import { addPerson } from '../../../worker/db/people.ts';
@@ -270,6 +270,71 @@ describe('every request, in order (5.1, 5.5)', () => {
       expect(Object.keys(line)).toEqual(['route', 'status', 'code', 'request_id']);
       expect(line).toMatchObject({ route: 'broken', status: 500, code: 'internal' });
       expect(JSON.stringify(spy.mock.calls)).not.toContain('+639');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
+describe("the public auth routes' per-client limit (review TB-R4; decision MC11)", () => {
+  it('covers exactly the five public auth routes of the real table', () => {
+    expect(ROUTES.filter(perClient).map((r) => r.id).sort()).toEqual(['auth_admin_setup', 'auth_code', 'auth_login', 'auth_reset_pin', 'auth_signup']);
+  });
+
+  const handle = makeRouter([
+    route({ id: 'auth_open', method: 'POST', path: '/auth/open', rules: ['PUBLIC'] }),
+    route({ id: 'auth_self', method: 'POST', path: '/auth/self' }),
+    route({ id: 'open', method: 'POST', path: '/open', rules: ['PUBLIC'] }),
+  ]);
+  // A stand-in for Cloudflare's binding that says yes or no, and remembers the keys it was asked about.
+  const limiter = (success: boolean) => {
+    const keys: string[] = [];
+    const AUTH_LIMIT = {
+      limit: async ({ key }: { key: string }) => {
+        keys.push(key);
+        return { success };
+      },
+    };
+    return { keys, AUTH_LIMIT };
+  };
+
+  it('answers 429 rate_limited with Retry-After when the binding refuses the address, before reading the body', async () => {
+    const { keys, AUTH_LIMIT } = limiter(false);
+    const request = call('/auth/open', { method: 'POST', body: 'not json', headers: { 'CF-Connecting-IP': '203.0.113.7' } });
+    const response = await handle(request, fakeEnv({ AUTH_LIMIT }), fakeAccounts(null));
+    expect(response.status).toBe(429);
+    expect(response.headers.get('Retry-After')).toBe(String(RETRY_AFTER_S));
+    expect(await errorCode(response)).toBe('rate_limited');
+    expectApiHeaders(response);
+    expect(keys).toEqual(['203.0.113.7']);
+  });
+
+  it('lets a request under the limit through, counted by its connecting address', async () => {
+    const { keys, AUTH_LIMIT } = limiter(true);
+    const response = await handle(call('/auth/open', { method: 'POST', headers: { 'CF-Connecting-IP': '203.0.113.8' } }), fakeEnv({ AUTH_LIMIT }), fakeAccounts(null));
+    expect(response.status).toBe(200);
+    expect(keys).toEqual(['203.0.113.8']);
+  });
+
+  it('counts nothing on signed-in or other routes, a refused origin, or with the kill switch on', async () => {
+    const { keys, AUTH_LIMIT } = limiter(false);
+    expect((await handle(call('/auth/self', { method: 'POST' }), fakeEnv({ AUTH_LIMIT }, profile()), fakeAccounts('made-up-user-1'))).status).toBe(200);
+    expect((await handle(call('/open', { method: 'POST' }), fakeEnv({ AUTH_LIMIT }), fakeAccounts(null))).status).toBe(200);
+    expect((await handle(call('/auth/open', { method: 'POST', headers: { Origin: 'https://example.org' } }), fakeEnv({ AUTH_LIMIT }), fakeAccounts(null))).status).toBe(403);
+    expect((await handle(call('/auth/open', { method: 'POST' }), fakeEnv({ AUTH_LIMIT, CARE_API: 'off' }), fakeAccounts(null))).status).toBe(503);
+    expect(keys).toEqual([]);
+  });
+
+  it('lets the request on under the per-number limits if the binding fails, and logs one line with no address (T10)', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const AUTH_LIMIT = { limit: async () => Promise.reject(new Error('a made-up limiter failure about 203.0.113.9')) };
+      const response = await handle(call('/auth/open', { method: 'POST', headers: { 'CF-Connecting-IP': '203.0.113.9' } }), fakeEnv({ AUTH_LIMIT }), fakeAccounts(null));
+      expect(response.status).toBe(200);
+      expect(spy).toHaveBeenCalledTimes(1);
+      const line = JSON.parse(String(spy.mock.calls[0]?.[0])) as Record<string, unknown>;
+      expect(line).toMatchObject({ route: 'auth_open', status: 500, code: 'rate_limit' });
+      expect(JSON.stringify(spy.mock.calls)).not.toContain('203.0.113');
     } finally {
       spy.mockRestore();
     }

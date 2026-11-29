@@ -29,6 +29,8 @@ export function fakeEnv(over: Partial<Env> = {}, row: Record<string, unknown> | 
     PIN_COST: 'alpha',
     CODE_HMAC_KEY: 'made-up-unit-test-code-key-0000000003',
     ALPHA_TEST_CODE: '246810',
+    // The per-client limit (review TB-R4), never reached here; router.test.ts stands in a refusal.
+    AUTH_LIMIT: { limit: async () => ({ success: true }) },
     ...over,
   };
 }

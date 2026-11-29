@@ -794,6 +794,7 @@ The first admin isn't made through sign-up. A one-time seed command, run by the 
 - **Sharing codes:** 10 previews or redeems an hour per account; 5 failed redeems lock redeeming for an hour.
   - *As built in phase D (D2, D4):* the counts live in 0006's `share_tries` (DB7). Each lookup is counted before the code is checked, in one statement, and an answer over the limit is 429 `too_many` with `Retry-After`.
 - **Where the counts live:** in D1. Better Auth's own limits are per IP and path, in memory by default [S27], and Cloudflare's rate-limit binding is approximate and per location [S20]. Both stay as an outer layer only. Better Auth must read the client IP from `cf-connecting-ip` [S24].
+  - *As built (review TB-R4, decision MC11):* the outer layer is the binding `AUTH_LIMIT` (`scripts/care-config.mjs`). The five public auth routes (POST `/auth/code`, `/auth/signup`, `/auth/login`, `/auth/reset-pin` and `/auth/admin-setup`) take 60 requests a minute per connecting address. The router counts them after the kill switch and the origin check, before it reads the body. Past the limit, it answers 429 `rate_limited` with `Retry-After: 60`. The address goes to the binding only; the Worker neither stores nor logs it. A config without the binding is refused (`auth_limit_missing`, T18). If the binding itself fails, the request goes on under the per-number limits above, with one log line (T10).
 
 ### 5.5 How the rules are enforced
 
@@ -1213,6 +1214,7 @@ Created at the handover, never copied from the alpha:
 - [ ] Migrations applied to the empty database. Nothing imported from the alpha.
 - [ ] A new `AUTH_SECRET`, `PIN_PEPPER` and `CODE_HMAC_KEY`. A new session secret signs everyone out, which is fine (build plan section 9).
 - [ ] Workers Logs invocation logs off; observability settings checked in the dashboard.
+- [ ] The public auth routes' per-client limit given production's own number, and a namespace id that no other binding in that account uses (`scripts/care-config.mjs`; decision MC11).
 - [ ] The domain pointed at the new Worker; `/fil`, the 404s and `_headers` checked with `post-deploy-check` (2.2).
 - [ ] `tb-ph.pages.dev` switched to a redirect build.
 

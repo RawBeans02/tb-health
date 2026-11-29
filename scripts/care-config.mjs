@@ -20,6 +20,14 @@ export const ALPHA = { worker: 'tbph-care-alpha', database: 'tbph-care-alpha', c
 export const ALPHA_CONFIG = 'deploy/wrangler.alpha.jsonc';
 
 /**
+ * The public auth routes' per-client limit (review TB-R4; RUNBOOK 3, step 7): Cloudflare's
+ * rate-limit binding, which the router checks. 60 requests a minute per connecting address is the
+ * owner's number for the alpha (decision MC11); production sets its own at the handover (9.3).
+ * The namespace id is any integer not used by another binding on the same account.
+ */
+export const AUTH_LIMIT = { binding: 'AUTH_LIMIT', namespaceId: '20261128', perMinute: 60 };
+
+/**
  * The alpha's config, or what's wrong with the inputs. Paths are relative to deploy/, where
  * Wrangler reads them from: the Worker's code, the built site and the migrations.
  */
@@ -51,6 +59,7 @@ export function alphaConfig({ accountId, d1Id, origin }) {
       // its _headers, and an unknown address gets the nearest 404 page.
       assets: { directory: '../dist', binding: 'ASSETS', run_worker_first: ['/api/*'], not_found_handling: '404-page' },
       d1_databases: [{ binding: 'DB', database_name: ALPHA.database, database_id: d1Id, migrations_dir: '../migrations' }],
+      ratelimits: [{ name: AUTH_LIMIT.binding, namespace_id: AUTH_LIMIT.namespaceId, simple: { limit: AUTH_LIMIT.perMinute, period: 60 } }],
       vars: { ENVIRONMENT: 'alpha', SITE_ORIGIN: origin, CARE_API: 'on', PIN_COST: 'alpha' },
       triggers: { crons: [ALPHA.cron] },
       observability: { enabled: false, logs: { enabled: false, invocation_logs: false } },

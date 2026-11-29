@@ -3,7 +3,7 @@
 // alpha's. Made-up ids only.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ALPHA, ALPHA_CONFIG, alphaConfig } from '../../../scripts/care-config.mjs';
+import { ALPHA, ALPHA_CONFIG, AUTH_LIMIT, alphaConfig } from '../../../scripts/care-config.mjs';
 import type { Env } from '../../../worker/env.ts';
 import { misconfigured } from '../../../worker/env.ts';
 
@@ -31,6 +31,9 @@ describe("the alpha's Wrangler config (care-config.mjs)", () => {
     expect(config.main).toBe('../worker/index.ts');
     expect(config.assets).toEqual({ directory: '../dist', binding: 'ASSETS', run_worker_first: ['/api/*'], not_found_handling: '404-page' });
     expect(config.d1_databases).toEqual([{ binding: 'DB', database_name: ALPHA.database, database_id: GOOD.d1Id, migrations_dir: '../migrations' }]);
+    // The public auth routes' per-client limit (review TB-R4): the owner's 60 a minute (decision MC11).
+    expect(config.ratelimits).toEqual([{ name: 'AUTH_LIMIT', namespace_id: AUTH_LIMIT.namespaceId, simple: { limit: 60, period: 60 } }]);
+    expect(AUTH_LIMIT.namespaceId).toMatch(/^[1-9]\d*$/);
     expect(config.account_id).toBe(GOOD.accountId);
     expect(config.workers_dev).toBe(true);
     expect(config.preview_urls).toBe(false);
@@ -47,7 +50,9 @@ describe("the alpha's Wrangler config (care-config.mjs)", () => {
   it('gives vars the Worker takes as the alpha, once the secrets are set', () => {
     const { config } = alphaConfig(GOOD);
     const secrets = { BETTER_AUTH_SECRET: 'm'.repeat(32), PIN_PEPPER: 'a'.repeat(32), CODE_HMAC_KEY: 'd'.repeat(32), ALPHA_TEST_CODE: '135790' };
-    expect(misconfigured({ ...config.vars, ...secrets } as unknown as Env)).toBeNull();
+    // What config.ratelimits declares, as the platform hands it to the Worker.
+    const bindings = { [config.ratelimits[0]!.name]: { limit: async () => ({ success: true }) } };
+    expect(misconfigured({ ...config.vars, ...secrets, ...bindings } as unknown as Env)).toBeNull();
     // Without its secrets the Worker refuses to run (RUNBOOK 3: expect 503 until all four are set).
     expect(misconfigured({ ...config.vars } as unknown as Env)).not.toBeNull();
   });

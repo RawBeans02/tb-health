@@ -20,6 +20,10 @@
       "migrations_dir": "../../migrations"
     }
   ],
+  // The public auth routes' per-client limit (review TB-R4), as the alpha declares it but with a
+  // limit the suites never reach: every test request comes from 127.0.0.1. Wrangler runs
+  // Miniflare's stand-in for it; the router's own tests check a refusal.
+  "ratelimits": [{ "name": "AUTH_LIMIT", "namespace_id": "20261128", "simple": { "limit": 10000, "period": 60 } }],
   // No ASSETS binding: the tests call /api/* only. The site's pages are the deploy's (2.4).
   "vars": {
     "ENVIRONMENT": "local",

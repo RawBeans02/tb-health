@@ -4,6 +4,13 @@ Decisions the owner (Rovince) made, recorded by the TB Health lead. Question num
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 28 November 2026, later (owner)
+
+### MC11. A per-client limit on My care's public auth routes: the binding, 60 a minute
+- **The binding, not a rule** (the owner's pick of the two, 28 Nov 2026), for review TB-R4: Cloudflare's Workers rate-limit binding, declared in the Worker's config (`scripts/care-config.mjs`) and checked in the router, rather than a rate-limiting rule set in the Cloudflare dashboard.
+- **60 requests a minute per connecting address** ("60 a minute", 28 Nov 2026, before 22:07:20), for the alpha, on the five public auth routes: codes, sign-up, log-in, PIN reset and the admin's first PIN. Cloudflare counts approximately and per location, and advises against keying on addresses because many phones share one, so a lower number would refuse testers on one Wi-Fi or mobile network. Production sets its own number at the handover (MY-CARE-PLAN 9.3).
+- **Over the limit:** 429 `rate_limited` with `Retry-After: 60`. The pages show W30's line for an answer they don't know ("isn't available right now"); a line of its own would be new copy, for the owner.
+
 ## 28 November 2026 (owner, in chat with the lead)
 
 ### MC10. A deleted health worker's name stays on what they wrote, and the delete sheet says so

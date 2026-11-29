@@ -26,6 +26,17 @@ export interface Env {
   CODE_HMAC_KEY: string;
   /** The alpha's stand-in for SMS, for allow-listed numbers only (T18). Never in production. */
   ALPHA_TEST_CODE?: string;
+  /**
+   * Counts the public auth routes' requests per connecting address (review TB-R4; decision MC11;
+   * plan 5.4's outer layer). Declared by scripts/care-config.mjs, and by tests/api/wrangler.jsonc
+   * on this Mac.
+   */
+  AUTH_LIMIT: RateLimit;
+}
+
+/** Cloudflare's rate-limit binding: approximate, per location, and it keeps no count for us. */
+export interface RateLimit {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
 const SECRET_MIN = 32;
@@ -35,6 +46,7 @@ const SECRET_MIN = 32;
  * code or the alpha's PIN cost, the alpha or this Mac without a test code, a short secret, an
  * unknown PIN cost, or an origin that isn't one. And production while any retention period is
  * still a placeholder (decision 5; worker/retention.ts): nothing is kept for a period nobody set.
+ * Last, a config without the auth routes' rate limit (review TB-R4).
  * A Worker has no start-up hook, so this runs on every API request: it reads only settings.
  */
 export function misconfigured(env: Env, placeholders: readonly string[] = PLACEHOLDERS): string | null {
@@ -57,5 +69,6 @@ export function misconfigured(env: Env, placeholders: readonly string[] = PLACEH
   }
   if (origin.origin !== env.SITE_ORIGIN || (origin.protocol !== 'https:' && !(local && origin.protocol === 'http:'))) return 'site_origin';
   if (env.ENVIRONMENT === 'production' && placeholders.length > 0) return 'retention_placeholders';
+  if (typeof env.AUTH_LIMIT?.limit !== 'function') return 'auth_limit_missing';
   return null;
 }
