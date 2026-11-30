@@ -1,5 +1,7 @@
 # JR: the My care handover (22 Nov 2026)
 
+> **Update, 30 Nov 2026, 23:09 by `date`: the alpha is live, and the review's fixes go on.** The alpha has run My care since 29 November, and 5d30ac7 since 30 November. The fixes for the pre-alpha review of ca11f82 come in batches on this branch, each pushed after the owner's yes. The latest adds TB-R18 (a signed-in page clears itself once its idle limit has passed), TB-R10 (the `__Host-` session cookie) and TB-R14 (the alpha's admin erase). Its deploy logs everyone out once, and RUNBOOK 4, step 5 then ends every session. The review's open findings, and the plan for them, stay outside the repository. The Jr. Builder has no My care task now; the lead builds what's next.
+>
 > **Update, 25 Nov, 00:47 by `date`: the alpha is prepared.** `scripts/care-config.mjs`, `scripts/care-admin.mjs` and RUNBOOK 3 and 4 are corrected and rehearsed locally (section 2 of the phase F plan). The Cloudflare steps are the owner's.
 >
 > **Update, 24 Nov, 23:15 by `date`: phase F's local part is done** (G1 to G8, D1 and D2), on `build/18-my-care-e`. "Phase F, part 2 (the lead and JR)" at the end of this file lists the commits; `_handoff/MY-CARE-PHASE-F-PLAN.md` has each one's proof. What's left waits for the alpha, real phones and people.
