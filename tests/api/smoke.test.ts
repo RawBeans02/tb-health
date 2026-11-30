@@ -21,7 +21,7 @@ describe('the Worker on a local D1 (8.2)', () => {
 
   it('runs the library end to end: the admin sets a first PIN, logs in, and a patient signs up', async () => {
     const admin = await adminCookie();
-    expect(admin).toMatch(/^__Secure-tbph\.session_token=/);
+    expect(admin).toMatch(/^__Host-tbph\.session_token=/);
     const patient = await patientCookie(admin, phone(1));
     const me = await api('GET', '/me', { cookie: patient });
     expect(me.status).toBe(200);

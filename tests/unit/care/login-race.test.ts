@@ -26,7 +26,7 @@ async function logIn(hashes: string[]) {
   const accounts: Accounts = {
     ...fakeAccounts(null),
     pinHashOf: async () => reads.shift() ?? null,
-    signIn: async () => ({ ok: true, started: { userId: USER, cookies: ['__Secure-tbph.session_token=made-up-token; Path=/'] } }),
+    signIn: async () => ({ ok: true, started: { userId: USER, cookies: ['__Host-tbph.session_token=made-up-token; Path=/'] } }),
     endAll: async (userId) => {
       ended.push(userId);
     },

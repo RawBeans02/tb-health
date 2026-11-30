@@ -100,8 +100,14 @@ function authOptions(env: Env, gate: ResetGate) {
     },
     session: LIBRARY_SESSION,
     advanced: {
-      useSecureCookies: true,
-      cookiePrefix: 'tbph',
+      // The session cookie is __Host-tbph.session_token (review TB-R10): Secure, Path=/ and no
+      // Domain, so no other host under the site's domain can set one for it. The library names
+      // each cookie `${cookiePrefix}.${name}`, and with useSecureCookies on it puts __Secure- in
+      // front of that (better-auth 1.7.18, dist/cookies/index.mjs, createCookieGetter). So that is
+      // off, the prefix carries __Host-, and Secure comes from the attributes below. The library
+      // reads the session back under the same name, and only that one.
+      useSecureCookies: false,
+      cookiePrefix: '__Host-tbph',
       defaultCookieAttributes: { sameSite: 'strict', secure: true, httpOnly: true, path: '/' },
       ipAddress: { disableIpTracking: true },
       database: { validateSchema: false },

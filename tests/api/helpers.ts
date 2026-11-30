@@ -74,7 +74,7 @@ export async function api(method: string, path: string, call: Call = {}): Promis
 
 /** The session cookie from a response, as a Cookie header value; '' if there is none. */
 export function sessionCookie(answer: Answer): string {
-  const set = answer.cookies.find((cookie) => cookie.startsWith('__Secure-tbph.session_token=') && !/Max-Age=0/i.test(cookie));
+  const set = answer.cookies.find((cookie) => cookie.startsWith('__Host-tbph.session_token=') && !/Max-Age=0/i.test(cookie));
   return set ? set.slice(0, set.indexOf(';')) : '';
 }
 

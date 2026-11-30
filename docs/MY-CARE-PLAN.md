@@ -657,7 +657,7 @@ All made up. Times are Manila (UTC in brackets). One medicine, one dose a day, s
 ### 5.1 Conventions
 
 - **Base path** `/api/v1`, same origin as the pages. JSON in and out. Writes need `Content-Type: application/json` (415 otherwise) and a body under 16 KB (413).
-- **Sessions:** a cookie, `HttpOnly`, `Secure`, `SameSite=Strict`, with a `__Secure-` prefix. Better Auth defaults to `Lax` [S26], so we set `Strict`. The pages are static shells that call the API with `fetch` from the same site, so `Strict` costs nothing.
+- **Sessions:** a cookie, `HttpOnly`, `Secure`, `SameSite=Strict`, with a `__Host-` prefix: `__Host-tbph.session_token`, with `Path=/` and no `Domain`, so no other host under the site's domain can set it (review TB-R10; it was `__Secure-` until then). Better Auth defaults to `Lax` [S26], so we set `Strict`. The pages are static shells that call the API with `fetch` from the same site, so `Strict` costs nothing.
 - **Every response sets its own headers** (`_headers` doesn't reach Worker responses [S10]):
   - `Cache-Control: no-store`;
   - `X-Content-Type-Options: nosniff`;

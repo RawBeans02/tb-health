@@ -39,7 +39,7 @@ export interface SessionRef {
 export const sessionLive = (role: Role, ref: SessionRef, now: number): boolean =>
   now - ref.refreshedAt <= SESSION_LIMITS[role].idleMs && now - ref.createdAt <= SESSION_LIMITS[role].maxMs;
 
-/** A new session: who, and the Set-Cookie values that carry it (HttpOnly, Secure, SameSite=Strict, __Secure-). */
+/** A new session: who, and the Set-Cookie values that carry it (__Host-: HttpOnly, Secure, SameSite=Strict, Path=/, no Domain). */
 export interface Started {
   userId: string;
   cookies: string[];

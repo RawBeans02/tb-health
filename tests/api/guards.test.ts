@@ -197,7 +197,7 @@ describe("sessions and their role's limits (T3)", () => {
     age(adminPhone, Date.now() - 61 * MINUTE, Date.now() - 61 * MINUTE);
     const answer = await api('GET', '/me', { cookie });
     expect(answer.json).toEqual({ error: { code: 'session_expired' } });
-    expect(answer.cookies.some((value) => value.startsWith('__Secure-tbph.session_token=') && /Max-Age=0/.test(value))).toBe(true);
+    expect(answer.cookies.some((value) => value.startsWith('__Host-tbph.session_token=') && /Max-Age=0/.test(value))).toBe(true);
     expect((await api('GET', '/me', { cookie })).status).toBe(401);
   });
 
@@ -212,7 +212,7 @@ describe("sessions and their role's limits (T3)", () => {
     age(P5, Date.now() - 20 * 24 * 60 * MINUTE, Date.now() - 10 * MINUTE);
     const answer = await api('GET', '/me', { cookie });
     expect(answer.status).toBe(200);
-    expect(answer.cookies.some((value) => value.startsWith('__Secure-tbph.session_token=') && /Max-Age=1209600/.test(value))).toBe(true);
+    expect(answer.cookies.some((value) => value.startsWith('__Host-tbph.session_token=') && /Max-Age=1209600/.test(value))).toBe(true);
     // The newest of the number's sessions: the one this request carried, refreshed now.
     const [session] = rows<{ updatedAt: string }>('SELECT max(updatedAt) AS updatedAt FROM session WHERE userId = ?', userId(P5));
     expect(Date.now() - new Date(session?.updatedAt ?? 0).getTime()).toBeLessThan(MINUTE);

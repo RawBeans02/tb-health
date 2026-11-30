@@ -77,11 +77,45 @@ describe('sign-up (5.3, T1, T2, T18, decision 6)', () => {
     expect(cookie).not.toBe('');
   });
 
-  it('sets the session cookie as 5.1 says: __Secure-, HttpOnly, Secure, SameSite=Strict (T3)', async () => {
+  it('sets the session cookie as 5.1 says: __Host-, HttpOnly, Secure, SameSite=Strict, Path=/ and no Domain (T3)', async () => {
     const answer = await login(P2, PIN);
-    const set = answer.cookies.find((value) => value.startsWith('__Secure-tbph.session_token=')) ?? '';
+    const set = answer.cookies.find((value) => value.startsWith('__Host-tbph.session_token=')) ?? '';
     const parts = set.split(';').map((part) => part.trim());
     for (const part of ['HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/', 'Max-Age=1209600']) expect(parts).toContain(part);
+    expect(parts.filter((part) => /^domain=/i.test(part))).toEqual([]);
+  });
+
+  it("names the session cookie __Host- on sign-up and log-in, with no Domain (review TB-R10)", async () => {
+    const number = '+639000000712';
+    await allowList(admin, number);
+    await freshCode(number, 'signup');
+    const made = await api('POST', '/auth/signup', { body: signupBody(number) });
+    expect(made.status).toBe(201);
+    const loggedIn = await login(number, PIN);
+    expect(loggedIn.status).toBe(200);
+    for (const answer of [made, loggedIn]) {
+      expect(answer.cookies.filter((cookie) => cookie.startsWith('__Host-tbph.session_token=')).length).toBe(1);
+      for (const cookie of answer.cookies) {
+        expect(cookie).toMatch(/^__Host-/);
+        expect(cookie).not.toMatch(/;\s*domain=/i);
+      }
+    }
+  });
+
+  it("reads the session only under that name: the old name alone gets 401, and a session planted under it never wins (review TB-R10)", async () => {
+    const own = sessionCookie(await login(P2, PIN));
+    const token = (cookie: string) => cookie.slice(cookie.indexOf('=') + 1);
+    const me = await api('GET', '/me', { cookie: own });
+    expect(me.status).toBe(200);
+    // This live session's token, sent alone under the old name, is no session at all.
+    expect((await api('GET', '/me', { cookie: `__Secure-tbph.session_token=${token(own)}` })).status).toBe(401);
+    // Another live session (the admin's), planted under the old name beside this one, before it or after it.
+    const planted = `__Secure-tbph.session_token=${token(admin)}`;
+    for (const cookie of [`${planted}; ${own}`, `${own}; ${planted}`]) {
+      const answer = await api('GET', '/me', { cookie });
+      expect(answer.status).toBe(200);
+      expect(answer.json).toMatchObject({ id: me.json.id, role: 'patient' });
+    }
   });
 
   it('keeps what 3.2 and 3.3 say: placeholders in the library\'s user, our PIN hash, no IP address or user agent', () => {
@@ -149,7 +183,7 @@ describe('log-out (5.3, T3, T8)', () => {
     write('UPDATE session SET updatedAt = ?1 WHERE userId = ?2', ten, user);
     const out = await api('POST', '/auth/logout', { body: {}, cookie: due });
     expect(out.status).toBe(204);
-    const sessionCookies = out.cookies.filter((value) => value.startsWith('__Secure-tbph.session_token='));
+    const sessionCookies = out.cookies.filter((value) => value.startsWith('__Host-tbph.session_token='));
     expect(sessionCookies.at(-1)).toMatch(/Max-Age=0/);
   });
 
@@ -157,7 +191,7 @@ describe('log-out (5.3, T3, T8)', () => {
     expect((await api('GET', '/me', { cookie })).status).toBe(200);
     const out = await api('POST', '/auth/logout', { body: {}, cookie });
     expect(out.status).toBe(204);
-    expect(out.cookies.some((value) => value.startsWith('__Secure-tbph.session_token=') && /Max-Age=0/.test(value))).toBe(true);
+    expect(out.cookies.some((value) => value.startsWith('__Host-tbph.session_token=') && /Max-Age=0/.test(value))).toBe(true);
     expect((await api('GET', '/me', { cookie })).status).toBe(401);
   });
 

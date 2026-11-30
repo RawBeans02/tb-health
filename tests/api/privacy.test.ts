@@ -48,7 +48,7 @@ describe('GET /me/export and POST /me/delete (5.3, T15; phase E)', () => {
     const id: string = (await api('GET', '/me', { cookie })).json.id;
     const gone = await api('POST', '/me/delete', { body: { pin: PIN }, cookie });
     expect(gone.status).toBe(204);
-    expect(gone.cookies.some((value) => value.startsWith('__Secure-tbph.session_token=') && /Max-Age=0/.test(value))).toBe(true);
+    expect(gone.cookies.some((value) => value.startsWith('__Host-tbph.session_token=') && /Max-Age=0/.test(value))).toBe(true);
     // Nothing of them is left but the audit log's ids and the SMS caps' hash (erase.ts).
     expect(count('SELECT count(*) AS n FROM "user" WHERE id = ?', id)).toBe(0);
     for (const table of ['profiles', 'consents', 'patients', 'share_tries']) expect(count(`SELECT count(*) AS n FROM ${table} WHERE user_id = ?`, id), table).toBe(0);

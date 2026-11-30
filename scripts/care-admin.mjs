@@ -41,7 +41,7 @@ export function client(site, fetcher = fetch) {
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (cookie) headers.Cookie = cookie;
     const response = await fetcher(`${site}/api/v1${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(20_000) });
-    const set = response.headers.getSetCookie().find((c) => c.startsWith('__Secure-tbph.session_token=') && !/Max-Age=0/i.test(c));
+    const set = response.headers.getSetCookie().find((c) => c.startsWith('__Host-tbph.session_token=') && !/Max-Age=0/i.test(c));
     if (set) cookie = set.slice(0, set.indexOf(';'));
     const text = await response.text();
     let json = null;

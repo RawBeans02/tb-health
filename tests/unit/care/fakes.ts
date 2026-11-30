@@ -52,7 +52,7 @@ export function fakeAccounts(userId: string | null, ageMs = 0): Accounts {
     checkPin: unexpected,
     pinHashOf: unexpected,
     resetPin: unexpected,
-    signOut: async () => ['__Secure-made-up.session=; Max-Age=0'],
+    signOut: async () => ['__Host-made-up.session=; Max-Age=0'],
     endAll: unexpected,
     remove: unexpected,
   };

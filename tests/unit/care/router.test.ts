@@ -137,7 +137,7 @@ describe("sessions and their role's limits (T3)", () => {
     const response = await handle(call('/self'), fakeEnv({}, profile({ role: 'admin' })), fakeAccounts('made-up-user-1', 2 * HOUR));
     expect(response.status).toBe(401);
     expect(await errorCode(response)).toBe('session_expired');
-    expect(response.headers.getSetCookie()).toEqual(['__Secure-made-up.session=; Max-Age=0']);
+    expect(response.headers.getSetCookie()).toEqual(['__Host-made-up.session=; Max-Age=0']);
     expectApiHeaders(response);
   });
 });
