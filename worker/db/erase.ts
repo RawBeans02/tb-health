@@ -50,7 +50,10 @@ export interface Erase {
 
 /** SQL that holds while the batch should still delete (`?u` is the user id's place, `?c` the cutoff's). */
 function condition(who: Erase, u: number): { sql: string; params: unknown[] } {
-  const exists = `EXISTS (SELECT 1 FROM "user" WHERE id = ?${u})`;
+  // An admin's erase never takes an admin's account: checked again inside the batch, so a role read
+  // before it can't let one through (review TB-R14).
+  const notAdmin = typeof who.by === 'object' ? ` AND NOT EXISTS (SELECT 1 FROM profiles WHERE user_id = ?${u} AND role = 'admin')` : '';
+  const exists = `EXISTS (SELECT 1 FROM "user" WHERE id = ?${u})${notAdmin}`;
   if (!who.only) return { sql: exists, params: [] };
   if (who.only.when === 'unfinished') return { sql: `${exists} AND NOT EXISTS (SELECT 1 FROM profiles WHERE user_id = ?${u})`, params: [] };
   return {

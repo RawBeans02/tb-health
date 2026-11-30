@@ -157,7 +157,7 @@ export async function run(site, admin, command, args, { ask, say, fetcher = fetc
       say(`${number}: its account will be erased, as its own deletion would erase it: the record or the health worker's account, the shares and the sessions. This can't be undone.`);
       if ((await ask('Is that the number? Type yes to erase its account: ')).trim().toLowerCase() !== 'yes') throw new Refused('not erased: the number was not confirmed');
       const answer = await api.call('POST', '/admin/accounts/erase', { phone: number });
-      if (answer.status === 404 && answer.json?.error?.code === 'not_found') throw new Refused(`not erased: no account has the number ${number}`);
+      if (answer.status === 404 && answer.json?.error?.code === 'not_found') throw new Refused(`not erased: the API answered 404 not_found: no account has the number ${number}, or the site isn't the alpha (erase is the alpha's only)`);
       if (answer.status === 403 && answer.json?.error?.code === 'wrong_role') throw new Refused(`not erased: ${number} is an admin's number, and an admin's account isn't erased this way`);
       if (answer.status !== 200) throw refusal('the erase', answer);
       const role = answer.json?.role ?? 'an unfinished sign-up';

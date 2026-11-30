@@ -141,7 +141,8 @@ export async function postEraseAccount(ctx: Ctx): Promise<Response> {
   const role = (await loadCaller(ctx.env.DB, account.userId))?.role ?? null;
   if (role === 'admin') throw new HttpError(403, 'wrong_role');
   const erased = await eraseAccount(ctx.env.DB, ctx.now, ctx.requestId, { userId: account.userId, role, phone, phoneKey: await phoneKey(ctx.env, phone), by: { admin: admin.userId } });
-  // Gone already, by its own deletion or another admin's a moment ago.
-  if (!erased) throw new HttpError(404, 'not_found');
+  // Not deleted: gone already, by its own deletion or another admin's a moment ago, or an admin's
+  // account by now (the batch checks again).
+  if (!erased) throw (await loadCaller(ctx.env.DB, account.userId))?.role === 'admin' ? new HttpError(403, 'wrong_role') : new HttpError(404, 'not_found');
   return json(200, { id: account.userId, role, erased: true });
 }

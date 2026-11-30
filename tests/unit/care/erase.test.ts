@@ -127,6 +127,14 @@ describe('deleting an account (db/erase.ts against every table; T15)', () => {
     }
   });
 
+  it("never deletes an admin's account for an admin, even when the role read before the batch missed it (review TB-R14)", async () => {
+    const { db, raw, p, admin } = seeded();
+    const before = snapshot(raw, admin, p);
+    expect(await erase(db, admin, null, { by: { admin: admin.userId } })).toBe(false);
+    expect(snapshot(raw, admin, p)).toEqual(before);
+    expect(auditAt(raw)).toEqual([]);
+  });
+
   it('is written as the system when the retention job deletes an unused account', async () => {
     const { db, raw, p } = seeded();
     raw.prepare('UPDATE shares SET revoked_at = ? WHERE patient_id = ?').run(NOW, p.userId);
