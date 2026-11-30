@@ -1,7 +1,8 @@
 // The idle check that My care, My patients and the account page share (src/lib/care/idle.ts;
 // MY-CARE-PLAN T12; review TB-R18). The page says when its signed-in load has landed, and for which
-// role; each answer the API gives from then on moves the time on. Once the role's limit has passed
-// since the last answer, `clear` runs: the page's own signed-out state, as on a 401. The check runs
+// role; from then on, each answer that shows a live session (refreshes() in src/lib/care/idle.ts)
+// moves the time on. Once the role's limit has passed since the last such answer, `clear` runs: the
+// page's own signed-out state, as on a 401. The check runs
 // on a timer set for that moment, when the page comes back into view, when it takes focus, and
 // first in the page's pageshow handler (check()). None of them sends a request.
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -11,7 +12,7 @@ import { clearsAt, refreshes, timerFor, type Role } from '../../lib/care/idle.ts
 export interface Idle {
   /**
    * The page's signed-in load has landed, for `role`: the idle limit counts from the API's last
-   * answer. `startedAt`: the page saw the session start then (a log-in or sign-up on this page),
+   * answer that shows a live session. `startedAt`: the page saw the session start then (a log-in or sign-up on this page),
    * so the absolute limit counts from it too, until the page signs out.
    */
   signedIn(role: Role, startedAt?: number): void;

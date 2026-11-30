@@ -1,8 +1,9 @@
 // A signed-in page left open clears itself once its role's idle limit has passed since the API
-// last answered it (MY-CARE-PLAN T3, T12; review TB-R18): on a timer, when it comes back into view
-// or takes focus, and when the browser restores it from memory. It shows its own signed-out state,
-// as on a 401, and asks the server nothing, since any request could keep the session alive. The
-// page's clock is the test's (page.clock); the API is the stub's (api.ts). Made-up data only.
+// last gave it an answer that shows a live session (MY-CARE-PLAN T3, T12; review TB-R18): on a
+// timer, when it comes back into view or takes focus, and when the browser restores it from memory.
+// It shows its own signed-out state, as on a 401, and asks the server nothing, since any request
+// could keep the session alive. The page's clock is the test's (page.clock); the API is the stub's
+// (api.ts). Made-up data only.
 import type { Page } from '@playwright/test';
 import { account } from '../../../src/content/account.ts';
 import { myCare } from '../../../src/content/mycare.ts';

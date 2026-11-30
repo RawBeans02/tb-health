@@ -1,9 +1,9 @@
 // When a signed-in page clears itself (MY-CARE-PLAN T3, T12; review TB-R18). The server ends a
 // session once its role's idle limit has passed since the library last refreshed it, but it can
 // only say so when a request comes. A page left open would keep its list or record on screen until
-// then, and after. So the page notes when the API last answered it, and once the role's limit has
-// passed since then, it clears itself to its signed-out state, as it does on a 401
-// (src/islands/care/idle.ts).
+// then, and after. So the page notes when the API last gave it an answer that shows a live session
+// (refreshes(), below), and once the role's limit has passed since then, it clears itself to its
+// signed-out state, as it does on a 401 (src/islands/care/idle.ts).
 //
 // The page asks the server nothing to find out: the library refreshes a session on any request
 // once SESSION_REFRESH_MS has passed since the last refresh, so a check that asked could keep an
