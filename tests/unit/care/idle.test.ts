@@ -58,9 +58,11 @@ describe("a signed-in page's idle limit (T3, T12; review TB-R18)", () => {
     expect(refreshes('GET', '/worker/patients', 200)).toBe(true);
     expect(refreshes('GET', '/care/month?m=2026-11', 200)).toBe(true);
     expect(refreshes('POST', '/auth/login', 200)).toBe(true);
-    for (const status of [403, 404, 409, 422, 429]) expect(refreshes('POST', '/care/weights', status), String(status)).toBe(true);
-    // No answer, no session, or an answer that can come before the server reads the session.
-    for (const status of [0, 401, 500, 503]) expect(refreshes('GET', '/care', status), String(status)).toBe(false);
+    // The refusals the router gives only once it has read the session and refreshed it if due.
+    for (const status of [201, 204, 403, 404, 409, 422]) expect(refreshes('POST', '/care/weights', status), String(status)).toBe(true);
+    // No answer, no session, or an answer that can come before the server reads the session: the
+    // body's checks (a note pasted past 16 KB is a 413), a limit's 429, the kill switch's 503.
+    for (const status of [0, 400, 401, 413, 415, 429, 500, 503]) expect(refreshes('POST', '/care/weights', status), String(status)).toBe(false);
     // A route that ends the session never refreshes it, whatever it answers.
     for (const route of ENDS_SESSION) {
       const [method, path] = route.split(' ') as ['POST', string];

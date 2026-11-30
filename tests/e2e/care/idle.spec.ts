@@ -106,6 +106,20 @@ test.describe('My patients, as a health worker: 8 hours idle (T12; review TB-R18
     expect(sent).toEqual([]);
   });
 
+  test('once cleared, a restore from memory or a return into view asks the server nothing either', async ({ page }) => {
+    await openList(page);
+    const sent = apiRequests(page);
+    await jump(page, clearsAfter('worker') + MINUTE);
+    await page.evaluate(() => dispatchEvent(new Event('focus')));
+    await noPatientLeft(page);
+    // A real restore fires both events, in either order.
+    await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await setVisible(page, true);
+    await settle(page);
+    await noPatientLeft(page);
+    expect(sent).toEqual([]);
+  });
+
   test('before the limit, coming back into view or taking focus leaves the list as it is and asks the server nothing', async ({ page }) => {
     await openList(page);
     const sent = apiRequests(page);
@@ -148,6 +162,26 @@ test.describe('My care and the account page, past the limit (T12; review TB-R18)
     await expect(page.getByText('Sample Admin')).toHaveCount(0);
     await settle(page);
     expect(sent).toEqual([]);
+  });
+});
+
+test.describe('the account page, an answer on its way as it clears (T12; review TB-R18)', () => {
+  test("a GET /me still on its way when the page clears doesn't bring the signed-in panel back", async ({ page }) => {
+    const stub = await stubApi(page.context(), ADMIN);
+    await page.clock.install();
+    await page.goto('/care/account');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(account.signedH.en);
+    // A restore before the limit asks again, and the answer is slow to come.
+    stub.delay.set('/me', 1_500);
+    const late = page.waitForResponse('**/api/v1/me');
+    await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await jump(page, clearsAfter('admin') + MINUTE);
+    await page.evaluate(() => dispatchEvent(new Event('focus')));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(account.h1Login.en);
+    expect((await late).status()).toBe(200);
+    await settle(page);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(account.h1Login.en);
+    await expect(page.getByText('Sample Admin')).toHaveCount(0);
   });
 });
 

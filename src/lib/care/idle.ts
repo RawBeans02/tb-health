@@ -25,14 +25,20 @@ export const MAX_TIMER_MS = 2 ** 31 - 1;
 /** The routes that end the session (worker/routes/index.ts, endsSession): they never refresh it. */
 export const ENDS_SESSION: readonly string[] = ['POST /auth/logout', 'POST /auth/logout-all', 'POST /me/delete'];
 
+/** The refusals the router gives only after it has read the session and refreshed it if due (worker/router.ts). */
+const AFTER_THE_SESSION: ReadonlySet<number> = new Set([403, 404, 409, 422]);
+
 /**
- * Whether an answer shows a live session, refreshed if it was due: any status but 401, from a
- * route that doesn't end the session. Not a 5xx, nor no answer at all (status 0): the kill
- * switch's 503, or a failed read of the session, comes before the server refreshes it, as do a
- * bad body's 4xx, which the pages never send. Leaving an answer out only clears the page sooner.
+ * Whether an answer shows a live session, refreshed if it was due: a success, or a refusal the
+ * router gives only past that step (a role or status, a share or an id, a conflict, a field), from
+ * a route that doesn't end the session. Any other answer can come before the session is read, so it
+ * doesn't count: 401; 400, 413 and 415 from the body's checks (a note pasted past 16 KB is a 413);
+ * 429 from the per-client limit or from Cloudflare itself; a 5xx, such as the kill switch's 503;
+ * and no answer at all (status 0). The pages never cause the router's other early answers (403
+ * bad_origin, 404 for an unknown path). Leaving an answer out only clears the page sooner.
  */
 export function refreshes(method: Method, path: string, status: number): boolean {
-  if (status < 200 || status >= 500 || status === 401) return false;
+  if (!((status >= 200 && status < 300) || AFTER_THE_SESSION.has(status))) return false;
   return !ENDS_SESSION.includes(`${method} ${path.split('?')[0]}`);
 }
 

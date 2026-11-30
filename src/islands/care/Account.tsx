@@ -93,6 +93,9 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
   const roles = useRef<HTMLUListElement>(null);
   // Set before a change the person caused, so focus follows to the new heading.
   const moveFocus = useRef(false);
+  // Moves on with each sign-in and sign-out (Log out, a 401, the idle limit): a GET /me that was on
+  // its way then is dropped, so it can't bring the signed-in panel back (review TB-R18).
+  const session = useRef(0);
   // Past the role's idle limit with no answer from the API, the signed-in panel goes as on a 401,
   // asking the server nothing (T12; review TB-R18).
   const idle = useIdle(() => {
@@ -119,7 +122,9 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
   }
 
   async function check() {
+    const mine = session.current;
     const answer = await api<Me>('GET', '/me');
+    if (mine !== session.current) return;
     if (answer.ok && isMe(answer.data)) {
       idle.signedIn(answer.data.role);
       setMe(answer.data);
@@ -229,6 +234,7 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
       return;
     }
     // This answer started the session: its absolute limit counts from now too.
+    session.current += 1;
     idle.signedIn(who.role, Date.now());
     setMe(who);
     setTries(wrong);
@@ -339,6 +345,7 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
 
   /** Nothing of the session stays on the page: the log-in form, with focus on its heading. */
   function signedOut() {
+    session.current += 1;
     idle.signedOut();
     reset();
     setMe(null);

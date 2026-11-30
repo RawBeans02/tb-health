@@ -17,7 +17,11 @@ export interface Idle {
   signedIn(role: Role, startedAt?: number): void;
   /** Signed out (Log out, a 401): nothing is left to clear. */
   signedOut(): void;
-  /** Clears the page if the limit has passed, and says whether it did. Asks the server nothing. */
+  /**
+   * Clears the page if the limit has passed, and says whether the limit has cleared it, now or
+   * before (until the next signed-in load): then the caller asks the server nothing either, even on
+   * a restore from memory. Asks the server nothing itself.
+   */
   check(): boolean;
 }
 
@@ -32,6 +36,9 @@ export function useIdle(clear: () => void, onVisible?: () => void): Idle {
     let role: Role | null = null;
     let answeredAt = 0;
     let startedAt: number | null = null;
+    // Cleared by the limit, until the next signed-in load: a restore or a return into view that
+    // follows asks nothing, whichever of their events comes first.
+    let cleared = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const arm = () => {
       clearTimeout(timer);
@@ -43,6 +50,7 @@ export function useIdle(clear: () => void, onVisible?: () => void): Idle {
       clearTimeout(timer);
     }
     function check(): boolean {
+      if (cleared) return true;
       if (!role) return false;
       // Not yet: the timer again, in case the clock moved (a phone asleep, a time change).
       if (Date.now() < clearsAt(role, answeredAt, startedAt)) {
@@ -50,6 +58,7 @@ export function useIdle(clear: () => void, onVisible?: () => void): Idle {
         return false;
       }
       signOut();
+      cleared = true;
       latest.current.clear();
       return true;
     }
@@ -60,6 +69,7 @@ export function useIdle(clear: () => void, onVisible?: () => void): Idle {
       },
       signedIn(who: Role, start?: number) {
         role = who;
+        cleared = false;
         // A later load of the same page doesn't know the start: the one it saw stays.
         if (start !== undefined) startedAt = start;
         arm();
