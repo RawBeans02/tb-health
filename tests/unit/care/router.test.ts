@@ -111,6 +111,7 @@ describe('the route table (5.5)', () => {
       'admin_worker_suspend POST /admin/workers/{uid}/suspend ADMIN',
       'admin_allowlist_add POST /admin/allowlist ADMIN alpha',
       'admin_allowlist_remove POST /admin/allowlist/remove ADMIN alpha',
+      'admin_account_erase POST /admin/accounts/erase ADMIN alpha',
     ]);
   });
 });

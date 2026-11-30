@@ -784,6 +784,7 @@ The role is never chosen at log-in (13.14): it comes from the account.
 | `POST /admin/workers/{uid}/verify` | `note` (how it was checked), `display_name` (the name the admin checked, as `GET /admin/workers` showed it) | 200; 409 `name_changed` if the worker renamed since, with no change and no audit row (review TB-R9) |
 | `POST /admin/workers/{uid}/suspend` | `note` | 200; ends the worker's sessions; their patients' shares stop answering at once |
 | `POST /admin/allowlist` and `POST /admin/allowlist/remove` | `phone`, `label` | 200. **Alpha only**: production answers 404 |
+| `POST /admin/accounts/erase` | `phone` | 200 `id`, `role`. Deletes a patient's or a health worker's account as its own deletion would (T15), with the admin named in the audit rows. 403 `wrong_role` for an admin's number, the caller's own included, and 404 for a number with no account; neither deletes anything. The allow-list stays as it is. **Alpha only**: production answers 404, and a production admin erase waits for the DPO (decision 5; review TB-R14) |
 
 The first admin isn't made through sign-up. A one-time seed command, run by the owner, creates it (RUNBOOK section 3).
 

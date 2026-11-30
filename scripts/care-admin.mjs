@@ -14,6 +14,7 @@
 //   node scripts/care-admin.mjs <site> <admin number> invitations            the invitations: open, used, revoked or expired
 //   node scripts/care-admin.mjs <site> <admin number> revoke <invitation id> an invitation's code no longer signs anyone up
 //   node scripts/care-admin.mjs <site> <admin number> disallow <number>      a number off the allow-list: no new codes or sign-ups
+//   node scripts/care-admin.mjs <site> <admin number> erase <number>         shows the number; on a yes, erases its account as its own deletion would
 //
 // <site> is the alpha's address, https://tbph-care-alpha.<account-subdomain>.workers.dev. Each run
 // logs in, does its one task and logs out. Exit 1: the API refused (its answer is shown, never a
@@ -23,7 +24,8 @@
 // - **The code step:** after a number's third lockout, a log-in needs a code too (T24), so the
 //   script asks for one (review TB-R12).
 // suspend, invitations, revoke and disallow stand in for the admin page's containment and
-// off-boarding (RUNBOOK 7 and 9; review TB-R13).
+// off-boarding (RUNBOOK 7 and 9; review TB-R13), and erase for a tester who must not come back
+// (review TB-R14): disallow first, then erase.
 import { isMain } from './is-main.mjs';
 
 const PHONE = /^\+639\d{9}$/;
@@ -147,7 +149,19 @@ export async function run(site, admin, command, args, { ask, say, fetcher = fetc
     } else if (command === 'disallow') {
       const [number] = args;
       await api.expect(200, 'the allow-list', 'POST', '/admin/allowlist/remove', { phone: number });
-      say(`${number} is off the allow-list: it gets no new codes or sign-ups. An account it already has still logs in with its PIN (RUNBOOK 9).`);
+      say(`${number} is off the allow-list: it gets no new codes or sign-ups. An account it already has still logs in with its PIN until erase deletes it (RUNBOOK 9).`);
+    } else if (command === 'erase') {
+      // The account goes as its own deletion would take it, with the admin named in the audit rows
+      // (alpha only; review TB-R14). The script shows the number and erases only on a typed yes.
+      const [number] = args;
+      say(`${number}: its account will be erased, as its own deletion would erase it: the record or the health worker's account, the shares and the sessions. This can't be undone.`);
+      if ((await ask('Is that the number? Type yes to erase its account: ')).trim().toLowerCase() !== 'yes') throw new Refused('not erased: the number was not confirmed');
+      const answer = await api.call('POST', '/admin/accounts/erase', { phone: number });
+      if (answer.status === 404 && answer.json?.error?.code === 'not_found') throw new Refused(`not erased: no account has the number ${number}`);
+      if (answer.status === 403 && answer.json?.error?.code === 'wrong_role') throw new Refused(`not erased: ${number} is an admin's number, and an admin's account isn't erased this way`);
+      if (answer.status !== 200) throw refusal('the erase', answer);
+      const role = answer.json?.role ?? 'an unfinished sign-up';
+      say(`${number}'s account (${role}, ${answer.json?.id}) is erased: its sessions have ended, and its PIN no longer logs in. The allow-list is as it was: disallow takes the number off it.`);
     }
   } finally {
     if (api.signedIn()) await api.call('POST', '/auth/logout', {});
@@ -164,10 +178,10 @@ export function usageProblem(site, admin, command, args) {
   }
   if (!url || url.origin !== site || !(url.protocol === 'https:' || url.hostname === '127.0.0.1')) return 'the site must be the alpha\'s address, https://… with nothing after it';
   if (!PHONE.test(admin ?? '')) return "the admin's number must be +639 and 9 digits";
-  const shapes = { 'first-pin': 0, allow: 2, invite: 2, workers: 0, verify: 2, suspend: 1, invitations: 0, revoke: 1, disallow: 1 };
+  const shapes = { 'first-pin': 0, allow: 2, invite: 2, workers: 0, verify: 2, suspend: 1, invitations: 0, revoke: 1, disallow: 1, erase: 1 };
   if (!(command in shapes)) return `the command must be one of: ${Object.keys(shapes).join(', ')}`;
   if (args.length !== shapes[command]) return `${command} takes ${shapes[command]} more argument(s)`;
-  if ((command === 'allow' || command === 'invite' || command === 'disallow') && !PHONE.test(args[0])) return 'the number must be +639 and 9 digits (a made-up one)';
+  if ((command === 'allow' || command === 'invite' || command === 'disallow' || command === 'erase') && !PHONE.test(args[0])) return 'the number must be +639 and 9 digits (a made-up one)';
   if ((command === 'verify' || command === 'suspend' || command === 'revoke') && !ID.test(args[0])) return 'the id must be letters, digits, - or _, as `workers` or `invitations` prints it';
   return null;
 }

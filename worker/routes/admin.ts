@@ -1,6 +1,9 @@
 // Admin (MY-CARE-PLAN 5.3, decision 2, T5, T14, T18): invitations, verifying and suspending
-// health workers, and the alpha's allow-list. No admin route returns record data.
+// health workers, and the alpha's allow-list and its erase. No admin route returns record data.
+import { loadCaller } from '../access.ts';
+import { phoneKey } from '../codes.ts';
 import { showCode } from '../crypto.ts';
+import { eraseAccount } from '../db/erase.ts';
 import {
   allowlistAdd,
   allowlistRemove,
@@ -117,4 +120,28 @@ export async function postAllowlistRemove(ctx: Ctx): Promise<Response> {
   fields.done();
   await allowlistRemove(who(ctx), phone as string);
   return json(200, { phone });
+}
+
+/**
+ * POST /admin/accounts/erase (review TB-R14): a tester's account, a patient's or a health worker's,
+ * deleted as their own deletion deletes it (db/erase.ts), with the admin named in the audit rows.
+ * The number goes in the body, never the path (5.1). An admin's account is refused, the caller's
+ * own included (403 wrong_role), and a number with no account is 404; neither deletes anything.
+ * The allow-list stays as it is: RUNBOOK 9 takes the number off it first (disallow). No PIN: the
+ * admin's session lasts an hour at most, and scripts/care-admin.mjs asks for a typed yes.
+ */
+export async function postEraseAccount(ctx: Ctx): Promise<Response> {
+  const admin = signedIn(ctx);
+  const fields = new Fields(ctx.body, ['phone']);
+  const phone = fields.phone('phone') as string;
+  fields.done();
+  const account = await ctx.accounts.findByPhone(phone);
+  if (!account) throw new HttpError(404, 'not_found');
+  // No profile yet: a sign-up that died half-way, deleted all the same.
+  const role = (await loadCaller(ctx.env.DB, account.userId))?.role ?? null;
+  if (role === 'admin') throw new HttpError(403, 'wrong_role');
+  const erased = await eraseAccount(ctx.env.DB, ctx.now, ctx.requestId, { userId: account.userId, role, phone, phoneKey: await phoneKey(ctx.env, phone), by: { admin: admin.userId } });
+  // Gone already, by its own deletion or another admin's a moment ago.
+  if (!erased) throw new HttpError(404, 'not_found');
+  return json(200, { id: account.userId, role, erased: true });
 }

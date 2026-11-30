@@ -34,8 +34,11 @@ export interface Erase {
   phone: string | null;
   /** The number's HMAC, as codes.ts makes it; null with no number. */
   phoneKey: PhoneKey | null;
-  /** The person, or the retention job. */
-  by: 'self' | 'system';
+  /**
+   * The person, the retention job, or an admin, by their user id: the alpha's admin erase
+   * (POST /admin/accounts/erase; review TB-R14). Only the audit rows' actor differs.
+   */
+  by: 'self' | 'system' | { admin: string };
   /**
    * The retention job's condition, checked again inside the batch, so a person who used the app,
    * or shared their record, after the job picked them keeps their account (retention.ts):
@@ -62,7 +65,12 @@ function condition(who: Erase, u: number): { sql: string; params: unknown[] } {
  * no audit row is written either). Resolves whether it deleted.
  */
 export async function eraseAccount(db: Db, now: number, requestId: string | null, who: Erase): Promise<boolean> {
-  const actor = who.by === 'system' ? { actorId: null, actorRole: 'system' as const } : { actorId: who.userId, actorRole: who.role ?? ('patient' as const) };
+  const actor =
+    who.by === 'system'
+      ? { actorId: null, actorRole: 'system' as const }
+      : who.by === 'self'
+        ? { actorId: who.userId, actorRole: who.role ?? ('patient' as const) }
+        : { actorId: who.by.admin, actorRole: 'admin' as const };
   const patientId = who.role === 'patient' ? who.userId : null;
   /** A statement whose own parameters take ?1 to ?n, then the user id at ?n+1 and the condition's after it. */
   const guarded = (sql: string, ...params: unknown[]): Stmt => {

@@ -3,8 +3,8 @@
 // - a tester on the allow-list, and their sign-up;
 // - a health worker's invitation, the list and a verification;
 // - the review's additions (ca11f82): the wrong-PIN count and the code step at log-in (TB-R12),
-//   a full code cap named at the first PIN (TB-R3), and suspend, invitations, revoke and disallow
-//   (TB-R13).
+//   a full code cap named at the first PIN (TB-R3), suspend, invitations, revoke and disallow
+//   (TB-R13), and erase (TB-R14).
 // Each run logs in and out again, says no PIN or test code, and leaves the admin's actions in the
 // audit log. Made-up numbers only.
 import { spawnSync } from 'node:child_process';
@@ -120,6 +120,9 @@ describe('care-admin.mjs against the local Worker (RUNBOOK 3, steps 10 and 11)',
     expect(usageProblem(site, ADMIN, 'suspend', ['../admin'])).toMatch(/the id/);
     expect(usageProblem(site, ADMIN, 'revoke', ['an id with spaces'])).toMatch(/the id/);
     expect(usageProblem(site, ADMIN, 'disallow', ['0917 123 4567'])).toMatch(/made-up/);
+    expect(usageProblem(site, ADMIN, 'erase', [])).toMatch(/takes 1/);
+    expect(usageProblem(site, ADMIN, 'erase', ['0917 123 4567'])).toMatch(/made-up/);
+    expect(usageProblem(site, ADMIN, 'erase', [TESTER])).toBeNull();
     expect(usageProblem(site, ADMIN, 'invitations', [])).toBeNull();
   });
 
@@ -217,6 +220,28 @@ describe('care-admin.mjs against the local Worker (RUNBOOK 3, steps 10 and 11)',
     await freshCode(INVITED, 'signup');
     const refused = await api('POST', '/auth/signup', { body: signupBody(INVITED) });
     expect(refused.status).toBe(401);
+    for (const line of said) {
+      expect(line).not.toContain(PIN);
+      expect(line).not.toContain(TEST_CODE);
+    }
+  });
+
+  it("shows the number, erases a tester's account only on a yes, and says no PIN or code (review TB-R14)", async () => {
+    const id = idOf(TESTER);
+    expect(id).not.toBe('');
+    said.length = 0;
+    await expect(run(BASE, ADMIN, 'erase', [TESTER], { ask: typed(PIN, 'no'), say })).rejects.toThrow(/not confirmed/);
+    expect(said.find((line) => line.startsWith(`${TESTER}: its account will be erased`))).toBeDefined();
+    expect(idOf(TESTER)).toBe(id);
+    expect(rows("SELECT count(*) AS n FROM audit_log WHERE action = 'account_deleted' AND target = ?", `user:${id}`)).toEqual([{ n: 0 }]);
+    await run(BASE, ADMIN, 'erase', [TESTER], { ask: typed(PIN, 'yes'), say });
+    expect(said).toContain(`${TESTER}'s account (patient, ${id}) is erased: its sessions have ended, and its PIN no longer logs in. The allow-list is as it was: disallow takes the number off it.`);
+    expect(idOf(TESTER)).toBe('');
+    expect(rows("SELECT actor_role FROM audit_log WHERE action = 'account_deleted' AND target = ? AND actor_id = ?", `user:${id}`, idOf(ADMIN))).toEqual([{ actor_role: 'admin' }]);
+    // Once more, and for an admin's number: refused, with the reason.
+    await expect(run(BASE, ADMIN, 'erase', [TESTER], { ask: typed(PIN, 'yes'), say })).rejects.toThrow(/no account has the number/);
+    await expect(run(BASE, ADMIN, 'erase', [ADMIN], { ask: typed(PIN, 'yes'), say })).rejects.toThrow(/an admin's number/);
+    expect(idOf(ADMIN)).not.toBe('');
     for (const line of said) {
       expect(line).not.toContain(PIN);
       expect(line).not.toContain(TEST_CODE);

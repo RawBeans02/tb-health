@@ -3,12 +3,14 @@
 // The table and ROUTES must list the same routes. A caller the rule lets in must get past the
 // router's checks (whatever the handler then says about the body); everyone else gets the
 // router's refusal. SHARED is 404 for every health worker but the one with a live share (DB1),
-// and 403 for patients and admins (DB2). Made-up people only.
+// and 403 for patients and admins (DB2). The alpha's own routes answer production 404 for every
+// caller, as an unknown path does (5.3). Made-up people only.
 import { describe, expect, it } from 'vitest';
 import type { PatientScope } from '../../../worker/access.ts';
 import { makeApp } from '../../../worker/app.ts';
 import { addPerson } from '../../../worker/db/people.ts';
 import { addShare, stopShare } from '../../../worker/db/sharing.ts';
+import { makeRouter } from '../../../worker/router.ts';
 import { ROUTES } from '../../../worker/routes/index.ts';
 import { fakeAccounts, fakeEnv, ORIGIN } from './fakes.ts';
 import { sqlite } from './sqlite.ts';
@@ -75,7 +77,7 @@ async function world() {
     const text = await response.text();
     return { status: response.status, code: (text ? JSON.parse(text) : null)?.error?.code as string | undefined };
   };
-  return { call, a, b };
+  return { call, a, b, db };
 }
 
 /** Each route with a path that uses A's ids (and A as {pid}); every write sends {} (the access check comes first). */
@@ -135,6 +137,7 @@ const PATHS: Record<string, (a: Ids) => string> = {
   admin_worker_suspend: () => `/admin/workers/${ID.NW}/suspend`,
   admin_allowlist_add: () => '/admin/allowlist',
   admin_allowlist_remove: () => '/admin/allowlist/remove',
+  admin_account_erase: () => '/admin/accounts/erase',
 };
 
 const REFUSALS = ['no_session', 'wrong_role', 'no_consent', 'not_verified', 'suspended', 'verified', 'no_rule'];
@@ -196,6 +199,31 @@ describe('the access matrix (8.3)', () => {
     expect(await call('A', 'DELETE', `/care/shares/${b.share}`)).toEqual({ status: 404, code: 'not_found' });
     // The same calls with A's own ids get through.
     expect((await call('SW', 'POST', `/worker/patients/${ID.B}/questions/${b.question}/answer`, { body: { answer: 'Sample record fixture' } })).status).toBe(200);
+  });
+
+  it("answers production 404 on the alpha's own routes, the admin erase included, for every caller, as for an unknown path (5.3; review TB-R14)", async () => {
+    // The router itself, on the real schema: the app (makeApp) refuses production's settings while
+    // the retention periods are placeholders (worker/env.ts), and would answer 503 first.
+    const { db } = await world();
+    const handle = makeRouter(ROUTES);
+    const env = fakeEnv({ DB: db, ENVIRONMENT: 'production' });
+    const ask = async (who: Who, method: string, path: string) => {
+      const request = new Request(`${ORIGIN}/api/v1${path}`, { method, headers: { 'Content-Type': 'application/json', Origin: ORIGIN }, body: JSON.stringify({ phone: '+639000000001' }) });
+      const response = await handle(request, env, fakeAccounts(who === 'anon' ? null : ID[who]));
+      return `${response.status} ${await response.text()}`;
+    };
+    const unknown = await ask('ADMIN', 'POST', '/admin/made-up-path');
+    expect(unknown).toBe('404 {"error":{"code":"not_found"}}');
+    const alphaOnly = ROUTES.filter((route) => route.alphaOnly);
+    expect(alphaOnly.map((route) => route.id)).toContain('admin_account_erase');
+    const wrong: string[] = [];
+    for (const route of alphaOnly) {
+      for (const who of CALLERS) {
+        const got = await ask(who, route.method, PATHS[route.id]!({} as Ids));
+        if (got !== unknown) wrong.push(`${route.id} as ${who}: ${got}`);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 
   it("refuses the new writes from another site or with no Origin (T8)", async () => {

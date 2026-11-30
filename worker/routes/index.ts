@@ -26,7 +26,7 @@ import {
   putHousehold,
   putNextVisit,
 } from './care.ts';
-import { createInvitation, getInvitations, getWorkers, postAllowlistAdd, postAllowlistRemove, postRevokeInvitation, postSuspendWorker, postVerifyWorker } from './admin.ts';
+import { createInvitation, getInvitations, getWorkers, postAllowlistAdd, postAllowlistRemove, postEraseAccount, postRevokeInvitation, postSuspendWorker, postVerifyWorker } from './admin.ts';
 import { getMe, patchMe } from './me.ts';
 import { getExport, postDelete } from './privacy.ts';
 import {
@@ -112,4 +112,7 @@ export const ROUTES: readonly Route[] = [
   { id: 'admin_worker_suspend', method: 'POST', path: '/admin/workers/{uid}/suspend', rules: ['ADMIN'], handler: postSuspendWorker },
   { id: 'admin_allowlist_add', method: 'POST', path: '/admin/allowlist', rules: ['ADMIN'], alphaOnly: true, handler: postAllowlistAdd },
   { id: 'admin_allowlist_remove', method: 'POST', path: '/admin/allowlist/remove', rules: ['ADMIN'], alphaOnly: true, handler: postAllowlistRemove },
+  // A tester's account, deleted by an admin as its own deletion would delete it (review TB-R14).
+  // Production's waits for the DPO (decision 5).
+  { id: 'admin_account_erase', method: 'POST', path: '/admin/accounts/erase', rules: ['ADMIN'], alphaOnly: true, handler: postEraseAccount },
 ];

@@ -102,6 +102,31 @@ describe('deleting an account (db/erase.ts against every table; T15)', () => {
     ]);
   });
 
+  it("deletes a patient's and a health worker's account for an admin as their own deletion would, the admin named in the audit rows (review TB-R14)", async () => {
+    for (const [target, role, kept] of [
+      ['p', 'patient', []],
+      ['w', 'worker', WORKER_NAME_KEPT],
+    ] as const) {
+      const world = seeded();
+      const { db, raw, admin } = world;
+      const who = world[target];
+      // Everyone else's rows stay as they were. A health worker's deletion sets their id to null on
+      // their patients' rows, as their own deletion does (above), so then only the admin's are compared.
+      const others = (target === 'p' ? (['o', 'w', 'admin'] as const) : (['admin'] as const)).map((name) => world[name]);
+      const before = others.map((other) => snapshot(raw, other, who));
+      expect(await erase(db, who, role, { by: { admin: admin.userId } })).toBe(true);
+      // Every table, as for their own deletion: only what it keeps on purpose holds them.
+      const left = tableNames(raw).filter((table) => rowsWith(raw, table, marks(who)).length > 0);
+      expect(left.sort(), role).toEqual([...Object.keys(KEPT), ...kept].sort());
+      expect(others.map((other) => snapshot(raw, other, who)), role).toEqual(before);
+      const patientId = role === 'patient' ? who.userId : null;
+      expect(auditAt(raw), role).toEqual([
+        { action: 'consent_withdrawn', actor_id: admin.userId, actor_role: 'admin', patient_id: patientId, target: `consents:${who.mark}-consent` },
+        { action: 'account_deleted', actor_id: admin.userId, actor_role: 'admin', patient_id: patientId, target: `user:${who.userId}` },
+      ]);
+    }
+  });
+
   it('is written as the system when the retention job deletes an unused account', async () => {
     const { db, raw, p } = seeded();
     raw.prepare('UPDATE shares SET revoked_at = ? WHERE patient_id = ?').run(NOW, p.userId);
