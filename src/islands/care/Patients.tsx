@@ -24,6 +24,7 @@ import { lockedMinutes, unavailable } from '../../lib/care/login.ts';
 import { dot, groups, lastFollow, rowMeta, shown, whyLine, type Filter, type PatientList, type PatientRecord } from '../../lib/care/patients.ts';
 import type { Lang } from '../../lib/i18n.ts';
 import { Field, FormSheet, PickList } from './FormSheet.tsx';
+import { useIdle } from './idle.ts';
 import { Bar } from './parts.tsx';
 import { Scanner } from './Scanner.tsx';
 
@@ -120,6 +121,9 @@ export default function Patients(props: PatientsProps) {
   const lists = useRef(0);
   const records = useRef(0);
   const labels = { stages, kinds, feel, why, checked, how };
+  // Past a health worker's idle limit with no answer from the API, the page signs out as on a 401,
+  // asking the server nothing (T12; review TB-R18).
+  const idle = useIdle(signedOut);
 
   async function load() {
     const mine = { session: session.current, n: ++lists.current };
@@ -128,11 +132,16 @@ export default function Patients(props: PatientsProps) {
     if (answer.ok && answer.data && Array.isArray(answer.data.patients)) {
       // With no record open (a phone's list), the list is what a save reloads.
       if (!selectedNow.current) landed();
+      idle.signedIn('worker');
       return setView({ kind: 'list', list: answer.data });
     }
     if (!answer.ok && answer.status === 401) return signedOut();
     // WORKER's refusals (worker/access.ts): another role is the gate; a worker who can't act yet is W36.
-    if (!answer.ok && answer.status === 403) return setView(answer.error.code === 'wrong_role' ? { kind: 'gate' } : { kind: 'notAllowed' });
+    if (!answer.ok && answer.status === 403) {
+      if (answer.error.code === 'wrong_role') return setView({ kind: 'gate' });
+      idle.signedIn('worker');
+      return setView({ kind: 'notAllowed' });
+    }
     setView({ kind: 'failed' });
   }
 
@@ -166,8 +175,9 @@ export default function Patients(props: PatientsProps) {
     restore.current = true;
   }
 
-  /** Signed out, by Log out or a 401: nothing of the list or a record stays (T12). */
+  /** Signed out, by Log out, a 401 or the idle limit: nothing of the list or a record stays (T12). */
   function signedOut() {
+    idle.signedOut();
     session.current += 1;
     counter.current += 1;
     setSheet(null);
@@ -352,9 +362,10 @@ export default function Patients(props: PatientsProps) {
     query.addEventListener('change', onChange);
     void load();
     // Back to a page the browser kept in memory, after a log-out elsewhere: nothing of the last
-    // list or record shows while the server is asked again (P:846; T12).
+    // list or record shows while the server is asked again (P:846; T12). Past the idle limit, the
+    // page signs out first, and asks nothing (review TB-R18).
     const onShow = (event: PageTransitionEvent) => {
-      if (!event.persisted) return;
+      if (idle.check() || !event.persisted) return;
       session.current += 1;
       counter.current += 1;
       setSheet(null);

@@ -34,3 +34,23 @@ export const HANDLERS: Record<keyof typeof LIMITS, string> = {
  * holds the two together.
  */
 export const INACTIVE_MONTHS = 24;
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/**
+ * Each role's idle limit, in ms: SESSION_LIMITS' idleMs in worker/sessions.ts (MY-CARE-PLAN T3).
+ * A signed-in page clears itself once its role's limit has passed since the API last answered it
+ * (T12; review TB-R18; src/lib/care/idle.ts). tests/unit/care/idle.test.ts holds these to the Worker's.
+ */
+export const SESSION_IDLE_MS = { patient: 14 * DAY, worker: 8 * HOUR, admin: HOUR } as const;
+
+/**
+ * Each role's absolute limit, in ms: SESSION_LIMITS' maxMs in worker/sessions.ts. A page applies it
+ * only when it saw the session start: the account page, after its own log-in or sign-up.
+ */
+export const SESSION_MAX_MS = { patient: 30 * DAY, worker: 7 * DAY, admin: HOUR } as const;
+
+/** How often the account library refreshes a session, at most: LIBRARY_SESSION.updateAge in worker/sessions.ts, in ms. */
+export const SESSION_REFRESH_MS = 5 * MINUTE;

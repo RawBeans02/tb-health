@@ -7,6 +7,7 @@
 // sign-up; /care/account#login opens on log-in, for My care's "Log in" link.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FormSheet } from './FormSheet.tsx';
+import { useIdle } from './idle.ts';
 import type { account } from '../../content/account.ts';
 import { fill } from '../../content/types.ts';
 import { api } from '../../lib/care/api.ts';
@@ -92,6 +93,12 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
   const roles = useRef<HTMLUListElement>(null);
   // Set before a change the person caused, so focus follows to the new heading.
   const moveFocus = useRef(false);
+  // Past the role's idle limit with no answer from the API, the signed-in panel goes as on a 401,
+  // asking the server nothing (T12; review TB-R18).
+  const idle = useIdle(() => {
+    closeSheetNow();
+    signedOut();
+  });
 
   /** Forget everything typed: after a log-out, or when a re-check finds no session (T12; review priv-1). */
   function reset() {
@@ -114,11 +121,13 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
   async function check() {
     const answer = await api<Me>('GET', '/me');
     if (answer.ok && isMe(answer.data)) {
+      idle.signedIn(answer.data.role);
       setMe(answer.data);
       setView('in');
       return;
     }
     // Signed out: nothing typed before stays, even after the browser restores the page from memory.
+    idle.signedOut();
     reset();
     setMe(null);
     setView('out');
@@ -130,8 +139,9 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
     if (location.hash === '#login') setMode('login');
     void check();
     // Back to a page the browser kept in memory, after a log-out elsewhere: ask again (P:846).
+    // Past the idle limit, the page signs out first, and asks nothing (review TB-R18).
     const onShow = (event: PageTransitionEvent) => {
-      if (event.persisted) void check();
+      if (!idle.check() && event.persisted) void check();
     };
     addEventListener('pageshow', onShow);
     return () => removeEventListener('pageshow', onShow);
@@ -218,6 +228,8 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
       location.assign(home);
       return;
     }
+    // This answer started the session: its absolute limit counts from now too.
+    idle.signedIn(who.role, Date.now());
     setMe(who);
     setTries(wrong);
     moveFocus.current = true;
@@ -327,6 +339,7 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
 
   /** Nothing of the session stays on the page: the log-in form, with focus on its heading. */
   function signedOut() {
+    idle.signedOut();
     reset();
     setMe(null);
     setTries(0);

@@ -24,6 +24,7 @@ import { lockedMinutes } from '../../lib/care/login.ts';
 import { addMonths, fmtDate, fmtDayOfMonth, fmtInstantTime, fmtLong, fmtMonth, fmtMonthShort, fmtTime, manilaDate, monthCells, monthCounts, stripSteps, weightBars, weightChange, type DayState } from '../../lib/care/format.ts';
 import { href, type Lang } from '../../lib/i18n.ts';
 import { Field, FormSheet, PickList } from './FormSheet.tsx';
+import { useIdle } from './idle.ts';
 import { Bar, Spark } from './parts.tsx';
 
 type Text<D> = { [K in keyof D]: string };
@@ -85,7 +86,8 @@ type Qr = { state: 'loading' } | { state: 'shown'; code: string; path: string; v
 /**
  * A new code this long before the old one expires, so the sheet never shows a dead one (DB8).
  * Counted from when each code arrives, not from its expires_at, so a phone's clock that is off
- * can neither ask every few seconds nor leave a dead code on screen.
+ * can neither ask every few seconds nor leave a dead code on screen. Never while the page is out
+ * of view, since each one refreshes the session: it comes when the page is back (review TB-R18).
  */
 const RENEW_AFTER_MS = CODE_LIFE_MS - 60_000;
 
@@ -144,6 +146,8 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
   const renew = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The open QR sheet's key, or null: a code that lands after the sheet closed arms nothing.
   const qrOpen = useRef<number | null>(null);
+  // When the code on show arrived, or null while none is.
+  const qrAt = useRef<number | null>(null);
   const [logoutError, setLogoutError] = useState(false);
   // The name for "Hello, {name}" (MC:79): the account's, from GET /me.
   const [name, setName] = useState('');
@@ -172,6 +176,9 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
   const content = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const counter = useRef(0);
+  // Past the role's idle limit with no answer from the API, the page signs out as on a 401, asking
+  // the server nothing; back in view and still signed in, a QR code that is due renews (T12; review TB-R18).
+  const idle = useIdle(signedOut, renewIfDue);
 
   const record = view.kind === 'patient' ? view.record : null;
 
@@ -180,6 +187,8 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     if (answer.status === 401) return { kind: 'out' };
     if (answer.status === 403) {
       const me = await api<{ role?: string; verified?: boolean; suspended?: boolean }>('GET', '/me');
+      const role = me.ok ? me.data?.role : undefined;
+      if (role === 'patient' || role === 'worker' || role === 'admin') idle.signedIn(role);
       // A verified, active health worker has My patients; a suspended one gets W4, as an unverified one does (DB17).
       if (me.ok && me.data?.role === 'worker' && me.data.verified && !me.data.suspended) return { kind: 'worker' };
       if (me.ok) return { kind: 'other' };
@@ -193,6 +202,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     const answer = await api<CareRecord>('GET', '/care');
     if (!current()) return null;
     if (answer.ok && answer.data && Array.isArray(answer.data.doses)) {
+      idle.signedIn('patient');
       setView({ kind: 'patient', record: answer.data });
       return answer.data;
     }
@@ -239,8 +249,9 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     setMonth({ ym, data: answer.ok && Array.isArray(answer.data?.days) ? answer.data : null, failed: !answer.ok });
   }
 
-  /** Signed out, by Log out or a 401: nothing of the record stays, in view or in memory (T12). */
+  /** Signed out, by Log out, a 401 or the idle limit: nothing of the record stays, in view or in memory (T12). */
   function signedOut() {
+    idle.signedOut();
     session.current += 1;
     setShareError(false);
     setSheet(null);
@@ -305,9 +316,10 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
   useEffect(() => {
     void start();
     // Back to a page the browser kept in memory, after a log-out elsewhere: nothing of the last
-    // record shows while the server is asked again (P:846; review priv-2).
+    // record shows while the server is asked again (P:846; review priv-2). Past the idle limit,
+    // the page signs out first, and asks nothing (review TB-R18).
     const onShow = (event: PageTransitionEvent) => {
-      if (!event.persisted) return;
+      if (idle.check() || !event.persisted) return;
       session.current += 1;
       setSheet(null);
       setForm({});
@@ -437,6 +449,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
    */
   async function loadQr(key: number) {
     clearTimeout(renew.current);
+    qrAt.current = null;
     const answer = await api<{ code?: unknown; expires_at?: unknown }>('POST', '/care/patient-code');
     if (qrOpen.current !== key) return;
     const data = answer.ok ? answer.data : null;
@@ -452,7 +465,11 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
         if (qrOpen.current !== key) return;
         setQr({ state: 'shown', code, path: '', viewBox: '' });
       }
-      renew.current = setTimeout(() => void loadQr(key), RENEW_AFTER_MS);
+      qrAt.current = Date.now();
+      // Out of view, no request: renewIfDue asks once the page is back.
+      renew.current = setTimeout(() => {
+        if (document.visibilityState !== 'hidden') void loadQr(key);
+      }, RENEW_AFTER_MS);
       return;
     }
     if (!answer.ok && answer.status === 401) {
@@ -462,6 +479,12 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     }
     setQr({ state: 'failed' });
     setSheetError(t.eMark);
+  }
+
+  /** Back in view, and still signed in: the open sheet's code renews if its time came while out of view. */
+  function renewIfDue() {
+    const key = qrOpen.current;
+    if (key !== null && qrAt.current !== null && Date.now() - qrAt.current >= RENEW_AFTER_MS) void loadQr(key);
   }
 
   /** Stop sharing (MC:226; P:730): at once, with no confirmation. A 404 or 409 means it's gone already (DB5). */

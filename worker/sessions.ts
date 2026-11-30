@@ -18,6 +18,15 @@ export const SESSION_LIMITS: Readonly<Record<Role, { idleMs: number; maxMs: numb
   admin: { idleMs: HOUR, maxMs: HOUR },
 };
 
+/**
+ * The library's own lifetime is the longest idle limit, sliding. It refreshes a session at
+ * most every 5 minutes, so the refresh time is a close enough measure of idleness for the
+ * 1-hour and 8-hour limits; each refresh is one D1 write. In seconds, as the library takes
+ * them (accounts.ts). It's here so the root unit tests can hold the pages' idle check to it
+ * without loading the library (src/lib/care/limits.ts; review TB-R18).
+ */
+export const LIBRARY_SESSION = { expiresIn: (14 * DAY) / 1000, updateAge: (5 * MINUTE) / 1000 } as const;
+
 /** A signed-in request: the user and the session it carries. */
 export interface SessionRef {
   userId: string;

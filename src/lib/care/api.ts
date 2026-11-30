@@ -33,6 +33,26 @@ export function errorOf(body: unknown): ApiError | null {
   return { code, fields: Object.fromEntries(strings) };
 }
 
+/** An answer from the API, as a watcher sees it: the request and its status, nothing of its body. */
+export interface Answered {
+  method: Method;
+  path: string;
+  status: number;
+}
+
+const watchers = new Set<(answer: Answered) => void>();
+
+/**
+ * Calls `watcher` with each answer the API gives from now on, before the caller sees it; returns
+ * the way to stop. A signed-in page's idle check watches (src/islands/care/idle.ts; review TB-R18).
+ */
+export function watchAnswers(watcher: (answer: Answered) => void): () => void {
+  watchers.add(watcher);
+  return () => {
+    watchers.delete(watcher);
+  };
+}
+
 /** Calls the API. Never throws: a dropped connection is `{ ok: false, status: 0, code: 'network' }`. */
 export async function api<T = unknown>(method: Method, path: string, body?: Readonly<Record<string, unknown>>, fetcher: typeof fetch = fetch): Promise<ApiAnswer<T>> {
   const write = method !== 'GET';
@@ -50,6 +70,7 @@ export async function api<T = unknown>(method: Method, path: string, body?: Read
   } catch {
     return { ok: false, status: 0, error: { code: 'network' } };
   }
+  for (const watcher of watchers) watcher({ method, path, status: response.status });
   let text = '';
   try {
     text = await response.text();

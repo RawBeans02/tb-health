@@ -1011,10 +1011,10 @@ Today's `src/sw.ts` caches **every same-origin page** (network first) and **ever
 **T12. A shared phone and logging out.**
 - Mitigations:
   - "Log out" is on every signed-in page.
-  - The idle timeouts in T3.
+  - The idle timeouts in T3, which now clear the screen too (review TB-R18). A signed-in page (My care, My patients, the account page) notes when the API last answered it. Once the role's idle limit, less the library's 5-minute refresh interval, has passed since then, it shows its own signed-out state, as on a 401: on a timer, when it comes back into view or takes focus, and when the browser restores it from memory. It asks the server nothing, since any request could keep the session alive, and it clears no later than the server ends the session. My QR code asks for no new code while the page is out of view. The absolute limits count from the session's start, which a page knows only when it saw it: the account page, after its own log-in or sign-up, clears by them too, with the same margin. Elsewhere they stay the server's.
   - Nothing is stored on the device (6.4); the back-forward cache is handled (6.4).
   - The PIN field keeps the design's `autocomplete` so password managers work. A browser that saves the PIN on a shared phone is a residual risk, said in the privacy notice.
-- Test: log out, then Back: no record is shown; localStorage, sessionStorage and IndexedDB hold only `tbph-lang`.
+- Test: log out, then Back: no record is shown; localStorage, sessionStorage and IndexedDB hold only `tbph-lang`. A page left open past its role's idle limit shows no record, and asks the server nothing.
 
 **T13. Backups.**
 - Time Travel keeps 7 days (free) or 30 (paid) [S15]. A restore overwrites the database in place [S15], which brings back accounts deleted and shares stopped after the restore point. The RUNBOOK's restore re-applies them (RUNBOOK section 6).

@@ -23,18 +23,8 @@ import { phoneNumber } from 'better-auth/plugins/phone-number';
 import type { Env } from './env.ts';
 import { HttpError } from './http.ts';
 import { pinHasher, type PinCost } from './pin.ts';
-import type { Accounts } from './sessions.ts';
+import { LIBRARY_SESSION, type Accounts } from './sessions.ts';
 import { PHONE } from './validate.ts';
-
-const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
-
-/**
- * The library's own lifetime is the longest idle limit, sliding. It refreshes a session at
- * most every 5 minutes, so the refresh time is a close enough measure of idleness for the
- * 1-hour and 8-hour limits; each refresh is one D1 write.
- */
-const LIBRARY_SESSION = { expiresIn: (14 * DAY) / 1000, updateAge: (5 * MINUTE) / 1000 } as const;
 
 /** The library's required name and email hold placeholders: the display name lives in profiles (3.2). */
 const NAME_PLACEHOLDER = 'account';
