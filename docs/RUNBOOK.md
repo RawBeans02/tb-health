@@ -104,7 +104,7 @@ Only after the owner's approval, and after the code is on a reviewed branch.
    - Workers Logs are off;
    - the public auth routes take 60 requests a minute per connecting address (`AUTH_LIMIT`; review TB-R4, decision MC11).
 
-   The limit needs nothing in the dashboard: the deploy creates it. Cloudflare's docs don't say whether the free plan includes it, so the first deploy with it is the test. If a deploy is refused for it, the running version stays as it was. If the limiter itself fails, requests go on under the per-number limits (MY-CARE-PLAN 5.4), and while Workers Logs are off nothing shows it.
+   The limit needs nothing in the dashboard: the deploy creates it. The free plan accepts it: the alpha's deploy of 5d30ac7 on 30 November 2026 included it. If the limiter itself fails, requests go on under the per-number limits (MY-CARE-PLAN 5.4), and while Workers Logs are off nothing shows it.
 
    It goes in `deploy/`, which git ignores, because it holds the two IDs:
    ```
