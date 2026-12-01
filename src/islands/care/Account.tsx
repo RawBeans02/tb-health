@@ -10,7 +10,7 @@ import { FormSheet } from './FormSheet.tsx';
 import { useIdle } from './idle.ts';
 import type { account } from '../../content/account.ts';
 import { fill } from '../../content/types.ts';
-import { api } from '../../lib/care/api.ts';
+import { api, type ApiAnswer } from '../../lib/care/api.ts';
 import { INACTIVE_MONTHS, LIMITS } from '../../lib/care/limits.ts';
 import { lockedMinutes, loginError, unavailable, type LoginErrorKey } from '../../lib/care/login.ts';
 import { isSixDigits, sixDigits, toE164 } from '../../lib/care/phone.ts';
@@ -80,10 +80,10 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
   const attempts = useRef(0);
   const [invalid, setInvalid] = useState<readonly Field[]>([]);
   const [busy, setBusy] = useState(false);
-  // Phase E: the download, the delete sheet (MC9) and the line shown once the account is gone.
-  const [downloading, setDownloading] = useState(false);
-  const [sheet, setSheet] = useState<{ key: number; closing: boolean } | null>(null);
-  const [deletePin, setDeletePin] = useState('');
+  // Phase E: the download and delete sheets (MC9, MC14) and the line shown once the account is gone.
+  const [sheet, setSheet] = useState<{ key: number; kind: 'download' | 'delete'; closing: boolean } | null>(null);
+  // The PIN typed in the open sheet: the download asks for it again, as the deletion does (review TB-R17).
+  const [sheetPin, setSheetPin] = useState('');
   const [sheetError, setSheetError] = useState<{ text: string; n: number }>({ text: '', n: 0 });
   const [deleted, setDeleted] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
@@ -355,43 +355,51 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
     setView('out');
   }
 
-  /** GET /me/export (T15): the JSON file, saved as a download. Its errors go where its button is. */
-  async function download(where: 'page' | 'sheet') {
-    if (downloading) return;
-    if (where === 'page') clearError();
-    setDownloading(true);
-    const answer = await api<Record<string, unknown>>('GET', '/me/export');
-    setDownloading(false);
-    if (answer.ok) {
-      const file = new Blob([JSON.stringify(answer.data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(file);
-      const link = document.createElement('a');
-      // The Manila date, as the Worker names the file (worker/routes/privacy.ts).
-      link.href = url;
-      link.download = `tb-ph-my-care-${new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10)}.json`;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 0);
-      return;
+  /**
+   * POST /me/export (T15): the PIN again, as for a deletion (review TB-R17, MC14), then the JSON
+   * file, saved as a download. From the download sheet, or from the delete sheet's own button with
+   * the PIN typed in that sheet. Resolves whether the file was saved; a refusal shows in the sheet.
+   */
+  async function download(): Promise<boolean> {
+    if (busy || sheet === null) return false;
+    const key = sheet.key;
+    if (!isSixDigits(sheetPin)) {
+      sheetFail(t.ePin);
+      return false;
     }
-    if (answer.status === 401) {
-      closeSheetNow();
-      signedOut();
-      return;
+    setBusy(true);
+    const answer = await api<Record<string, unknown>>('POST', '/me/export', { pin: sheetPin });
+    setBusy(false);
+    if (openSheet.current !== key) return false;
+    if (!answer.ok) {
+      sheetRefused(answer);
+      return false;
     }
-    const key = answer.status === 0 ? 'eOffline' : 'eUnavailable';
-    if (where === 'sheet') sheetFail(t[key]);
-    else fail(key);
+    const file = new Blob([JSON.stringify(answer.data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    // The Manila date, as the Worker names the file (worker/routes/privacy.ts).
+    link.href = url;
+    link.download = `tb-ph-my-care-${new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10)}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    return true;
   }
 
-  function openDelete() {
+  /** The download sheet's own button: once the file is saved, the sheet closes. */
+  async function confirmDownload() {
+    if (await download()) closeSheet();
+  }
+
+  function showSheet(kind: 'download' | 'delete') {
     clearError();
-    setDeletePin('');
+    setSheetPin('');
     setSheetError({ text: '', n: sheetError.n });
     const key = (sheet?.key ?? 0) + 1;
     openSheet.current = key;
-    setSheet({ key, closing: false });
+    setSheet({ key, kind, closing: false });
   }
 
   function closeSheet() {
@@ -409,24 +417,11 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
     setSheetError((last) => ({ text, n: last.n + 1 }));
   }
 
-  /** POST /me/delete (T15): the PIN again, then the account goes, and the page says so (W71). */
-  async function confirmDelete() {
-    if (busy || sheet === null) return;
-    const key = sheet.key;
-    if (!isSixDigits(deletePin)) {
-      sheetFail(t.ePin);
-      return;
-    }
-    setBusy(true);
-    const answer = await api('POST', '/me/delete', { pin: deletePin });
-    setBusy(false);
-    if (openSheet.current !== key) return;
-    if (answer.ok) {
-      closeSheetNow();
-      setDeleted(true);
-      signedOut();
-      return;
-    }
+  /**
+   * A sheet's PIN refused, or no answer: its line in the sheet. A wrong PIN is W70; a lock, a code
+   * needed, offline and unavailable are MC1's lines. Any other 401 means the session has ended.
+   */
+  function sheetRefused(answer: Extract<ApiAnswer<unknown>, { ok: false }>) {
     if (answer.status === 401 && answer.error.code === 'invalid_pin') return sheetFail(t.ePinWrong);
     if (answer.status === 401 && answer.error.code === 'code_needed') return sheetFail(t.eCodeNeeded);
     if (answer.status === 401) {
@@ -437,6 +432,27 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
     if (answer.status === 429) return sheetFail(errorText('eLocked', answer.retryAfter));
     if (answer.status === 422) return sheetFail(t.ePin);
     sheetFail(answer.status === 0 ? t.eOffline : t.eUnavailable);
+  }
+
+  /** POST /me/delete (T15): the PIN again, then the account goes, and the page says so (W71). */
+  async function confirmDelete() {
+    if (busy || sheet === null) return;
+    const key = sheet.key;
+    if (!isSixDigits(sheetPin)) {
+      sheetFail(t.ePin);
+      return;
+    }
+    setBusy(true);
+    const answer = await api('POST', '/me/delete', { pin: sheetPin });
+    setBusy(false);
+    if (openSheet.current !== key) return;
+    if (answer.ok) {
+      closeSheetNow();
+      setDeleted(true);
+      signedOut();
+      return;
+    }
+    sheetRefused(answer);
   }
 
   /** The role list is a radio group: one Tab stop, the arrow keys move and choose (review C6). */
@@ -467,6 +483,22 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
     input.value = value;
     set(value);
   };
+  /** The PIN field of a sheet that asks for it again: the design's own label and note (MC9). */
+  const sheetPinField = (
+    <label class="c-fieldset">
+      <span class="c-label">{t.pin}</span>
+      <input
+        class="c-field c-field-code"
+        type="password"
+        inputMode="numeric"
+        maxLength={6}
+        autocomplete="current-password"
+        value={sheetPin}
+        onInput={digits(setSheetPin)}
+      />
+      <span class="c-muted">{t.pinLogin}</span>
+    </label>
+  );
 
   if (view === 'checking') return <div class="c-form" aria-busy="true" />;
 
@@ -505,11 +537,11 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
             {t.dataH}
           </h2>
           {me.role === 'patient' && <p class="c-muted">{fill(t.dataInactive, { months: String(INACTIVE_MONTHS) })}</p>}
-          <button type="button" class="c-btn" onClick={() => download('page')} aria-disabled={downloading ? 'true' : undefined}>
+          <button type="button" class="c-btn" onClick={() => showSheet('download')}>
             {t.dataDownload}
           </button>
           {me.role !== 'admin' && (
-            <button type="button" class="c-link" onClick={openDelete}>
+            <button type="button" class="c-link" onClick={() => showSheet('delete')}>
               {t.dataDelete}
             </button>
           )}
@@ -519,37 +551,37 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
       {sheet && (
         <FormSheet
           key={sheet.key}
-          title={t.deleteH}
+          title={sheet.kind === 'delete' ? t.deleteH : t.dataDownload}
           cancelLabel={cancel}
-          saveLabel={t.dataDelete}
+          saveLabel={sheet.kind === 'delete' ? t.dataDelete : t.dataDownload}
           busy={busy}
           error={sheetError.text}
           errorKey={sheetError.n}
           closing={sheet.closing}
-          onSave={confirmDelete}
+          onSave={sheet.kind === 'delete' ? confirmDelete : confirmDownload}
           onClose={closeSheet}
           onClosed={() => setSheet(null)}
           background={panel}
           fallbackFocus={heading}
         >
-          <p class="c-body">{me.role === 'patient' ? t.deletePatient : t.deleteWorker}</p>
-          <p class="c-muted">{t.deleteFirst}</p>
-          <button type="button" class="c-btn c-btn-sm" onClick={() => download('sheet')} aria-disabled={downloading ? 'true' : undefined}>
-            {t.dataDownload}
-          </button>
-          <label class="c-fieldset">
-            <span class="c-label">{t.pin}</span>
-            <input
-              class="c-field c-field-code"
-              type="password"
-              inputMode="numeric"
-              maxLength={6}
-              autocomplete="current-password"
-              value={deletePin}
-              onInput={digits(setDeletePin)}
-            />
-            <span class="c-muted">{t.pinLogin}</span>
-          </label>
+          {sheet.kind === 'delete' ? (
+            <>
+              <p class="c-body">{me.role === 'patient' ? t.deletePatient : t.deleteWorker}</p>
+              <p class="c-muted">{t.deleteFirst}</p>
+              {/* W69's download takes the PIN typed in this sheet (review TB-R17). */}
+              <button type="button" class="c-btn c-btn-sm" onClick={() => void download()} aria-disabled={busy ? 'true' : undefined}>
+                {t.dataDownload}
+              </button>
+              {sheetPinField}
+            </>
+          ) : (
+            /* The download sheet (MC14): W72, the PIN field, then W73 on the file left on the device. */
+            <>
+              <p class="c-body">{t.downloadAsk}</p>
+              {sheetPinField}
+              <p class="c-muted">{t.downloadNote}</p>
+            </>
+          )}
         </FormSheet>
       )}
       </>

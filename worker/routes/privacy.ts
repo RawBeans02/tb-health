@@ -11,9 +11,18 @@ import { manilaDate } from '../time.ts';
 import { Fields } from '../validate.ts';
 import { confirmPin, pinField } from './auth.ts';
 
-/** GET /me/export (5.3; T15, access and portability): everything held about the caller as one JSON file, audited. */
-export async function getExport(ctx: Ctx): Promise<Response> {
+/**
+ * POST /me/export (5.3; T15, access and portability): the PIN again (confirmPin), as for a
+ * deletion, since a session may be left open on a shared phone and the file leaves the app
+ * (review TB-R17; decision MC14). A wrong PIN counts toward the lockout. Then everything held
+ * about the caller as one JSON file, audited.
+ */
+export async function postExport(ctx: Ctx): Promise<Response> {
   const caller = signedIn(ctx);
+  const fields = new Fields(ctx.body, ['pin']);
+  const pin = pinField(fields, ctx.body, 'pin', false) as string;
+  fields.done();
+  await confirmPin(ctx, caller, pin);
   const exporter = caller.role === 'patient' ? exportRecord : caller.role === 'worker' ? exportWorker : exportAdmin;
   const file = await exporter(ctx.env.DB, caller.userId, ctx.now);
   const patientId = caller.role === 'patient' ? caller.userId : null;

@@ -713,7 +713,7 @@ All made up. Times are Manila (UTC in brackets). One medicine, one dose a day, s
 | `POST /auth/logout-all` | SELF | `pin` | 204; ends every session. 401 `invalid_pin`, counted toward the number's lockout; 429 while locked; 401 `code_needed` from the third lockout, when the owner logs in with a code first (T24) |
 | `GET /me` | SELF | none | `id`, `role`, `display_name`, `lang`, consent version and date; for workers, `verified` |
 | `PATCH /me` | SELF | `display_name`, `lang` | 200 `me`. A health worker who changes their name needs verifying again (T5) |
-| `GET /me/export` | SELF | none | A JSON file of everything held about the caller: for a patient, every record table; for a worker, their profile, shares and the entries they wrote (as ids and dates) |
+| `POST /me/export` | SELF | `pin` | 200 a JSON file of everything held about the caller: for a patient, every record table; for a worker, their profile, shares and the entries they wrote (as ids and dates). The PIN again, as for a deletion, since a session may be left open on a shared phone and the file leaves the app (review TB-R17, decision MC14; it was `GET` with no input until then): 401 `invalid_pin`, counted toward the number's lockout; 429 while locked; 401 `code_needed` from the third lockout (T24) |
 | `POST /me/delete` | SELF | `pin` | 204; deletes the account, the record, shares and sessions (T15) |
 | `GET /health` | PUBLIC | none | 200 `{"ok": true}`, for `post-deploy-check` |
 
@@ -1033,7 +1033,7 @@ Today's `src/sw.ts` caches **every same-origin page** (network first) and **ever
 
 **T15. The data subject's rights (RA 10173, sections 16 and 18 [S36]).**
 - **To be informed:** the privacy notice and consent wording (decision 5), with the version and time stored (`consents`).
-- **Access and portability:** `GET /me/export`, a JSON file in a commonly used format (section 18 [S36]).
+- **Access and portability:** `POST /me/export`, with the PIN again (review TB-R17), a JSON file in a commonly used format (section 18 [S36]). The download sheet says the file stays on the device after log-out (W73, MC14).
 - **Correction:** a patient retracts and re-enters their own entries. For a health worker's entry, they ask the worker or the DPO.
 - **Deletion and withdrawal:**
   - Withdrawing consent and deleting the account are one action. The record can't be kept without consent, and the app offers the export first.

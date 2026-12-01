@@ -219,3 +219,7 @@ The owner made design v3 the design to build (V24) and asked for the Learn figur
 
 ### MC16: W65 names the sharing exception (1 December 2026)
 - `account.dataInactive` now quotes `docs/decisions.md` MC16: MC9's line, plus "unless you share your record with a health worker" / "maliban kung ibinabahagi mo ang iyong record sa isang health worker". The owner's English; the lead's Filipino draft, for the Filipino review. It matches the rule the retention job now follows (review TB-R1): a share keeps an unused account only while its health worker isn't suspended.
+
+### MC14: the download sheet (1 December 2026)
+- The owner's English and the lead's Filipino drafts, quoted in `docs/decisions.md` MC14: `account.downloadAsk` (W72) and `account.downloadNote` (W73).
+- **No design source:** the design has no screen for downloading. "Download my data" now opens a sheet that asks for the PIN (review TB-R17), with W63 as its title and button.

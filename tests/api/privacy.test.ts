@@ -15,10 +15,10 @@ beforeAll(async () => {
 
 const count = (sql: string, ...params: string[]) => rows<{ n: number }>(sql, ...params)[0]?.n;
 
-describe('GET /me/export and POST /me/delete (5.3, T15; phase E)', () => {
-  it("gives a patient their account and record as a JSON file to download, and audits it", async () => {
+describe('POST /me/export and POST /me/delete (5.3, T15; phase E; review TB-R17)', () => {
+  it("gives a patient their account and record as a JSON file to download with their PIN, and audits it", async () => {
     const cookie = await newPatient(admin, PATIENT, { display_name: 'Sample record fixture patient' });
-    const file = await api('GET', '/me/export', { cookie });
+    const file = await api('POST', '/me/export', { body: { pin: PIN }, cookie });
     expect(file.status).toBe(200);
     expect(file.headers.get('content-disposition')).toMatch(/^attachment; filename="tb-ph-my-care-\d{4}-\d{2}-\d{2}\.json"$/);
     expect(file.headers.get('cache-control')).toBe('no-store');
@@ -31,6 +31,28 @@ describe('GET /me/export and POST /me/delete (5.3, T15; phase E)', () => {
       sharing: { shares: [], codes: [] },
     });
     expect(count("SELECT count(*) AS n FROM audit_log WHERE action = 'export' AND actor_id = ?", file.json.account.id)).toBe(1);
+  });
+
+  it('refuses an export without a PIN (422) or with a wrong one (401, counted toward the lockout), with no file and no export row; GET is gone', async () => {
+    const cookie = sessionCookie(await login(PATIENT, PIN));
+    const id: string = (await api('GET', '/me', { cookie })).json.id;
+    const exports = () => count("SELECT count(*) AS n FROM audit_log WHERE action = 'export' AND actor_id = ?", id) ?? 0;
+    const before = exports();
+    const none = await api('POST', '/me/export', { body: {}, cookie });
+    expect([none.status, none.json]).toEqual([422, { error: { code: 'validation', fields: { pin: 'required' } } }]);
+    expect(rows('SELECT wrong_since_login FROM login_guards WHERE phone_hmac = ?', phoneKey(PATIENT))).toEqual([]);
+    const wrong = await api('POST', '/me/export', { body: { pin: WRONG_PIN }, cookie });
+    expect([wrong.status, wrong.json]).toEqual([401, { error: { code: 'invalid_pin' } }]);
+    expect(wrong.headers.get('content-disposition')).toBeNull();
+    expect(rows('SELECT wrong_since_login FROM login_guards WHERE phone_hmac = ?', phoneKey(PATIENT))).toEqual([{ wrong_since_login: 1 }]);
+    expect(exports()).toBe(before);
+    // The old GET answers as any unknown path does, and exports nothing.
+    const old = await api('GET', '/me/export', { cookie });
+    expect([old.status, old.json]).toEqual([404, { error: { code: 'not_found' } }]);
+    expect(exports()).toBe(before);
+    // The right PIN then exports.
+    expect((await api('POST', '/me/export', { body: { pin: PIN }, cookie })).status).toBe(200);
+    expect(exports()).toBe(before + 1);
   });
 
   it('refuses a wrong PIN, counts it toward the lockout, and deletes nothing', async () => {
@@ -65,7 +87,7 @@ describe('GET /me/export and POST /me/delete (5.3, T15; phase E)', () => {
 
   it("gives a health worker their own export, without their code, and deletes their account with their PIN", async () => {
     const worker = await workerCookie(admin, WORKER);
-    const file = await api('GET', '/me/export', { cookie: worker.cookie });
+    const file = await api('POST', '/me/export', { body: { pin: PIN }, cookie: worker.cookie });
     expect(file.status).toBe(200);
     expect(file.json).toMatchObject({ account: { role: 'worker', phone_number: WORKER }, worker: { status: { facility_id: 'sample-health-center-quezon-city' }, shares: [], entries: [] } });
     expect(file.text).not.toContain('TBPH-');

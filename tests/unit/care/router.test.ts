@@ -66,7 +66,7 @@ describe('the route table (5.5)', () => {
       'auth_logout_all POST /auth/logout-all SELF ends',
       'me_get GET /me SELF',
       'me_patch PATCH /me SELF',
-      'me_export GET /me/export SELF',
+      'me_export POST /me/export SELF',
       'me_delete POST /me/delete SELF ends',
       'care_get GET /care PATIENT',
       'care_month GET /care/month PATIENT',

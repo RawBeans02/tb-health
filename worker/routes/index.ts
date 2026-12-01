@@ -28,7 +28,7 @@ import {
 } from './care.ts';
 import { createInvitation, getInvitations, getWorkers, postAllowlistAdd, postAllowlistRemove, postEraseAccount, postRevokeInvitation, postSuspendWorker, postVerifyWorker } from './admin.ts';
 import { getMe, patchMe } from './me.ts';
-import { getExport, postDelete } from './privacy.ts';
+import { postDelete, postExport } from './privacy.ts';
 import {
   deletePatient,
   getPatient,
@@ -60,7 +60,8 @@ export const ROUTES: readonly Route[] = [
 
   { id: 'me_get', method: 'GET', path: '/me', rules: ['SELF'], handler: getMe },
   { id: 'me_patch', method: 'PATCH', path: '/me', rules: ['SELF'], handler: patchMe },
-  { id: 'me_export', method: 'GET', path: '/me/export', rules: ['SELF'], handler: getExport },
+  // The PIN again, as for a deletion (review TB-R17).
+  { id: 'me_export', method: 'POST', path: '/me/export', rules: ['SELF'], handler: postExport },
   { id: 'me_delete', method: 'POST', path: '/me/delete', rules: ['SELF'], endsSession: true, handler: postDelete },
 
   // The patient's own record (5.3, phase C). The reminder waits (N5); sharing is phase D's.

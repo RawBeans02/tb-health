@@ -197,8 +197,9 @@ export async function stubApi(context: BrowserContext, me: Me | null = PATIENT):
     }
     if (!stub.me) return error(route, 401, 'no_session');
     if (path === '/me') return json(route, 200, stub.me);
-    // Phase E (worker/routes/privacy.ts): the export, and the deletion with the PIN again.
-    if (path === '/me/export' && method === 'GET') {
+    // Phase E (worker/routes/privacy.ts): the export and the deletion, each with the PIN again (review TB-R17).
+    if (path === '/me/export' && method === 'POST') {
+      if (body?.pin !== PIN) return error(route, 401, 'invalid_pin');
       return json(route, 200, { format: 'tb-ph-my-care', version: 1, exported_at: '2026-11-23T02:00:00.000Z', account: { id: stub.me.id, role: stub.me.role, display_name: stub.me.display_name }, consents: [] });
     }
     if (path === '/me/delete' && method === 'POST') {

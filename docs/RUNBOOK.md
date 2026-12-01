@@ -327,7 +327,7 @@ A breach is any time health or account data may have reached someone it shouldn'
 
 - **In the app:** export, and deletion (which also withdraws consent). No one needs to act.
   - Correction (retract and re-enter) and "Log out everywhere" are in the API, but no page offers them yet (section 11; review TB-R13).
-  - The account page's "Your data" section (phase E) has the download and the deletion, which asks for the PIN again. Patients and health workers have both; an admin downloads only (MY-CARE-PLAN 13.40).
+  - The account page's "Your data" section (phase E) has the download and the deletion. Both ask for the PIN again (the download since review TB-R17, decision MC14), and a wrong PIN counts toward the lockout. Patients and health workers have both; an admin downloads only (MY-CARE-PLAN 13.40).
   - What each export holds, and what a deletion keeps, are in `worker/db/export.ts` and `worker/db/erase.ts`.
 - **By email to the DPO** (production; the address is still to fill in):
   - Confirm it's the account holder: they sign in, or receive a code on the account's number.
