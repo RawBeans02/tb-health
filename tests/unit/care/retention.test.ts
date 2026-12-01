@@ -126,6 +126,27 @@ describe('the retention job (retention.ts against the schema; 3.4)', () => {
     expect(rowsWith(raw, 'profiles', [ps[1]!.mark])).toEqual([]);
   });
 
+  it("keeps an unused patient's account for a share only while its health worker isn't suspended (review TB-R1, MC16)", async () => {
+    const { db, raw, ps, keyOf } = seeded(3, true);
+    // Two more health workers: one suspended (verified before), one not verified yet (after a PIN
+    // reset or a rename). ps[2] keeps its share with the seed's worker, verified and active.
+    const worker = (id: string, verifiedAt: number | null, suspendedAt: number | null) => {
+      raw
+        .prepare('INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt, phoneNumber, phoneNumberVerified) VALUES (?, ?, ?, 0, ?, ?, NULL, 0)')
+        .run(id, 'account', `${id}@users.invalid`, 'x', 'x');
+      raw.prepare('INSERT INTO workers (user_id, facility_id, share_code, verified_at, suspended_at, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(id, 'sample-facility', `${id}-SHARECODE`, verifiedAt, suspendedAt, NOW);
+    };
+    worker('made-up-suspended-worker', NOW, NOW);
+    worker('made-up-unverified-worker', null, null);
+    raw.prepare('UPDATE shares SET worker_id = ? WHERE patient_id = ?').run('made-up-suspended-worker', ps[0]!.userId);
+    raw.prepare('UPDATE shares SET worker_id = ? WHERE patient_id = ?').run('made-up-unverified-worker', ps[1]!.userId);
+    expect(raw.prepare('SELECT count(*) AS n FROM shares WHERE revoked_at IS NULL').get()).toEqual({ n: 3 });
+    expect((await purge(db, NOW + RETENTION.inactiveMs, 'run', keyOf)).accounts).toBe(1);
+    expect(rowsWith(raw, 'profiles', [ps[0]!.mark])).toEqual([]);
+    expect(rowsWith(raw, 'profiles', [ps[1]!.mark]).length).toBe(1);
+    expect(rowsWith(raw, 'profiles', [ps[2]!.mark]).length).toBe(1);
+  });
+
   it('logs a deletion that fails and goes on: the other accounts and the rest of the run still happen', async () => {
     const { db, raw, ps, keyOf, count } = seeded();
     raw.exec(`CREATE TRIGGER made_up_failure BEFORE DELETE ON "user" WHEN old.id = '${ps[0]!.userId}' BEGIN SELECT RAISE(ABORT, 'made-up failure'); END`);

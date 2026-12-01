@@ -216,3 +216,6 @@ The owner made design v3 the design to build (V24) and asked for the Learn figur
 
 ### MC10: W68 says the name stays (28 November 2026)
 - `account.deleteWorker` now quotes `docs/decisions.md` MC10: MC9's line, plus "with your name" / "kasama ang iyong pangalan". The owner's English; the lead's Filipino draft, for the Filipino review.
+
+### MC16: W65 names the sharing exception (1 December 2026)
+- `account.dataInactive` now quotes `docs/decisions.md` MC16: MC9's line, plus "unless you share your record with a health worker" / "maliban kung ibinabahagi mo ang iyong record sa isang health worker". The owner's English; the lead's Filipino draft, for the Filipino review. It matches the rule the retention job now follows (review TB-R1): a share keeps an unused account only while its health worker isn't suspended.

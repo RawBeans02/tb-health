@@ -158,6 +158,23 @@ describe('deleting an account (db/erase.ts against every table; T15)', () => {
     expect(rowsWith(raw, 'codes', marks(p)).length).toBe(1);
   });
 
+  it("lets a live share keep the account inside the batch only while its health worker isn't suspended (review TB-R1, MC16)", async () => {
+    const unused = { by: 'system', only: { when: 'unused', before: NOW } } as const;
+    // The seed's worker is verified and active: the share keeps the account.
+    const verified = seeded();
+    expect(await erase(verified.db, verified.p, 'patient', unused)).toBe(false);
+    // Not verified yet (after a PIN reset or a rename): an admin can verify them again, so it still keeps it.
+    const unverified = seeded();
+    unverified.raw.prepare('UPDATE workers SET verified_at = NULL, verified_by = NULL WHERE user_id = ?').run(unverified.w.userId);
+    expect(await erase(unverified.db, unverified.p, 'patient', unused)).toBe(false);
+    expect(auditAt(unverified.raw)).toEqual([]);
+    // Suspended: nobody can follow the record, so the share keeps nothing.
+    const suspended = seeded();
+    suspended.raw.prepare('UPDATE workers SET suspended_at = ? WHERE user_id = ?').run(NOW, suspended.w.userId);
+    expect(await erase(suspended.db, suspended.p, 'patient', unused)).toBe(true);
+    expect(rowsWith(suspended.raw, 'profiles', [suspended.p.mark])).toEqual([]);
+  });
+
   it('writes no second set of audit rows when the account is already gone', async () => {
     const { db, raw, p } = seeded();
     expect(await erase(db, p, 'patient')).toBe(true);

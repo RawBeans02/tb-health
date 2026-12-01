@@ -4,7 +4,7 @@
 import type { PhoneKey } from './codes.ts';
 import { audit } from './db/audit.ts';
 import type { Db } from './db/d1.ts';
-import { eraseAccount, type Erase } from './db/erase.ts';
+import { eraseAccount, keepingShare, type Erase } from './db/erase.ts';
 import { logError } from './log.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -54,9 +54,10 @@ export interface Purged {
 
 /**
  * One run of the job. Patients' unused accounts go first, each in its own batch, deleted as the
- * person's own deletion would delete it (erase.ts). A patient with a live share isn't deleted for
- * not using the app: a health worker is following their record (the lead's call; the phase E plan,
- * EQ2). Each deletion checks its condition again inside its batch, so someone who comes back while
+ * person's own deletion would delete it (erase.ts). A patient with a live share to a health worker
+ * who isn't suspended isn't deleted for not using the app: that worker is following their record
+ * (keepingShare in erase.ts; review TB-R1, decision MC16; the DPO confirms the rule with EQ2).
+ * Each deletion checks its condition again inside its batch, so someone who comes back while
  * the job runs keeps their account. Then sign-ups that never made a profile go. Then everything
  * else goes in one batch, with one `retention_purge` audit row for the run. A failed deletion is
  * logged and skipped, so it can't stop the rest. `keyOf` makes a number's HMAC (codes.ts).
@@ -78,7 +79,7 @@ export async function purge(db: Db, now: number, requestId: string, keyOf: (phon
     .prepare(
       `SELECT p.user_id, u."phoneNumber" AS phone FROM profiles p JOIN "user" u ON u.id = p.user_id
        WHERE p.role = 'patient' AND coalesce(p.last_seen_at, p.created_at) <= ?1
-         AND NOT EXISTS (SELECT 1 FROM shares s WHERE s.patient_id = p.user_id AND s.revoked_at IS NULL)
+         AND NOT ${keepingShare('p.user_id')}
        ORDER BY coalesce(p.last_seen_at, p.created_at) LIMIT ?2`,
     )
     .bind(unusedBefore, INACTIVE_PER_RUN)

@@ -361,7 +361,7 @@ A breach is any time health or account data may have reached someone it shouldn'
 - **What runs it:** the Worker's `scheduled` handler (`worker/app.ts`), once a day. The alpha's and production's Wrangler configs need the cron `0 18 * * *` (02:00 Manila), with Workers Logs off (T10).
 - **What it does:** `worker/retention.ts`, and MY-CARE-PLAN 3.4.
   - It deletes expired sessions and codes, old code sends, sign-in guards and share tries, used or expired one-time codes, old invitations, and old audit rows. Each run writes one `retention_purge` audit row.
-  - It deletes patients' accounts unused for the inactive period, unless a share is live, the way a person's own deletion would. It also deletes sign-ups that never made a profile.
+  - It deletes patients' accounts unused for the inactive period, unless a share is live with a health worker who isn't suspended (review TB-R1, decision MC16), the way a person's own deletion would. It also deletes sign-ups that never made a profile.
 - **When it refuses:** with the settings wrong, or while the API is paused (`CARE_API=off`). A pause means hands off until someone looks. A refused run fails too (review TB-R16), so while the API is paused, every night shows a failed run. That's expected.
 - **Production refuses to run while any period is a placeholder** (`retention_placeholders` in the log). Setting the periods, with the DPO (decision 5), means changing:
   - `RETENTION` and `PLACEHOLDERS` in `worker/retention.ts`;

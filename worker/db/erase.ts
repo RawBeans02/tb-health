@@ -42,11 +42,22 @@ export interface Erase {
   /**
    * The retention job's condition, checked again inside the batch, so a person who used the app,
    * or shared their record, after the job picked them keeps their account (retention.ts):
-   * - `unused`: the profile is still unused since `before`, and no share is live;
+   * - `unused`: the profile is still unused since `before`, and no share keeps it (keepingShare);
    * - `unfinished`: the sign-up still has no profile.
    */
   only?: { when: 'unused'; before: number } | { when: 'unfinished' };
 }
+
+/**
+ * SQL that holds while a share keeps an unused patient's account from the retention job: a live
+ * share whose health worker isn't suspended (review TB-R1; decision MC16). A suspended worker
+ * gets 404 on the patient's record and can't end the share, so nobody is following it. A worker
+ * who isn't verified yet still counts: an admin can verify them again. The job's pick
+ * (retention.ts) and the check inside the deletion's batch (below) both use this one condition.
+ * `patient` is the SQL for the patient's user id.
+ */
+export const keepingShare = (patient: string): string =>
+  `EXISTS (SELECT 1 FROM shares s JOIN workers w ON w.user_id = s.worker_id WHERE s.patient_id = ${patient} AND s.revoked_at IS NULL AND w.suspended_at IS NULL)`;
 
 /** SQL that holds while the batch should still delete (`?u` is the user id's place, `?c` the cutoff's). */
 function condition(who: Erase, u: number): { sql: string; params: unknown[] } {
@@ -58,7 +69,7 @@ function condition(who: Erase, u: number): { sql: string; params: unknown[] } {
   if (who.only.when === 'unfinished') return { sql: `${exists} AND NOT EXISTS (SELECT 1 FROM profiles WHERE user_id = ?${u})`, params: [] };
   return {
     sql: `${exists} AND EXISTS (SELECT 1 FROM profiles WHERE user_id = ?${u} AND coalesce(last_seen_at, created_at) <= ?${u + 1})
-          AND NOT EXISTS (SELECT 1 FROM shares WHERE patient_id = ?${u} AND revoked_at IS NULL)`,
+          AND NOT ${keepingShare(`?${u}`)}`,
     params: [who.only.before],
   };
 }
