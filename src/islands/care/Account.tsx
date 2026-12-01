@@ -108,7 +108,7 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
     signedOut();
   });
 
-  /** Forget everything typed: after a log-out, or when a re-check finds no session (T12; review priv-1). */
+  /** Forget everything typed, a sheet's PIN too: after a log-out, or when a re-check finds no session (T12; review priv-1). */
   function reset() {
     setRole('patient');
     setName('');
@@ -124,6 +124,7 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
     setStep(1);
     setError(null);
     setInvalid([]);
+    setSheetPin('');
   }
 
   async function check() {
@@ -407,14 +408,17 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
     setSheet({ key, kind, closing: false });
   }
 
+  /** Its PIN goes as it starts to slide out, as the log-in PIN goes on a log-out (T12). */
   function closeSheet() {
     openSheet.current = null;
+    setSheetPin('');
     setSheet((open) => (open ? { ...open, closing: true } : open));
   }
 
   /** Signed out from under the sheet: it goes at once, with nothing to slide back to. */
   function closeSheetNow() {
     openSheet.current = null;
+    setSheetPin('');
     setSheet(null);
   }
 

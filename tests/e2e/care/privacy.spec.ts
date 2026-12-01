@@ -126,6 +126,44 @@ test.describe("the account page's data section (phase E, MC9)", () => {
     expect(JSON.parse(readFileSync(await (await download).path(), 'utf8'))).toMatchObject({ account: { role: 'admin' } });
   });
 
+  // Nothing typed stays (T12): a sheet's PIN goes when the sheet closes and when the session ends,
+  // as the log-in PIN does. Another PIN than the log-in's, so a field holding it can only be the sheet's.
+  const SHEET_PIN = '246810';
+
+  test("Cancel forgets the sheet's PIN: its field is empty while the sheet slides out", async ({ page }) => {
+    await page.clock.install();
+    await stubApi(page.context(), PATIENT);
+    await page.goto('/care/account');
+    await page.getByRole('button', { name: a('dataDownload') }).click();
+    const sheet = page.getByRole('dialog', { name: a('dataDownload') });
+    await sheet.getByLabel(a('pin')).fill(SHEET_PIN);
+    // The slide-out ends on a timer, which waits for the page's clock: the closing sheet stays to be read.
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    await sheet.getByRole('button', { name: myCare.cancel.en }).click();
+    await expect(sheet.getByLabel(a('pin'))).toHaveValue('');
+    await page.clock.runFor(1000);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test("a session that ends under an open sheet takes its PIN: after a restore finds no session and a log-in, no field holds it", async ({ page }) => {
+    const stub = await stubApi(page.context(), ADMIN);
+    stub.loginAs = ADMIN;
+    await page.goto('/care/account');
+    await page.getByRole('button', { name: a('dataDownload') }).click();
+    await page.getByRole('dialog', { name: a('dataDownload') }).getByLabel(a('pin')).fill(SHEET_PIN);
+    // The session ends elsewhere, and the browser restores this page from memory (P:846).
+    stub.me = null;
+    await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(a('h1_1'));
+    // An admin's log-in stays on the account page.
+    await page.getByRole('group', { name: a('modeAria') }).getByRole('button', { name: a('segLogin') }).click();
+    await page.getByLabel(a('phone')).fill('0900 000 0009');
+    await page.getByLabel(a('pin')).fill(PIN);
+    await page.locator('form').getByRole('button', { name: a('login') }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(a('signedH'));
+    expect(await page.locator('input').evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value))).not.toContain(SHEET_PIN);
+  });
+
   test('a download that fails says so in its sheet', async ({ page }) => {
     const stub = await stubApi(page.context(), PATIENT);
     stub.fail.set('/me/export', 503);
