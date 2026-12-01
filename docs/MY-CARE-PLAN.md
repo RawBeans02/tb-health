@@ -704,7 +704,7 @@ All made up. Times are Manila (UTC in brackets). One medicine, one dose a day, s
 
 | Method and path | Access | Input | Output |
 |---|---|---|---|
-| `POST /auth/code` | PUBLIC | `phone`, `purpose` (`signup`, `reset`, or `login` after the third lockout), Turnstile token if approved | 202, always the same reply (no hint whether the number exists) |
+| `POST /auth/code` | PUBLIC | `phone`, `purpose` (`signup`, `reset`, or `login` after the third lockout), Turnstile token if approved | 202, always the same reply (no hint whether the number exists). A `login` code is made only for a number that has an account and whose log-in needs a code now; otherwise none is made and nothing is written (review TB-R5, decision MC13) |
 | `POST /auth/signup` | PUBLIC with a valid code | `phone`, `code`, `role`, `display_name`, `invite_code` (workers), `pin`, `consent.notice_version`, `adult: true`, `lang` (optional) | 201 `me`, sets the cookie |
 | `POST /auth/login` | PUBLIC | `phone`, `pin`, and `code` after the third lockout (T24) | 200 `me` with `wrong_pin_tries` (T24's notice) and the cookie; 401 one generic error, or `code_needed`; 429 while locked |
 | `POST /auth/reset-pin` | PUBLIC with a valid code | `phone`, `code`, `pin` | 204; ends every session of the account. A health worker needs verifying again (T1). An admin's PIN is never set by a code, with a PIN or without (review TB-R3, 27 Nov 2026; it was the lead's 23 Nov call for an admin with a PIN). In the alpha, nor is the PIN of any account that already has one: the test code is shared, so it gets the answer a wrong code gets, with nothing changed (review TB-R2, decision MC12). A tester who forgets their PIN is erased and signs up again (RUNBOOK 9) |
@@ -790,7 +790,8 @@ The first admin isn't made through sign-up. A one-time seed command, run by the 
 
 ### 5.4 Rate limits
 
-- **Codes:** sign-up and reset codes, 3 per number per hour and 5 a day. Log-in codes (from the third lockout, T24) have a cap of their own, 3 per number an hour, so a stranger who uses up a number's day can't keep its owner out for longer than an hour (the lead, 23 Nov 2026). 20 per IP an hour; a daily cap on all SMS (T19), log-in codes included.
+- **Codes:** sign-up and reset codes, 3 per number per hour and 5 a day. Log-in codes (from the third lockout, T24) have a cap of their own, 3 per number an hour, so a stranger who uses up a number's day can't keep its owner out for longer than an hour (the lead, 23 Nov 2026). 20 per IP an hour; a daily cap on sign-up and reset codes (T19).
+  - *Log-in codes and the daily cap (review TB-R5, decision MC13):* a log-in code neither counts toward the daily cap nor waits for it, so a cap kept full can't keep a locked-out owner from logging in. It is made only for a number that has an account and whose log-in needs a code now (from its third lockout); for any other number `POST /auth/code` makes none, writes no send and still answers 202 (T20). There is no cap on log-in codes across numbers: the code step is their bound, since a number gets there only after 15 wrong PINs, under the per-client limit (MC11).
 - **PIN tries:** 5 wrong tries lock that number for 15 minutes; each later lockout doubles the time, up to 1 hour. After the third lockout, the next log-in needs the PIN **and** a new SMS code (in the alpha, the test code). The real owner is never locked out for longer than an hour, and a guesser can't go on without the SMS (T24). Unknown numbers lock the same way, so a lock reveals nothing.
 - **Sharing codes:** 10 previews or redeems an hour per account; 5 failed redeems lock redeeming for an hour.
   - *As built in phase D (D2, D4):* the counts live in 0006's `share_tries` (DB7). Each lookup is counted before the code is checked, in one statement, and an answer over the limit is 429 `too_many` with `Retry-After`.
@@ -1093,7 +1094,7 @@ Today's `src/sw.ts` caches **every same-origin page** (network first) and **ever
   - A lock lasts at most an hour (5.4). After the third, the owner logs in with the PIN plus an SMS code, never a forced reset.
   - Per-IP limits slow one attacker trying many numbers.
   - The next successful log-in shows "There were {n} wrong PIN tries since you last logged in."
-  - The SMS caps (T19) bound the cost.
+  - The SMS caps (T19) bound the cost. Log-in codes are outside the daily cap, so filling it can't keep the owner out; one is made only for a number with an account at its code step, which takes 15 wrong PINs to reach (5.4; review TB-R5).
 - Test: after three lockouts the right PIN plus a code logs in; no lock lasts over an hour.
 
 **T25. A phone number given to someone else.**
@@ -1346,7 +1347,7 @@ No clinical recommendations here. Until the doctor answers, the build keeps the 
 27. **A missed dose's time is derived, not stored.** The owner's brief asks for "a time stored on every complaint, missed dose and check-in". Complaints and check-ins have stored instants. A missed dose is the absence of a mark, so its time is the end of that Manila day, worked out from the date. With back-dating refused (3.2), that time can't change. The alternative is a daily job that writes a `missed_days` row with its time as each day closes: more writes, and a cron run inside the free plan's CPU limit. The owner accepts the derived time or asks for the stored row (N12).
 28. **Other laws to ask counsel about** (unverified, not checked): whether laws on notifiable diseases or TB programmes add duties for a TB record app.
 29. **The suspend note** (open, the lead's call b). 5.3's suspend route takes a `note`, but 0002 has no column for it, so the route takes none for now.
-30. **The daily cap on all codes** (open, the lead's call c). 200 a day is a placeholder in `worker/codes.ts` (`SENDS.daily`). The figure is the owner's, with decision 1's SMS provider.
+30. **The daily cap on sign-up and reset codes** (open, the lead's call c; log-in codes left it with review TB-R5). 200 a day is a placeholder in `worker/codes.ts` (`SENDS.daily`). The figure is the owner's, with decision 1's SMS provider.
 31. **Rotating `PIN_PEPPER`** (open, found while building phase B). RUNBOOK 5 plans a pepper version in each hash and a `PIN_PEPPER_NEXT` that each log-in re-hashes with. Phase B's hashes carry their scrypt cost only (`worker/pin.ts`'s `s1` format), so today a new pepper means every PIN is reset by code. When rotation comes, a hash with no pepper version reads as version 1 (the lead, 23 Nov 2026).
 32. **A removed medicine's last day** (open, for phase D's rule review with the doctor; the lead, 23 Nov 2026). "Remove" ends a medicine today (5.3; design `MyCare.dc.html`), never back-dated. Under 4.3, a dose still unmarked that day becomes a missed dose at midnight.
 33. **Check and My care together go over the precache budget** (open, for the first release that ships both; the lead, 23 Nov 2026). The service worker precaches at most 61 files (`scripts/build-sw.mjs`). A care build with Check came to 62 at C10 (3e2594f), and MC2's two care offline pages have added two more since; it hasn't been rebuilt. The alpha builds without Check (RUNBOOK 4), at 60 since phase D's D11, when Vite's `preload-helper` chunk came to be shared by public pages and the care islands' dynamic imports. That release needs the budget or the chunking looked at.

@@ -183,6 +183,11 @@ describe('the lockout (guard.ts against the schema; data-A1, T24)', () => {
 });
 
 describe('codes (codes.ts against the schema; data-A2, codes-1, T1, T19)', () => {
+  /** sendCode's account lookup, which only a log-in code asks. */
+  const notAsked = async (): Promise<boolean> => {
+    throw new Error('asked for a sign-up or reset code');
+  };
+
   it('holds 3 a number an hour and 5 a day for sign-up and reset, and the daily cap, counting in one statement', async () => {
     const { db, raw } = sqlite();
     const sent = [];
@@ -195,7 +200,7 @@ describe('codes (codes.ts against the schema; data-A2, codes-1, T1, T19)', () =>
     expect(await claimSend(db, 'k2' as PhoneKey, 'signup', NOW + 3 * 60 * MINUTE)).toBe('daily');
   });
 
-  it("gives log-in codes a cap of their own: 3 an hour, outside the number's daily 5, inside the daily cap (t24-1)", async () => {
+  it("gives log-in codes a cap of their own: 3 an hour, outside the number's daily 5 and outside the daily cap (t24-1; review TB-R5)", async () => {
     const { db, raw } = sqlite();
     const sent = [];
     // The number's sign-up and reset codes are used up for the day...
@@ -207,33 +212,68 @@ describe('codes (codes.ts against the schema; data-A2, codes-1, T1, T19)', () =>
     for (let i = 0; i < 4; i++) login.push(await claimSend(db, 'k1' as PhoneKey, 'login', NOW + i));
     expect(login).toEqual(['ok', 'ok', 'ok', 'number']);
     expect(await claimSend(db, 'k1' as PhoneKey, 'login', NOW + 61 * MINUTE)).toBe('ok');
-    // The daily cap on all codes still counts them.
-    const insert = raw.prepare("INSERT INTO code_sends (phone_hmac, purpose, sent_at) VALUES (?, 'signup', ?)");
-    for (let i = 0; i < SENDS.daily; i++) insert.run(`other-${i}`, NOW + i);
-    expect(await claimSend(db, 'k3' as PhoneKey, 'login', NOW + 2 * 60 * MINUTE)).toBe('daily');
+    // The daily cap on sign-up and reset codes, full, holds them but not a log-in code (MC13).
+    const insert = raw.prepare('INSERT INTO code_sends (phone_hmac, purpose, sent_at) VALUES (?, ?, ?)');
+    for (let i = 0; i < SENDS.daily; i++) insert.run(`other-${i}`, 'signup', NOW + i);
+    expect(await claimSend(db, 'k3' as PhoneKey, 'signup', NOW + 2 * 60 * MINUTE)).toBe('daily');
+    expect(await claimSend(db, 'k3' as PhoneKey, 'login', NOW + 2 * 60 * MINUTE)).toBe('ok');
+  });
+
+  it('leaves log-in codes out of the daily cap\'s count, so they never fill it (review TB-R5)', async () => {
+    const { db, raw } = sqlite();
+    const insert = raw.prepare('INSERT INTO code_sends (phone_hmac, purpose, sent_at) VALUES (?, ?, ?)');
+    for (let i = 0; i < SENDS.daily - 1; i++) insert.run(`other-${i}`, 'signup', NOW + i);
+    for (let i = 0; i < SENDS.daily; i++) insert.run(`login-${i}`, 'login', NOW + i);
+    expect(await claimSend(db, 'k1' as PhoneKey, 'reset', NOW + MINUTE)).toBe('ok');
+    expect(await claimSend(db, 'k2' as PhoneKey, 'signup', NOW + MINUTE)).toBe('daily');
   });
 
   it('gives allow-listed numbers the test code; spends it once; 3 wrong tries spend it; it runs out after 5 minutes', async () => {
     const { db, raw } = sqlite();
     const env = fakeEnv({ DB: db });
     raw.prepare("INSERT INTO signup_allowlist (phone_e164, label, added_at) VALUES (?, 'tester 2', 0)").run(P(2));
-    await sendCode(env, P(4), 'signup', NOW, 'r');
+    await sendCode(env, P(4), 'signup', NOW, 'r', notAsked);
     expect(raw.prepare('SELECT count(*) AS n FROM codes').get()).toEqual({ n: 0 });
-    await sendCode(env, P(2), 'signup', NOW, 'r');
+    await sendCode(env, P(2), 'signup', NOW, 'r', notAsked);
     expect(await checkCode(env, P(2), 'reset', '246810', NOW)).toBe('invalid');
     expect(await checkCode(env, P(2), 'signup', '000001', NOW)).toBe('invalid');
     expect(await checkCode(env, P(2), 'signup', '000002', NOW)).toBe('invalid');
     expect(await checkCode(env, P(2), 'signup', '246810', NOW)).toBe('ok');
     expect(await checkCode(env, P(2), 'signup', '246810', NOW)).toBe('invalid');
-    await sendCode(env, P(2), 'signup', NOW, 'r');
+    await sendCode(env, P(2), 'signup', NOW, 'r', notAsked);
     for (const guess of ['000001', '000002', '000003']) expect(await checkCode(env, P(2), 'signup', guess, NOW)).toBe('invalid');
     expect(await checkCode(env, P(2), 'signup', '246810', NOW)).toBe('invalid');
     expect(raw.prepare('SELECT count(*) AS n FROM codes').get()).toEqual({ n: 0 });
-    await sendCode(env, P(2), 'reset', NOW, 'r');
+    await sendCode(env, P(2), 'reset', NOW, 'r', notAsked);
     expect(await checkCode(env, P(2), 'reset', '246810', NOW + 5 * MINUTE)).toBe('invalid');
     expect(raw.prepare('SELECT count(*) AS n FROM codes').get()).toEqual({ n: 0 });
     // Keys only: no number and no code in the rows (3.3).
     expect(JSON.stringify(raw.prepare('SELECT * FROM code_sends').all())).not.toContain('639000');
     expect(raw.prepare('SELECT phone_hmac FROM code_sends LIMIT 1').get()).toEqual({ phone_hmac: await phoneKey(env, P(2)) });
+  });
+
+  it('makes a log-in code only for a number with an account whose log-in needs one now, writing nothing otherwise (review TB-R5)', async () => {
+    const { db, raw } = sqlite();
+    const env = fakeEnv({ DB: db });
+    raw.prepare("INSERT INTO signup_allowlist (phone_e164, label, added_at) VALUES (?, 'tester 2', 0)").run(P(2));
+    const written = () => [raw.prepare('SELECT count(*) AS n FROM codes').get(), raw.prepare('SELECT count(*) AS n FROM code_sends').get()];
+    const asked: string[] = [];
+    const account = (has: boolean) => async (phone: string) => {
+      asked.push(phone);
+      return has;
+    };
+    // Not at the code step: no code, no send, though the number has an account.
+    await sendCode(env, P(2), 'login', NOW, 'r', account(true));
+    expect(written()).toEqual([{ n: 0 }, { n: 0 }]);
+    // At its third lockout, with no account: still nothing.
+    raw.prepare('INSERT INTO login_guards (phone_hmac, failures, window_start, lockouts, wrong_since_login, last_try_at) VALUES (?, 0, ?, 3, 15, ?)').run(await phoneKey(env, P(2)), NOW, NOW);
+    await sendCode(env, P(2), 'login', NOW, 'r', account(false));
+    expect(written()).toEqual([{ n: 0 }, { n: 0 }]);
+    // At its third lockout, with an account: the code, which the log-in then takes.
+    await sendCode(env, P(2), 'login', NOW, 'r', account(true));
+    expect(written()).toEqual([{ n: 1 }, { n: 1 }]);
+    expect(await checkCode(env, P(2), 'login', '246810', NOW)).toBe('ok');
+    // The account was looked up every time, whatever the guard said.
+    expect(asked).toEqual([P(2), P(2), P(2)]);
   });
 });

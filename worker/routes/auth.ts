@@ -65,13 +65,17 @@ export function pinField(fields: Fields, body: Readonly<Record<string, unknown>>
   return value;
 }
 
-/** POST /auth/code: 202 whatever the number (T20). Codes for log-in are for T24's third lockout. */
+/**
+ * POST /auth/code: 202 whatever the number (T20). A log-in code is made only for a number with an
+ * account whose log-in needs one now, from T24's third lockout (codes.ts sendCode; review TB-R5).
+ */
 export async function postCode(ctx: Ctx): Promise<Response> {
   const fields = new Fields(ctx.body, ['phone', 'purpose']);
   const phone = fields.phone('phone');
   const purpose = fields.oneOf('purpose', CODE_PURPOSES);
   fields.done();
-  await sendCode(ctx.env, phone as string, purpose as (typeof CODE_PURPOSES)[number], ctx.now, ctx.requestId);
+  const hasAccount = async (number: string) => (await ctx.accounts.findByPhone(number)) !== null;
+  await sendCode(ctx.env, phone as string, purpose as (typeof CODE_PURPOSES)[number], ctx.now, ctx.requestId, hasAccount);
   return empty(202);
 }
 

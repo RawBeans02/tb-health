@@ -353,8 +353,9 @@ A breach is any time health or account data may have reached someone it shouldn'
 - **A tester's right code is refused:** check, in order:
   - their number is on the allow-list (`allow` adds it);
   - they asked for a code first: a code lasts 5 minutes and 3 tries, and each request makes a new one;
-  - the caps (`SENDS` in `worker/codes.ts`, T19): a number gets 3 sign-up or reset codes an hour and 5 a day, and 3 log-in codes an hour. All numbers together get `SENDS.daily` a day.
-  - **The daily cap:** its log line isn't kept while Workers Logs are off, but `code_sends` keeps every send for 2 days. This counts the last day's, for all numbers: `W d1 execute tbph-care-alpha --remote --config deploy/wrangler.alpha.jsonc --command "SELECT count(*) AS sends FROM code_sends WHERE sent_at > (CAST(strftime('%s','now') AS INTEGER) - 86400) * 1000"`. At `SENDS.daily` or more, the cap is holding, and it frees up as the day's sends age out. One number's count can't be read: the table keeps only a keyed hash of it.
+  - the caps (`SENDS` in `worker/codes.ts`, T19): a number gets 3 sign-up or reset codes an hour and 5 a day, and 3 log-in codes an hour. All numbers together get `SENDS.daily` sign-up and reset codes a day. Log-in codes are outside that daily cap, and a number gets one only from its third lockout, and only if it has an account (review TB-R5).
+  - a log-in code that never comes: the number isn't at its code step (`code_needed` comes first), or it has no account.
+  - **The daily cap:** its log line isn't kept while Workers Logs are off, but `code_sends` keeps every send for 2 days. This counts the last day's sign-up and reset sends, for all numbers: `W d1 execute tbph-care-alpha --remote --config deploy/wrangler.alpha.jsonc --command "SELECT count(*) AS sends FROM code_sends WHERE purpose <> 'login' AND sent_at > (CAST(strftime('%s','now') AS INTEGER) - 86400) * 1000"`. At `SENDS.daily` or more, the cap is holding, and it frees up as the day's sends age out. One number's count can't be read: the table keeps only a keyed hash of it.
 - **At the handover:** delete the alpha database and Worker and revoke the alpha token, after production passes its tests (MY-CARE-PLAN 9.3). Nothing moves from the alpha to production.
 
 ### 9.1 The retention job (phase E)

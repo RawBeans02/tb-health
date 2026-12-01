@@ -2,9 +2,11 @@
 // against the real Worker and a local D1 (MY-CARE-PLAN 5.4, 8.2; T1 to T3, T19, T20, T24;
 // review findings data-A1, data-A2, data-A4, spike-A9). Time passing is written into D1 from
 // outside (helpers write()). Numbers 5 (a patient), 6 (no account), 7 (a patient for tries at
-// the same moment) and 8 (codes and a half-made sign-up).
+// the same moment) and 8 (codes and a half-made sign-up); +639000000401 to 403 for log-in codes
+// (review TB-R5).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { SENDS } from '../../worker/codes.ts';
 import {
   adminCookie,
   allowList,
@@ -134,7 +136,7 @@ describe('the caps on codes (5.4, T19, data-A2)', () => {
     expect(sends()).toBe(5);
   });
 
-  it('hold the daily cap on all codes, and log it for the owner (T19)', async () => {
+  it('hold the daily cap on sign-up and reset codes, and log it for the owner (T19)', async () => {
     write('DELETE FROM code_sends');
     const now = Date.now();
     const handle = Array.from({ length: 200 }, (_, i) => `('made-up-key-${i}', 'signup', ${now - i})`).join(', ');
@@ -150,6 +152,70 @@ describe('the caps on codes (5.4, T19, data-A2)', () => {
       log = readFileSync(LOG_FILE, 'utf8').slice(logged);
     }
     expect(log).toContain('"code":"daily_cap"');
+    write('DELETE FROM code_sends');
+  });
+});
+
+describe('log-in codes (5.4, T20, T24; review TB-R5)', () => {
+  const AT_CODE_STEP = '+639000000401';
+  const NOT_AT_CODE_STEP = '+639000000402';
+  const NO_ACCOUNT = '+639000000403';
+  /** As if the number had just passed its third lockout: its log-in needs a code (guard.ts standing). */
+  const third = (number: string) =>
+    write(
+      `INSERT INTO login_guards (phone_hmac, failures, window_start, lockouts, wrong_since_login, last_try_at) VALUES (?1, 0, ?2, 3, 15, ?2)
+       ON CONFLICT (phone_hmac) DO UPDATE SET failures = 0, locked_until = NULL, lockouts = 3`,
+      phoneKey(number),
+      Date.now(),
+    );
+  const made = (number: string) => ({
+    codes: rows<{ n: number }>("SELECT count(*) AS n FROM codes WHERE phone_hmac = ? AND purpose = 'login'", phoneKey(number))[0]?.n,
+    sends: rows<{ n: number }>("SELECT count(*) AS n FROM code_sends WHERE phone_hmac = ? AND purpose = 'login'", phoneKey(number))[0]?.n,
+  });
+  /** The daily cap on sign-up and reset codes, full of other numbers' sends. */
+  const fillDailyCap = () => {
+    const now = Date.now();
+    const handle = Array.from({ length: SENDS.daily }, (_, i) => `('made-up-key-${i}', 'signup', ${now - i})`).join(', ');
+    write(`INSERT INTO code_sends (phone_hmac, purpose, sent_at) VALUES ${handle}`);
+  };
+
+  it('still makes one with the daily cap full of other sends, and the PIN with it logs in a number at its third lockout', async () => {
+    await newPatient(admin, AT_CODE_STEP);
+    await newPatient(admin, NOT_AT_CODE_STEP);
+    third(AT_CODE_STEP);
+    write('DELETE FROM code_sends');
+    fillDailyCap();
+    // The cap holds: a sign-up code for a listed number is refused...
+    await allowList(admin, NO_ACCOUNT);
+    expect((await askCode(NO_ACCOUNT, 'signup')).status).toBe(202);
+    expect(rows<{ n: number }>('SELECT count(*) AS n FROM code_sends WHERE phone_hmac = ?', phoneKey(NO_ACCOUNT))[0]?.n).toBe(0);
+    // ...but the locked-out owner still gets a log-in code, and logs in with it.
+    expect((await login(AT_CODE_STEP, PIN)).json).toEqual({ error: { code: 'code_needed' } });
+    expect(seen(await askCode(AT_CODE_STEP, 'login'))).toEqual({ status: 202, text: '' });
+    expect(made(AT_CODE_STEP)).toEqual({ codes: 1, sends: 1 });
+    const right = await login(AT_CODE_STEP, PIN, TEST_CODE);
+    expect(right.status).toBe(200);
+    expect(guard(AT_CODE_STEP)).toBeUndefined();
+    write('DELETE FROM code_sends');
+  });
+
+  it('makes none, and writes no send, for a number not at its code step or a listed number with no account, with the same 202 (T20)', async () => {
+    third(NO_ACCOUNT);
+    third(AT_CODE_STEP);
+    write('DELETE FROM code_sends');
+    const none = await askCode(NOT_AT_CODE_STEP, 'login');
+    const noAccount = await askCode(NO_ACCOUNT, 'login');
+    const one = await askCode(AT_CODE_STEP, 'login');
+    expect(seen(none)).toEqual(seen(one));
+    expect(seen(noAccount)).toEqual(seen(one));
+    expect([made(NOT_AT_CODE_STEP), made(NO_ACCOUNT), made(AT_CODE_STEP)]).toEqual([
+      { codes: 0, sends: 0 },
+      { codes: 0, sends: 0 },
+      { codes: 1, sends: 1 },
+    ]);
+    // A log-in without the code is still refused as before, and the code still opens it.
+    expect((await login(AT_CODE_STEP, PIN)).json).toEqual({ error: { code: 'code_needed' } });
+    expect((await login(AT_CODE_STEP, PIN, TEST_CODE)).status).toBe(200);
     write('DELETE FROM code_sends');
   });
 });

@@ -28,7 +28,8 @@ async function logIn(code: string) {
   await addPerson(db, 0, 'r', { userId: USER, role: 'patient', displayName: 'Sample patient', lang: 'en', noticeVersion: 'care-draft-1' });
   raw.prepare('INSERT INTO login_guards (phone_hmac, failures, window_start, locked_until, lockouts) VALUES (?, 0, ?, ?, ?)').run(await phoneKey(env, PHONE), now, now - 1, LOCK.codeFrom);
   raw.prepare('INSERT INTO signup_allowlist (phone_e164, label, added_at) VALUES (?, ?, ?)').run(PHONE, 'tester', now);
-  await sendCode(env, PHONE, 'login', now, 'made-up-request');
+  // The number has an account and is at its third lockout, so a log-in code is made (review TB-R5).
+  await sendCode(env, PHONE, 'login', now, 'made-up-request', async () => true);
   const checks: string[] = [];
   const accounts: Accounts = {
     ...fakeAccounts(null),

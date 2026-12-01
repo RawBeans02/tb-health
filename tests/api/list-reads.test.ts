@@ -225,11 +225,12 @@ afterAll(async () => {
 
 describe("rows read for a health worker's patient list (8.2, 5.6; 2.3's 5 million a day)", () => {
   it("reads D1's figure as a known count: the daily cap's count of code sends, at four digits and at five", async () => {
-    // A refused send makes codes.ts count every send of the last day: an unsorted range on the
-    // code_sends_time index, so its rows read are the rows in that range. (A sorted scan reads more:
-    // the sort's own rows count too.) The seeded sends fill the daily cap, so asking for a code for
-    // the measured worker's number is refused and the count runs.
-    const COUNT = 'SELECT count(*) AS everyone FROM code_sends WHERE sent_at > ?1';
+    // A refused sign-up or reset send makes codes.ts count the last day's sign-up and reset sends:
+    // an unsorted range on the code_sends_time index, so its rows read are the rows in that range.
+    // (A sorted scan reads more: the sort's own rows count too.) The seeded sends fill the daily
+    // cap, so asking for a sign-up code for the measured worker's number is refused and the count
+    // runs. (A log-in code is outside that cap: review TB-R5.)
+    const COUNT = "SELECT count(*) AS everyone FROM code_sends WHERE purpose <> 'login' AND sent_at > ?1";
     const now = Date.now();
     let added = 0;
     const checked: { rows: number; read: number }[] = [];
@@ -242,7 +243,7 @@ describe("rows read for a health worker's patient list (8.2, 5.6; 2.3's 5 millio
       const sends = rows<{ n: number; oldest: number }>('SELECT count(*) AS n, min(sent_at) AS oldest FROM code_sends')[0]!;
       expect(sends.oldest).toBeGreaterThan(Date.now() - DAY / 2);
       expect(sends.n).toBeGreaterThanOrEqual(SENDS.daily);
-      const answer = await api('POST', `/auth/code?g4=check-${added}`, { body: { phone: WORKER, purpose: 'login' } });
+      const answer = await api('POST', `/auth/code?g4=check-${added}`, { body: { phone: WORKER, purpose: 'signup' } });
       expect(answer.status).toBe(202);
       const counts = (await d1Calls(RUN_FOLDER, `${BASE}/api/v1/auth/code?g4=check-${added}`)).filter((call) => call.query === COUNT);
       expect(counts).toHaveLength(1);
