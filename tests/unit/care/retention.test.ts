@@ -33,14 +33,14 @@ function seeded(patients = 2, liveShares = false) {
 }
 
 describe('the retention job (retention.ts against the schema; 3.4)', () => {
-  it('keeps everything a moment after it was written, and writes one retention_purge row', async () => {
+  it('keeps everything a moment after it was written, and writes one retention_purge row with its counts', async () => {
     const { db, raw, keyOf, count } = seeded();
     const before = ['session', 'verification', 'codes', 'code_sends', 'login_guards', 'patient_codes', 'invitations', 'share_tries'].map(count);
     const purged = await purge(db, NOW + 1, 'made-up-run', keyOf);
     expect(Object.values(purged).every((n) => n === 0)).toBe(true);
     expect(['session', 'verification', 'codes', 'code_sends', 'login_guards', 'patient_codes', 'invitations', 'share_tries'].map(count)).toEqual(before);
     expect(raw.prepare("SELECT actor_id, actor_role, patient_id, target, request_id FROM audit_log WHERE action = 'retention_purge'").all()).toEqual([
-      { actor_id: null, actor_role: 'system', patient_id: null, target: null, request_id: 'made-up-run' },
+      { actor_id: null, actor_role: 'system', patient_id: null, target: 'deleted=0,failed=0', request_id: 'made-up-run' },
     ]);
   });
 
@@ -155,7 +155,16 @@ describe('the retention job (retention.ts against the schema; 3.4)', () => {
     expect(rowsWith(raw, 'profiles', [ps[0]!.mark]).length).toBe(1);
     expect(rowsWith(raw, 'profiles', [ps[1]!.mark])).toEqual([]);
     expect(count('session')).toBe(0);
-    expect(raw.prepare("SELECT count(*) AS n FROM audit_log WHERE action = 'retention_purge'").get()).toEqual({ n: 1 });
+    // The run's row records the failure, so the night doesn't look like a clean one (review TB-R16).
+    expect(raw.prepare("SELECT target FROM audit_log WHERE action = 'retention_purge'").all()).toEqual([{ target: 'deleted=1,failed=1' }]);
+  });
+
+  it("counts every deletion in the run's row, an unfinished sign-up's too (review TB-R16)", async () => {
+    const { db, raw, ps, keyOf } = seeded(3);
+    raw.prepare('DELETE FROM profiles WHERE user_id = ?').run(ps[2]!.userId);
+    raw.exec(`CREATE TRIGGER made_up_failure BEFORE DELETE ON "user" WHEN old.id = '${ps[0]!.userId}' BEGIN SELECT RAISE(ABORT, 'made-up failure'); END`);
+    expect(await purge(db, NOW + RETENTION.inactiveMs, 'run', keyOf)).toMatchObject({ accounts: 1, unfinished: 1, failed: 1 });
+    expect(raw.prepare("SELECT target FROM audit_log WHERE action = 'retention_purge'").all()).toEqual([{ target: 'deleted=2,failed=1' }]);
   });
 
   it('deletes a sign-up that never made a profile once an invitation would have run out, with its number\'s rows', async () => {

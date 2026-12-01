@@ -59,8 +59,11 @@ export interface Purged {
  * (keepingShare in erase.ts; review TB-R1, decision MC16; the DPO confirms the rule with EQ2).
  * Each deletion checks its condition again inside its batch, so someone who comes back while
  * the job runs keeps their account. Then sign-ups that never made a profile go. Then everything
- * else goes in one batch, with one `retention_purge` audit row for the run. A failed deletion is
- * logged and skipped, so it can't stop the rest. `keyOf` makes a number's HMAC (codes.ts).
+ * else goes in one batch, with one `retention_purge` audit row for the run, whose target holds the
+ * run's counts as `deleted=<n>,failed=<m>`, numbers only (review TB-R16): `deleted` counts the
+ * accounts it deleted, unused patients' and unfinished sign-ups' together, and `failed` the
+ * deletions that failed. A failed deletion is logged and skipped, so it can't stop the rest.
+ * `keyOf` makes a number's HMAC (codes.ts).
  */
 export async function purge(db: Db, now: number, requestId: string, keyOf: (phone: string) => Promise<PhoneKey>): Promise<Purged> {
   const before = (ms: number) => now - ms;
@@ -115,7 +118,7 @@ export async function purge(db: Db, now: number, requestId: string, keyOf: (phon
     db.prepare('DELETE FROM share_tries WHERE hour_start <= ?1 AND (locked_until IS NULL OR locked_until <= ?2) RETURNING 1').bind(before(RETENTION.shareTryMs), now),
     // The only code that deletes audit rows (3.2; the hygiene test holds it to this file).
     db.prepare('DELETE FROM audit_log WHERE at <= ?1 RETURNING 1').bind(before(RETENTION.auditMs)),
-    audit(db, now, requestId, { actorId: null, actorRole: 'system', action: 'retention_purge', target: null }),
+    audit(db, now, requestId, { actorId: null, actorRole: 'system', action: 'retention_purge', target: `deleted=${accounts + unfinished},failed=${failed}` }),
   ]);
   const count = (i: number) => results[i]?.results.length ?? 0;
   return {

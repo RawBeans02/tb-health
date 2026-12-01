@@ -24,7 +24,10 @@ export interface AuditEntry {
   action: AuditAction;
   /** Whose record, if any. */
   patientId?: string | null;
-  /** 'table:id' of the row touched. Never a phone number, a code or a record value. */
+  /**
+   * 'table:id' of the row touched, or a retention run's counts (`deleted=<n>,failed=<m>`,
+   * retention.ts). Never a phone number, a code or a record value.
+   */
   target?: string | null;
 }
 

@@ -73,7 +73,8 @@ describe('the retention job on a running Worker, with good settings (RUNBOOK 9.1
       { actor_id: null, actor_role: 'system', patient_id: gone.userId, target: `consents:${gone.mark}-consent` },
       { actor_id: null, actor_role: 'system', patient_id: gone.userId, target: `user:${gone.userId}` },
       { actor_id: null, actor_role: 'system', patient_id: null, target: `user:${unfinished.past.id}` },
-      { actor_id: null, actor_role: 'system', patient_id: null, target: null },
+      // The run's counts: the unused patient and the unfinished sign-up, and no failure (review TB-R16).
+      { actor_id: null, actor_role: 'system', patient_id: null, target: 'deleted=2,failed=0' },
     ]);
     expect(read("SELECT target FROM audit_log WHERE target LIKE 'b:audit-%'")).toEqual([{ target: 'b:audit-inside' }]);
     // seed-all.ts's own rows: gone for the people seeded 800 days ago, kept for the newer ones.

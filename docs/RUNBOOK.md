@@ -362,7 +362,7 @@ A breach is any time health or account data may have reached someone it shouldn'
 
 - **What runs it:** the Worker's `scheduled` handler (`worker/app.ts`), once a day. The alpha's and production's Wrangler configs need the cron `0 18 * * *` (02:00 Manila), with Workers Logs off (T10).
 - **What it does:** `worker/retention.ts`, and MY-CARE-PLAN 3.4.
-  - It deletes expired sessions and codes, old code sends, sign-in guards and share tries, used or expired one-time codes, old invitations, and old audit rows. Each run writes one `retention_purge` audit row.
+  - It deletes expired sessions and codes, old code sends, sign-in guards and share tries, used or expired one-time codes, old invitations, and old audit rows. Each run writes one `retention_purge` audit row, whose `target` holds the run's counts as `deleted=<n>,failed=<m>`, numbers only (review TB-R16): `deleted` is the accounts it deleted, unused patients' and unfinished sign-ups' together, and `failed` the deletions that failed.
   - It deletes patients' accounts unused for the inactive period, unless a share is live with a health worker who isn't suspended (review TB-R1, decision MC16), the way a person's own deletion would. It also deletes sign-ups that never made a profile.
 - **When it refuses:** with the settings wrong, or while the API is paused (`CARE_API=off`). A pause means hands off until someone looks. A refused run fails too (review TB-R16), so while the API is paused, every night shows a failed run. That's expected.
 - **Production refuses to run while any period is a placeholder** (`retention_placeholders` in the log). Setting the periods, with the DPO (decision 5), means changing:
@@ -370,8 +370,13 @@ A breach is any time health or account data may have reached someone it shouldn'
   - `INACTIVE_MONTHS` in `src/lib/care/limits.ts`, which W65 shows and a test holds to the job's period.
 - **A failed deletion** is logged as `erase_failed` and skipped. The next day's run tries it again.
   - **The run then fails** (review TB-R16), and so does a run that throws or refuses.
-  - **Where to look:** while Workers Logs are off (T10), the log lines aren't kept, so the failed cron runs in Cloudflare's metrics for the Worker are the sign. Look there now and then (unverified where the dashboard shows it).
-  - **Still open:** writing the run's counts into its `retention_purge` row, or keeping console lines with only invocation logs off. That's a T10 decision (section 11).
+  - **Where to look:** while Workers Logs are off (T10), the log lines aren't kept, so the failed cron runs in Cloudflare's metrics for the Worker are the sign. Look there now and then (unverified where the dashboard shows it). The run's own `retention_purge` row says it too (below).
+- **Check that it runs, now and then:** the newest `retention_purge` row should be under about 48 hours old, with `failed=0`:
+  ```
+  W d1 execute tbph-care-alpha --remote --config deploy/wrangler.alpha.jsonc --command "SELECT datetime(at / 1000, 'unixepoch') AS ran_utc, target FROM audit_log WHERE action = 'retention_purge' ORDER BY at DESC LIMIT 1"
+  ```
+  - **Older, or no row:** the job hasn't run, or no run reached its last batch, which writes the row. Check that the API isn't paused (a paused API refuses every run), and look for failed cron runs.
+  - **`failed` above 0:** some deletions failed and wait for the next run. If it stays above 0 night after night, tell the lead: the row doesn't say which account, and neither do the `erase_failed` log lines, which carry a request id only.
 
 ## 10. Handover
 
@@ -401,4 +406,4 @@ The checklist is in `docs/MY-CARE-PLAN.md`, section 9.3. Production is set up wi
 - In the app: correcting an entry by retract and re-enter, which the API has. It comes before the live site, with its wording in the owner's next wording batch (decision MC17; section 8; review TB-R13).
 - Production's admin action that deletes another person's account, which waits for the DPO (decision 5). The alpha has `erase` (sections 7 and 9; review TB-R14).
 - The other findings of the ca11f82 review, planned for before production. The plan stays outside the repository while they're open.
-- T10 against the configs: keep all Workers Logs off and rely on failed cron runs (9.1), or keep console lines with only invocation logs off. Either way, should the retention job's `retention_purge` row carry the run's counts (review TB-R16)?
+- T10 against the configs: keep all Workers Logs off and rely on failed cron runs and the `retention_purge` row's counts (9.1), or keep console lines with only invocation logs off.
