@@ -707,7 +707,7 @@ All made up. Times are Manila (UTC in brackets). One medicine, one dose a day, s
 | `POST /auth/code` | PUBLIC | `phone`, `purpose` (`signup`, `reset`, or `login` after the third lockout), Turnstile token if approved | 202, always the same reply (no hint whether the number exists) |
 | `POST /auth/signup` | PUBLIC with a valid code | `phone`, `code`, `role`, `display_name`, `invite_code` (workers), `pin`, `consent.notice_version`, `adult: true`, `lang` (optional) | 201 `me`, sets the cookie |
 | `POST /auth/login` | PUBLIC | `phone`, `pin`, and `code` after the third lockout (T24) | 200 `me` with `wrong_pin_tries` (T24's notice) and the cookie; 401 one generic error, or `code_needed`; 429 while locked |
-| `POST /auth/reset-pin` | PUBLIC with a valid code | `phone`, `code`, `pin` | 204; ends every session of the account. A health worker needs verifying again (T1). An admin's PIN is never set by a code, with a PIN or without (review TB-R3, 27 Nov 2026; it was the lead's 23 Nov call for an admin with a PIN) |
+| `POST /auth/reset-pin` | PUBLIC with a valid code | `phone`, `code`, `pin` | 204; ends every session of the account. A health worker needs verifying again (T1). An admin's PIN is never set by a code, with a PIN or without (review TB-R3, 27 Nov 2026; it was the lead's 23 Nov call for an admin with a PIN). In the alpha, nor is the PIN of any account that already has one: the test code is shared, so it gets the answer a wrong code gets, with nothing changed (review TB-R2, decision MC12). A tester who forgets their PIN is erased and signs up again (RUNBOOK 9) |
 | `POST /auth/admin-setup` | PUBLIC with the seed's setup secret | `phone`, `secret`, `pin` | 204; a seeded admin's first PIN. The secret is one-time and lasts an hour: `scripts/care-seed-admin.mjs` prints it once and stores only its SHA-256. A re-seed makes a new one (review TB-R3) |
 | `POST /auth/logout` | SELF | none | 204; ends this session; expires the cookie |
 | `POST /auth/logout-all` | SELF | `pin` | 204; ends every session. 401 `invalid_pin`, counted toward the number's lockout; 429 while locked; 401 `code_needed` from the third lockout, when the owner logs in with a code first (T24) |
@@ -1057,6 +1057,7 @@ Today's `src/sw.ts` caches **every same-origin page** (network first) and **ever
 - Mitigations:
   - Closed sign-up from an allow-list of made-up numbers.
   - The alpha never sends SMS: a fixed test code, a Worker secret, works only for allow-listed numbers. A made-up number that happens to be real is never contacted.
+  - The test code is the same for every tester, so in the alpha it never resets the PIN of an account that has one (review TB-R2, decision MC12). What it still allows: another tester could sign up first on a listed number that has no account yet (RUNBOOK 3, step 15).
   - Testers are told in writing to use made-up names and records.
   - The banner is on every signed-in page.
   - `ENVIRONMENT=alpha` is set in the alpha's config. The Worker refuses to start in production with a test code or allow-list set, and refuses to start as the alpha without them. Only the alpha's pages carry the banner.

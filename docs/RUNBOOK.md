@@ -36,7 +36,7 @@ The public site (https://tb-ph.pages.dev) is **not** covered here. Its releases 
 | Secret | What it does | If lost |
 |---|---|---|
 | `BETTER_AUTH_SECRET` | Signs sessions (the name the library reads) | Set a new one: everyone is signed out |
-| `PIN_PEPPER` | Mixed into every PIN hash; never in D1 | Every PIN stops working: everyone resets by code |
+| `PIN_PEPPER` | Mixed into every PIN hash; never in D1 | Every PIN stops working: everyone resets by code. In the alpha a code can't reset a PIN (decision MC12), so every tester is erased and signs up again (section 9) |
 | `CODE_HMAC_KEY` | Keys invitation, sharing and SMS codes, and the phone numbers the lockout and the code caps count by | Open invitations and codes stop working: issue new ones. Every lock, T24 count and code cap starts again |
 | `ALPHA_TEST_CODE` | The fixed 6-digit code that stands in for SMS, for allow-listed numbers only | Set a new one and tell testers |
 
@@ -164,7 +164,8 @@ Only after the owner's approval, and after the code is on a reviewed branch.
 15. **Brief the testers in writing:**
     - made-up names and records only;
     - the test code;
-    - that their test account isn't private from the other testers: everyone has the same test code, and with it anyone can reset another tester's PIN. The shared code is the owner's answer N2, and one code per tester would be the fix (review TB-R2);
+    - that everyone has the same test code, so another tester could sign up first on a listed number that has no account yet. The code can't reset a PIN in the alpha (decision MC12), so once an account has its PIN, the code alone doesn't open it. The shared code is the owner's answer N2 (review TB-R2);
+    - that a forgotten PIN can't be reset in the alpha: they tell the admin, who erases the account, and they sign up again (section 9);
     - the banner;
     - who to tell if something real was typed in: the owner, until someone is named (section 11).
 
@@ -207,7 +208,7 @@ When:
 | Secret | How | What users notice |
 |---|---|---|
 | `BETTER_AUTH_SECRET` | `secret put` a new value | Everyone is signed out |
-| `PIN_PEPPER` | **Not built yet.** Hashes carry their scrypt cost but no pepper version (`worker/pin.ts`), so a new `PIN_PEPPER` stops every PIN working: everyone resets by code. The planned rotation (a pepper version in each hash, `PIN_PEPPER_NEXT`, re-hashing at each log-in) is open point 31 in MY-CARE-PLAN | Today: every PIN stops working until reset. An admin can't reset by code: run the seed again for the admin's number, then set a new PIN at once with `first-pin` and the new setup secret (3.12) |
+| `PIN_PEPPER` | **Not built yet.** Hashes carry their scrypt cost but no pepper version (`worker/pin.ts`), so a new `PIN_PEPPER` stops every PIN working: everyone resets by code. The planned rotation (a pepper version in each hash, `PIN_PEPPER_NEXT`, re-hashing at each log-in) is open point 31 in MY-CARE-PLAN | Today: every PIN stops working until reset. In the alpha no one can reset by code (decision MC12): each tester is erased and signs up again (section 9). An admin can't reset by code: run the seed again for the admin's number, then set a new PIN at once with `first-pin` and the new setup secret (3.12) |
 | `CODE_HMAC_KEY` | `secret put` a new value | Open invitations and sharing codes stop working; issue new ones. Every lockout, T24 count, code cap and live SMS code is forgotten, so a rotation in an attack lifts its locks |
 | `ALPHA_TEST_CODE` | `secret put` a new value | Testers need the new code |
 | Cloudflare API token | Roll it in the dashboard, then `security add-generic-password -U -a "$USER" -s tbhealth-care-alpha -w` | Nothing |
@@ -344,6 +345,10 @@ A breach is any time health or account data may have reached someone it shouldn'
 - **Testers leaving:** ask them to delete their account in the app (Your data) first. Then, in this order:
   1. take their number off the allow-list: `node scripts/care-admin.mjs <site> <admin number> disallow <made-up number>`. Off the list, a number gets no new codes or sign-ups, but its account still logs in with its PIN;
   2. if the account is still there, erase it: `node scripts/care-admin.mjs <site> <admin number> erase <made-up number>`. The script shows the number and asks for a typed yes. The account goes as the tester's own deletion would take it, with the admin named in the audit rows; their sessions end and their PIN no longer logs in. An admin's account isn't erased this way (review TB-R14).
+- **A tester forgets their PIN:** the alpha refuses a PIN reset by code for any account that has a PIN (decision MC12; review TB-R2). So:
+  1. erase the account: `node scripts/care-admin.mjs <site> <admin number> erase <made-up number>`. Their record goes with it;
+  2. add the number again: `node scripts/care-admin.mjs <site> <admin number> allow <made-up number> "tester 3"`. `erase` leaves the allow-list as it is, so this only matters if the number came off it;
+  3. the tester signs up again, with the test code.
 - **A tester's right code is refused:** check, in order:
   - their number is on the allow-list (`allow` adds it);
   - they asked for a code first: a code lasts 5 minutes and 3 tries, and each request makes a new one;

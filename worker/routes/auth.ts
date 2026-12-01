@@ -216,8 +216,12 @@ export async function postLogin(ctx: Ctx): Promise<Response> {
  * POST /auth/reset-pin (5.3, T1): a reset code and a new PIN; ends every session. A health worker
  * needs verifying again. An admin's PIN is never set by a code (review TB-R3): the alpha's test
  * code is shared, and anyone can ask for codes to an admin's number. A seeded admin's first PIN
- * comes from POST /auth/admin-setup instead. The code is checked first, the same work for every
- * number: only someone holding the number's code learns whether it has an account (T20, auth-1).
+ * comes from POST /auth/admin-setup instead. In the alpha, a code never sets the PIN of any
+ * account that already has one, which every finished sign-up does (review TB-R2; decision MC12):
+ * every tester holds the same test code, so it proves nothing about whose number it is. A tester
+ * who forgets their PIN is erased and signs up again (RUNBOOK 9). The code is checked first, the
+ * same work for every number: only someone holding the number's code learns whether it has an
+ * account (T20, auth-1).
  */
 export async function postResetPin(ctx: Ctx): Promise<Response> {
   const { env, body } = ctx;
@@ -231,8 +235,9 @@ export async function postResetPin(ctx: Ctx): Promise<Response> {
   if ((await checkCode(env, phone, 'reset', code, ctx.now)) !== 'ok') throw new HttpError(401, 'invalid_code');
   const account = await ctx.accounts.findByPhone(phone);
   const caller = account ? await loadCaller(env.DB, account.userId) : null;
-  // No account, an unfinished one, or an admin: the answer a wrong code gets.
-  if (!account || !caller || caller.role === 'admin') throw new HttpError(401, 'invalid_code');
+  // No account, an unfinished one, an admin, or in the alpha an account with a PIN: the answer a
+  // wrong code gets, with nothing changed (T20; review TB-R2).
+  if (!account || !caller || caller.role === 'admin' || (env.ENVIRONMENT === 'alpha' && account.hasPin)) throw new HttpError(401, 'invalid_code');
   if (caller.role === 'worker') await clearVerification(env.DB, caller.userId);
   if (!(await ctx.accounts.resetPin(phone, pin))) throw new HttpError(401, 'invalid_code');
   // Every session again, after the library's own ending, so one a racing log-in started in
