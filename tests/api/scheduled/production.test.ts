@@ -2,8 +2,10 @@
 // G6): run.sh starts the real Worker on a local D1 of its own with ENVIRONMENT=production,
 // PIN_COST=library, an https SITE_ORIGIN and secrets without ALPHA_TEST_CODE (an --env-file in
 // place of .dev.vars). While any period is a placeholder (decision 5), the job must delete nothing
-// and say exactly why: retention_placeholders. env.ts checks that last, so that reason also shows
-// that none of the earlier ones (a test code, the alpha's PIN cost, an http origin) stopped it.
+// and say exactly why: retention_placeholders. env.ts checks that after every setting this arm
+// gets right (no test code, the library's PIN cost, an https origin), so that reason also shows
+// that none of those stopped it. Only the rate limit's binding and the draft consent version
+// (consent_draft, decisions MC6 and MC7) come after it, and the draft is still in force.
 // The seed holds rows the job would otherwise delete (seed.ts; local.test.ts shows it does).
 import { DatabaseSync } from 'node:sqlite';
 import { beforeAll, describe, expect, it } from 'vitest';

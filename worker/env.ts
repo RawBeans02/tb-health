@@ -4,6 +4,7 @@
 import type { Db } from './db/d1.ts';
 import { isPinCost } from './pin.ts';
 import { PLACEHOLDERS } from './retention.ts';
+import { NOTICE_DRAFT, NOTICE_VERSION } from './routes/auth.ts';
 
 export type Environment = 'local' | 'alpha' | 'production';
 
@@ -46,10 +47,12 @@ const SECRET_MIN = 32;
  * code or the alpha's PIN cost, the alpha or this Mac without a test code, a short secret, an
  * unknown PIN cost, or an origin that isn't one. And production while any retention period is
  * still a placeholder (decision 5; worker/retention.ts): nothing is kept for a period nobody set.
- * Last, a config without the auth routes' rate limit (review TB-R4).
+ * Then a config without the auth routes' rate limit (review TB-R4). Last, production while the
+ * consent version in force is still the draft (decisions MC6 and MC7; routes/auth.ts NOTICE_DRAFT):
+ * nobody agrees to wording the DPO hasn't approved (decision 5).
  * A Worker has no start-up hook, so this runs on every API request: it reads only settings.
  */
-export function misconfigured(env: Env, placeholders: readonly string[] = PLACEHOLDERS): string | null {
+export function misconfigured(env: Env, placeholders: readonly string[] = PLACEHOLDERS, notice: string = NOTICE_VERSION): string | null {
   const local = env.ENVIRONMENT === 'local';
   if (!local && env.ENVIRONMENT !== 'alpha' && env.ENVIRONMENT !== 'production') return 'environment';
   if (env.ENVIRONMENT === 'production' && env.ALPHA_TEST_CODE !== undefined) return 'test_code_in_production';
@@ -70,5 +73,6 @@ export function misconfigured(env: Env, placeholders: readonly string[] = PLACEH
   if (origin.origin !== env.SITE_ORIGIN || (origin.protocol !== 'https:' && !(local && origin.protocol === 'http:'))) return 'site_origin';
   if (env.ENVIRONMENT === 'production' && placeholders.length > 0) return 'retention_placeholders';
   if (typeof env.AUTH_LIMIT?.limit !== 'function') return 'auth_limit_missing';
+  if (env.ENVIRONMENT === 'production' && notice === NOTICE_DRAFT) return 'consent_draft';
   return null;
 }
