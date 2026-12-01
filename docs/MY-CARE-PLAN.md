@@ -92,7 +92,7 @@ The site is a static Astro 7 build (`output: 'static'`, no adapter) deployed by 
 | D1 size | 500 MB per database, 5 GB per account, 10 databases [S14] | Yes: text records only. |
 | D1 queries per request | 50 [S14] | Yes, with `db.batch()`: a batch counts as one query against this limit [S14]. |
 | Time Travel (point-in-time restore) | 7 days [S14, S15] | Enough for the alpha, short for production. |
-| Workers Logs | 200,000 events a day, 3 days kept [S4] | We turn invocation logs off (section 7, T10). |
+| Workers Logs | 0.5 GB a day, 7 days kept, on Cloudflare's Observability pricing from 1 December 2026 (it was 200,000 events a day and 3 days [S4]) | Off for now (section 7, T10; decision MC19). |
 | Turnstile | Free, unlimited challenges, 20 widgets [S22] | Needs the owner's OK (N3). |
 | SMS | Paid per message, provider to choose (decision 1) | **The only certain running cost.** No price here: none was checked. |
 

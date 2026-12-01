@@ -13,6 +13,11 @@ The owner's picks on the last open items of the pre-alpha review of ca11f82 (1 D
 - **A tester who forgets their PIN:** the admin erases the account (`erase`) and adds the number again (`allow`), and the tester signs up again.
 - Production's PIN reset stays as 5.3 describes.
 
+### MC13. A locked-out number can always get its log-in code
+- **Review TB-R5** ("Yes, always"): from a number's third lockout, a log-in needs a code (T24). The daily cap on codes no longer stops that code.
+- **How:** a log-in code goes only to a number with an account whose log-in needs one now. It doesn't count toward the daily cap, and each number keeps its limit of 3 log-in codes an hour.
+- This replaces the lead's earlier call t24-1. Text-message costs stay bounded: a number reaches the code step only through 15 wrong PINs under the per-client limit (MC11).
+
 ### MC14. Download my data asks for the PIN
 - **Review TB-R17:** the download asks for the PIN, as deleting the account does, and a wrong PIN counts toward the lockout.
 - **W72, the download sheet's text:** "Enter your PIN to download your data." / "Ilagay ang iyong PIN para i-download ang iyong data."
@@ -41,6 +46,7 @@ The owner's picks on the last open items of the pre-alpha review of ca11f82 (1 D
 - **Review TB-R16:** Workers Logs keep the Worker's own one-line errors, with invocation logs off. Each line is a route, an error code and a request id: never a phone number, PIN, code or health data (T10).
 - **Once confirmed:** this applies once Cloudflare's documentation confirms that setting keeps request details out.
 - **What it adds:** a failing per-client limit or a full daily code cap then shows in the logs.
+- **Not confirmed (2 Dec 2026):** Cloudflare's documentation says turning invocation logs off drops each request's own log. It doesn't say a kept line carries no request details. So Workers Logs stay off, as before, and the configs are unchanged. What to do instead goes back to the owner (RUNBOOK 11).
 
 ## 28 November 2026, later (owner)
 
