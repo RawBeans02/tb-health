@@ -117,6 +117,28 @@ describe('input checks (5.1)', () => {
     fields.line('bad', 200, { noNumbers: true });
     expect(fields.errors).toEqual({ p2: 'invalid', p3: 'invalid', bad: 'has_number' });
   });
+
+  it('refuse a number in a note written in groups, with separators, or in other digits (review TB-R20, MC15)', () => {
+    const refused = {
+      grouped: 'Licence 0000 0000 00 seen at the facility',
+      dashed: 'Checked licence 00-000-00 with the facility',
+      fullWidth: 'ID ０００００ seen',
+      bracketed: 'Called (000) 00/0 at the facility',
+      otherScript: 'ID ००००० seen',
+      numericDate: 'Called the facility on 01/12/2026',
+    };
+    const fields = new Fields(refused, Object.keys(refused));
+    for (const name of Object.keys(refused)) expect(fields.line(name, 200, { noNumbers: true }), name).toBeUndefined();
+    expect(fields.errors).toEqual(Object.fromEntries(Object.keys(refused).map((name) => [name, 'has_number'])));
+  });
+
+  it('keep a note with a date written with its month in words, and up to four digits in a group (MC15)', () => {
+    const kept = { date: 'Called the facility on 1 December 2026, and again on 15 January 2027', short: 'Called 2 times, the 3rd time at 10:30' };
+    const fields = new Fields(kept, Object.keys(kept));
+    expect(fields.line('date', 200, { noNumbers: true })).toBe(kept.date);
+    expect(fields.line('short', 200, { noNumbers: true })).toBe(kept.short);
+    expect(fields.errors).toEqual({});
+  });
 });
 
 describe('PIN rules (T2)', () => {

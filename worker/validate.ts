@@ -15,8 +15,12 @@ const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 const CONTROL_BUT_NEWLINE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u2029]/;
 /** A time of day, as the migrations' CHECK takes it (0004). */
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-/** Five digits in a row: an ID, licence or phone number in a note, which 3.3 never stores. */
-const NUMBER_RUN = /\d{5}/;
+/**
+ * Five digits with only spaces, dots, dashes, slashes or brackets between them, in any script: an
+ * ID, licence or phone number in a note, which 3.3 never stores, however it's written (review
+ * TB-R20; decision MC15). A date in a note is written with its month in words.
+ */
+const NUMBER_RUN = /(?:\p{Nd}[\s.\-\/()]*){5}/u;
 
 export const chars = (text: string): number => [...text].length;
 

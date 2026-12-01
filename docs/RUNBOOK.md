@@ -152,7 +152,7 @@ Only after the owner's approval, and after the code is on a reviewed branch.
     **A tester who plays a health worker** needs three more steps:
     - `invite <made-up number> <facility id>`, which prints the invitation code to hand over in person;
     - once they've signed up, `workers`, to find their user ID;
-    - `verify <user id> "<how it was checked>"`, with no numbers in that note. It shows the worker's current name and facility, and verifies only if you type yes, under that name. If the worker renames in between, it refuses: check the new name, then run it again (review TB-R9).
+    - `verify <user id> "<how it was checked>"`, with no numbers in that note. Write a date with its month in words, as "1 December 2026": five digits with only spaces, dots, dashes, slashes or brackets between them are refused (`has_number`; review TB-R20, decision MC15). It shows the worker's current name and facility, and verifies only if you type yes, under that name. If the worker renames in between, it refuses: check the new name, then run it again (review TB-R9).
 
     **To change the list later:**
     - `invitations` lists the invitations and their state;
