@@ -4,6 +4,44 @@ Decisions the owner made, recorded by the TB Health lead. Question numbers refer
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 1 December 2026 (owner, in chat with the lead)
+
+The owner's picks on the last open items of the pre-alpha review of ca11f82 (1 Dec 2026, about 00:46). There were two rounds of questions with the English shown, and each pick was the lead's recommended option. The English is the owner's. The Filipino is the lead's draft, for the Filipino review (FIL-REVIEW), and the English carries REVIEW as before.
+
+### MC12. On the alpha, a PIN reset by code is refused
+- **Review TB-R2:** on the alpha, a PIN reset by code is refused for any account that already has a PIN, as it already is for the admin. Every finished sign-up has one. The refusal is the answer a wrong code gets (T20).
+- **A tester who forgets their PIN:** the admin erases the account (`erase`) and adds the number again (`allow`), and the tester signs up again.
+- Production's PIN reset stays as 5.3 describes.
+
+### MC14. Download my data asks for the PIN
+- **Review TB-R17:** the download asks for the PIN, as deleting the account does, and a wrong PIN counts toward the lockout.
+- **W72, the download sheet's text:** "Enter your PIN to download your data." / "Ilagay ang iyong PIN para i-download ang iyong data."
+- **W73, the download sheet's note:** "The file stays on this phone or computer after you log out. If other people use it, delete the file when you're done." / "Mananatili ang file sa phone o computer na ito kahit mag-log out ka. Kung may ibang gumagamit nito, burahin ang file kapag tapos ka na."
+- **The rest of the sheet:** its title and button are W63's. The PIN field, a wrong PIN (W70) and the other answers are as in the delete sheet.
+
+### MC15. The verification note refuses numbers written in groups
+- **Review TB-R20:** a health worker's verification note refuses five or more digits with only spaces, dots, dashes, slashes or brackets between them, in any script. A date in the note is written with its month in words.
+
+### MC16. A share keeps an unused account only while its health worker isn't suspended
+- **Review TB-R1:** the inactive-account rule passes over an unused patient's account only for a live share whose health worker isn't suspended. The DPO confirms the rule with EQ2 (decision 5).
+- **W65, revised** (`account.dataInactive`): "If you don't use My care for {months} months, your account and record are deleted, unless you share your record with a health worker." / "Kapag hindi mo ginamit ang Aking gamutan nang {months} buwan, buburahin ang iyong account at record, maliban kung ibinabahagi mo ang iyong record sa isang health worker."
+
+### MC17. "Log out everywhere" on the account page
+- **Review TB-R13:** the account page gets "Log out everywhere". It asks for the PIN and ends every session of the account (`POST /auth/logout-all`).
+- **Not yet:** correcting an entry by retract and re-enter comes before the live site, with its wording in the owner's next wording batch.
+- **W74, the button, also the sheet's confirm button:** "Log out everywhere" / "Mag-log out sa lahat ng device"
+- **W75, the sheet's title:** "Log out everywhere?" / "Mag-log out sa lahat ng device?"
+- **W76, the sheet's text:** "This logs you out on every phone and computer, this one too. Enter your PIN to confirm." / "Ila-log out ka nito sa bawat phone at computer, pati na sa isang ito. Ilagay ang iyong PIN para kumpirmahin."
+- **The other answers:** a wrong PIN shows W70. A lock, a code needed, offline and unavailable reuse MC1's lines.
+
+### MC18. Past a record limit, the usual save line
+- **Review TB-R6's limits:** 20 live medicines, and 20 medicines added and 20 How-I-feel saves a day. Past one, the page keeps W1's line, with no line of its own.
+
+### MC19. The Worker keeps its own error lines
+- **Review TB-R16:** Workers Logs keep the Worker's own one-line errors, with invocation logs off. Each line is a route, an error code and a request id: never a phone number, PIN, code or health data (T10).
+- **Once confirmed:** this applies once Cloudflare's documentation confirms that setting keeps request details out.
+- **What it adds:** a failing per-client limit or a full daily code cap then shows in the logs.
+
 ## 28 November 2026, later (owner)
 
 ### MC11. A per-client limit on My care's public auth routes: the binding, 60 a minute
