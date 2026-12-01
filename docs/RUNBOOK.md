@@ -283,7 +283,7 @@ A breach is any time health or account data may have reached someone it shouldn'
 1. **Contain, at once.**
    - **One account** (a lost phone, a health worker who shouldn't have access). No deploy is needed:
      - a health worker: `node scripts/care-admin.mjs <site> <admin number> suspend <user id>` (`workers` lists the IDs). It ends their sessions at once and writes the audit row. There's no admin page yet. A suspension made with SQL works too, but it writes no `worker_suspended` row, so a restore (section 6) would lift it (review TB-R13);
-     - a patient: delete their sessions, `W d1 execute tbph-care-alpha --remote --config deploy/wrangler.alpha.jsonc --command "DELETE FROM session WHERE userId = '<user id>'"`. The app has no "Log out everywhere" yet (section 11). Ending sessions doesn't stop someone who knows the PIN. An alpha tester who must not come back comes off the allow-list with `disallow`, then their account goes with `erase` (section 9; review TB-R14).
+     - a patient: they can end every session themselves with "Log out everywhere" on the account page, with their PIN (decision MC17; review TB-R13). If they can't, delete their sessions: `W d1 execute tbph-care-alpha --remote --config deploy/wrangler.alpha.jsonc --command "DELETE FROM session WHERE userId = '<user id>'"`. Ending sessions doesn't stop someone who knows the PIN. An alpha tester who must not come back comes off the allow-list with `disallow`, then their account goes with `erase` (section 9; review TB-R14).
    - **Everything:** set `CARE_API=off` and deploy. Every `/api` route then answers 503 except log-out, and the public pages are unaffected. The nightly retention run shows as failed until the API is back on (9.1).
      - **Fast way:** from the last alpha release folder, `W deploy --config deploy/wrangler.alpha.jsonc --var CARE_API:off`. Wrangler 4.151.3 has `deploy --var`; this is unverified against the alpha. So keep that folder until the next release: it holds made-up data only and no secrets.
      - **Without that folder,** a release (section 4, whose step 1 writes the config) comes first, and its build can wait for the guard's memory limit.
@@ -326,7 +326,8 @@ A breach is any time health or account data may have reached someone it shouldn'
 ## 8. Requests from users
 
 - **In the app:** export, and deletion (which also withdraws consent). No one needs to act.
-  - Correction (retract and re-enter) and "Log out everywhere" are in the API, but no page offers them yet (section 11; review TB-R13).
+  - "Log out everywhere" is on the account page: it asks for the PIN and ends every session of the account, this one too (decision MC17; review TB-R13).
+  - Correction (retract and re-enter) is in the API, but no page offers it yet (section 11; review TB-R13).
   - The account page's "Your data" section (phase E) has the download and the deletion. Both ask for the PIN again (the download since review TB-R17, decision MC14), and a wrong PIN counts toward the lockout. Patients and health workers have both; an admin downloads only (MY-CARE-PLAN 13.40).
   - What each export holds, and what a deletion keeps, are in `worker/db/export.ts` and `worker/db/erase.ts`.
 - **By email to the DPO** (production; the address is still to fill in):
@@ -396,7 +397,7 @@ The checklist is in `docs/MY-CARE-PLAN.md`, section 9.3. Production is set up wi
 - The rotation schedule for production.
 - Whether `post-deploy-check`'s care mode needs the alpha's address in a variable.
 - An admin page. Until then, `scripts/care-admin.mjs` stands in for it (sections 3, 7 and 9).
-- In the app: "Log out everywhere", and correcting an entry by retract and re-enter. The API has both (section 8; review TB-R13).
+- In the app: correcting an entry by retract and re-enter, which the API has. It comes before the live site, with its wording in the owner's next wording batch (decision MC17; section 8; review TB-R13).
 - Production's admin action that deletes another person's account, which waits for the DPO (decision 5). The alpha has `erase` (sections 7 and 9; review TB-R14).
 - The other findings of the ca11f82 review, planned for before production. The plan stays outside the repository while they're open.
 - T10 against the configs: keep all Workers Logs off and rely on failed cron runs (9.1), or keep console lines with only invocation logs off. Either way, should the retention job's `retention_purge` row carry the run's counts (review TB-R16)?

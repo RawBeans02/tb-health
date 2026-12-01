@@ -119,8 +119,23 @@ export function samplePatient(id: string) {
   };
 }
 
+/**
+ * What the real Worker keeps across browsers, for tests that open more than one context: how many
+ * times each user has logged out everywhere. A context whose session started before the last one
+ * has lost it, as POST /auth/logout-all ends every session (worker/routes/auth.ts).
+ */
+export interface Server {
+  endedAll: Map<string, number>;
+}
+
+export const newServer = (): Server => ({ endedAll: new Map() });
+
 export interface Stub {
   me: Me | null;
+  /** Shared with other contexts' stubs when a test passes one (stubApi's third argument). */
+  server: Server;
+  /** The server's count of log-outs everywhere for `me` when this context's session started. */
+  since: number;
   record: SampleRecord;
   /** Every write the page made: method, path, body. */
   writes: { method: string; path: string; body: unknown }[];
@@ -163,8 +178,9 @@ const ENTRIES: { [kind: string]: unknown[] } = {
 };
 
 /** Answers /api/v1 for the whole context. Start signed in as `me`, or signed out with null. */
-export async function stubApi(context: BrowserContext, me: Me | null = PATIENT): Promise<Stub> {
-  const stub: Stub = { me, record: sampleRecord(), writes: [], fail: new Map(), reply: new Map(), delay: new Map(), codes: 0, codeLife: 600_000, loginAs: PATIENT, patients: { today: TODAY, counts: { all: 0, check: 0, feel: 0, ok: 0 }, patients: [] } };
+export async function stubApi(context: BrowserContext, me: Me | null = PATIENT, server: Server = newServer()): Promise<Stub> {
+  const ended = (who: Me | null) => (who ? (server.endedAll.get(who.id) ?? 0) : 0);
+  const stub: Stub = { me, server, since: ended(me), record: sampleRecord(), writes: [], fail: new Map(), reply: new Map(), delay: new Map(), codes: 0, codeLife: 600_000, loginAs: PATIENT, patients: { today: TODAY, counts: { all: 0, check: 0, feel: 0, ok: 0 }, patients: [] } };
   await context.route('**/api/v1/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -183,19 +199,30 @@ export async function stubApi(context: BrowserContext, me: Me | null = PATIENT):
     if (path === '/auth/code') return json(route, 202);
     if (path === '/auth/signup') {
       stub.me = { ...(body.role === 'worker' ? { ...WORKER, verified: false } : PATIENT), display_name: body.display_name };
+      stub.since = ended(stub.me);
       return json(route, 201, stub.me);
     }
     if (path === '/auth/login') {
       if (body?.pin !== PIN) return error(route, 401, 'invalid_login');
       stub.me = stub.loginAs;
+      stub.since = ended(stub.me);
       return json(route, 200, { ...stub.loginAs, wrong_pin_tries: 0 });
     }
+    // A log-out everywhere, from any context, has ended this one's session too.
+    if (ended(stub.me) > stub.since) stub.me = null;
     if (path === '/auth/logout') {
       if (!stub.me) return error(route, 401, 'no_session');
       stub.me = null;
       return json(route, 204);
     }
     if (!stub.me) return error(route, 401, 'no_session');
+    // Log out everywhere (MC17): the PIN, then every session of the account ends, in every context.
+    if (path === '/auth/logout-all' && method === 'POST') {
+      if (body?.pin !== PIN) return error(route, 401, 'invalid_pin');
+      server.endedAll.set(stub.me.id, ended(stub.me) + 1);
+      stub.me = null;
+      return json(route, 204);
+    }
     if (path === '/me') return json(route, 200, stub.me);
     // Phase E (worker/routes/privacy.ts): the export and the deletion, each with the PIN again (review TB-R17).
     if (path === '/me/export' && method === 'POST') {

@@ -515,7 +515,7 @@ test.describe('signing up (C11)', () => {
     // A health worker not verified yet stays on the panel, with no way to My patients (T5).
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(account.signedH.en);
     await expect(page.getByRole('link', { name: account.goDoctor.en })).toHaveCount(0);
-    await page.getByRole('button', { name: account.logout.en }).click();
+    await page.getByRole('button', { name: account.logout.en, exact: true }).click();
     await page.getByRole('button', { name: account.segNew.en }).click();
     await expect(page.getByLabel(account.name.en)).toHaveValue('');
     await expect(page.getByRole('radio', { checked: true })).toHaveAccessibleName(new RegExp(account.rPatient.en));

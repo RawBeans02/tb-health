@@ -1011,7 +1011,7 @@ Today's `src/sw.ts` caches **every same-origin page** (network first) and **ever
 
 **T12. A shared phone and logging out.**
 - Mitigations:
-  - "Log out" is on every signed-in page.
+  - "Log out" is on every signed-in page. The account page also has "Log out everywhere", which asks for the PIN and ends every session of the account (decision MC17; review TB-R13).
   - The idle timeouts in T3, which now clear the screen too (review TB-R18). A signed-in page (My care, My patients, the account page) notes when the API last gave it an answer that shows a live session: a success, or a 403, 404, 409 or 422, which the API gives only after reading the session, from a route that doesn't end it. Once the role's idle limit, less the library's 5-minute refresh interval, has passed since then, it shows its own signed-out state, as on a 401: on a timer, when it comes back into view or takes focus, and when the browser restores it from memory. It asks the server nothing, since any request could keep the session alive, and it clears no later than the server ends the session. My QR code asks for no new code while the page is out of view. The absolute limits count from the session's start, which a page knows only when it saw it: the account page, after its own log-in or sign-up, clears by them too, with the same margin. Elsewhere they stay the server's.
   - Nothing is stored on the device (6.4); the back-forward cache is handled (6.4).
   - The PIN field keeps the design's `autocomplete` so password managers work. A browser that saves the PIN on a shared phone is a residual risk, said in the privacy notice.

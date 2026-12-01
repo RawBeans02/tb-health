@@ -223,3 +223,7 @@ The owner made design v3 the design to build (V24) and asked for the Learn figur
 ### MC14: the download sheet (1 December 2026)
 - The owner's English and the lead's Filipino drafts, quoted in `docs/decisions.md` MC14: `account.downloadAsk` (W72) and `account.downloadNote` (W73).
 - **No design source:** the design has no screen for downloading. "Download my data" now opens a sheet that asks for the PIN (review TB-R17), with W63 as its title and button.
+
+### MC17: Log out everywhere (1 December 2026)
+- The owner's English and the lead's Filipino drafts, quoted in `docs/decisions.md` MC17: `account.logoutAll` (W74), `account.logoutAllH` (W75) and `account.logoutAllAsk` (W76).
+- **No design source:** the design has no "Log out everywhere". It is on the account page, signed in, and opens a sheet that asks for the PIN (review TB-R13).

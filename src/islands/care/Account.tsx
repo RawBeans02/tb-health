@@ -1,6 +1,7 @@
 // The account page's island (design/v8/Account.dc.html; MY-CARE-PLAN 6.1; the plan's C7 and C11):
-// sign up in five steps, log in, the signed-in panel and log out. One language's strings: the page
-// has no in-place switch, so typed values aren't carried across languages (B14).
+// sign up in five steps, log in, the signed-in panel, log out and log out everywhere (MC17). One
+// language's strings: the page has no in-place switch, so typed values aren't carried across
+// languages (B14).
 //
 // Nothing is stored on the device: the session is the API's HttpOnly cookie, and what was typed
 // lives in this component only. No number, PIN or code goes in a URL (T7). The design opens on
@@ -54,6 +55,9 @@ interface Props {
 
 const STEPS = [1, 2, 3, 4, 5] as const;
 
+/** The signed-in panel's sheets, each asking for the PIN again. */
+type SheetKind = 'download' | 'delete' | 'logoutAll';
+
 
 export default function Account({ lang, t, safety, careHref, patientsHref, privacyHref, cancel }: Props) {
   // Checking the session first: the page shows nothing until the API answers.
@@ -80,8 +84,9 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
   const attempts = useRef(0);
   const [invalid, setInvalid] = useState<readonly Field[]>([]);
   const [busy, setBusy] = useState(false);
-  // Phase E: the download and delete sheets (MC9, MC14) and the line shown once the account is gone.
-  const [sheet, setSheet] = useState<{ key: number; kind: 'download' | 'delete'; closing: boolean } | null>(null);
+  // The sheets that ask for the PIN again: download and delete (phase E; MC9, MC14) and log out
+  // everywhere (MC17). And the line shown once the account is gone.
+  const [sheet, setSheet] = useState<{ key: number; kind: SheetKind; closing: boolean } | null>(null);
   // The PIN typed in the open sheet: the download asks for it again, as the deletion does (review TB-R17).
   const [sheetPin, setSheetPin] = useState('');
   const [sheetError, setSheetError] = useState<{ text: string; n: number }>({ text: '', n: 0 });
@@ -393,7 +398,7 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
     if (await download()) closeSheet();
   }
 
-  function showSheet(kind: 'download' | 'delete') {
+  function showSheet(kind: SheetKind) {
     clearError();
     setSheetPin('');
     setSheetError({ text: '', n: sheetError.n });
@@ -432,6 +437,29 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
     if (answer.status === 429) return sheetFail(errorText('eLocked', answer.retryAfter));
     if (answer.status === 422) return sheetFail(t.ePin);
     sheetFail(answer.status === 0 ? t.eOffline : t.eUnavailable);
+  }
+
+  /**
+   * POST /auth/logout-all (MC17; review TB-R13): the PIN, then every session of the account ends,
+   * this one too, and the page shows its own signed-out state, as Log out does.
+   */
+  async function confirmLogoutAll() {
+    if (busy || sheet === null) return;
+    const key = sheet.key;
+    if (!isSixDigits(sheetPin)) {
+      sheetFail(t.ePin);
+      return;
+    }
+    setBusy(true);
+    const answer = await api('POST', '/auth/logout-all', { pin: sheetPin });
+    setBusy(false);
+    if (openSheet.current !== key) return;
+    if (answer.ok) {
+      closeSheetNow();
+      signedOut();
+      return;
+    }
+    sheetRefused(answer);
   }
 
   /** POST /me/delete (T15): the PIN again, then the account goes, and the page says so (W71). */
@@ -530,6 +558,10 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
         <button type="button" class="c-link" onClick={logOut} aria-disabled={busy ? 'true' : undefined}>
           {t.logout}
         </button>
+        {/* Every session of the account, with the PIN (W74, MC17; review TB-R13). */}
+        <button type="button" class="c-link" onClick={() => showSheet('logoutAll')}>
+          {t.logoutAll}
+        </button>
         {/* Phase E (MC9): the person's own data (T15). An admin downloads only: the delete sheet's
             words are a patient's and a health worker's. */}
         <section class="c-section" aria-labelledby="acc-data-h">
@@ -551,20 +583,26 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
       {sheet && (
         <FormSheet
           key={sheet.key}
-          title={sheet.kind === 'delete' ? t.deleteH : t.dataDownload}
+          title={{ download: t.dataDownload, delete: t.deleteH, logoutAll: t.logoutAllH }[sheet.kind]}
           cancelLabel={cancel}
-          saveLabel={sheet.kind === 'delete' ? t.dataDelete : t.dataDownload}
+          saveLabel={{ download: t.dataDownload, delete: t.dataDelete, logoutAll: t.logoutAll }[sheet.kind]}
           busy={busy}
           error={sheetError.text}
           errorKey={sheetError.n}
           closing={sheet.closing}
-          onSave={sheet.kind === 'delete' ? confirmDelete : confirmDownload}
+          onSave={{ download: confirmDownload, delete: confirmDelete, logoutAll: confirmLogoutAll }[sheet.kind]}
           onClose={closeSheet}
           onClosed={() => setSheet(null)}
           background={panel}
           fallbackFocus={heading}
         >
-          {sheet.kind === 'delete' ? (
+          {sheet.kind === 'logoutAll' ? (
+            /* W76, then the PIN field (MC17). */
+            <>
+              <p class="c-body">{t.logoutAllAsk}</p>
+              {sheetPinField}
+            </>
+          ) : sheet.kind === 'delete' ? (
             <>
               <p class="c-body">{me.role === 'patient' ? t.deletePatient : t.deleteWorker}</p>
               <p class="c-muted">{t.deleteFirst}</p>
