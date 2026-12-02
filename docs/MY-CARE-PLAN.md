@@ -38,8 +38,8 @@ Facts checked on the web carry a source number from section 14. Anything I could
     - household counts, with no names;
     - the health worker's check-ins: phone call, text, or home or clinic visit, with what was agreed.
 - **Sharing:** by the health worker's code, or by a one-time code the patient shows as text or QR. The patient can stop sharing at any time.
-- **The health worker's view:** the patient list with filters (All, Needs a check-in, Reported a problem, On track), a patient's record, add a note, update the stage, log a check-in, answer a question.
-- **Rights:** export, correction (retract and re-enter) and deletion, in the app.
+- **The health worker's view:** the patient list with filters (All, Needs a check-in, Reported a problem, On track), a patient's record, add a note and remove their own, update the stage, log a check-in, answer a question.
+- **Rights:** export, correction (retract and re-enter: Remove, with a confirmation; MC20) and deletion, in the app.
 
 **Not in version 1:** sending reminders (the switch only stores a choice: see 13.18), photos of results, medical background, the Android and iOS apps, a treatment supporter, search, and the "Suggested next, not built" items in HANDOFF.
 
@@ -757,6 +757,7 @@ The role is never chosen at log-in (13.14): it comes from the account.
 | `GET /worker/patients/{pid}` | SHARED | none | The record as the design's detail shows it. Audited as `record_viewed` |
 | `DELETE /worker/patients/{pid}` | SHARED | none | 204. The worker ends the share |
 | `POST /worker/patients/{pid}/notes` | SHARED | `notes`, `next_visit_on` | 201 (a consultation by a worker, dated today) |
+| `POST /worker/patients/{pid}/notes/{id}/retract` | SHARED, and `id` is a note this worker wrote | none | 200. As the patient's retract: 404 for any other entry, another worker's note or the patient's own visit included; 409 `already_retracted` the second time; a next visit the note set moves (B7). Audited as `entry_retracted` |
 | `POST /worker/patients/{pid}/stage` | SHARED | `stage` | 201, effective today |
 | `POST /worker/patients/{pid}/check-ins` | SHARED | `how`, `agreed` | 201, with the new `status` |
 | `POST /worker/patients/{pid}/questions/{qid}/answer` | SHARED, and `qid` is that patient's | `answer` | 200; 409 if already answered |
@@ -772,6 +773,11 @@ The role is never chosen at log-in (13.14): it comes from the account.
 - **The writes:** a note is a consultation dated today, by the worker's name (DB11). A check-in answers with the new `status`, `open` and `reasons` (DB14). An answer is once (409 `already_answered`; 404 if the question was taken back). Every write is audited in its batch (DB13).
 - **API only, with no page control yet (DB21):** a worker's medicines (add, and end any), ending a share (`DELETE /worker/patients/{pid}`) and `POST /worker/share-code`. See 13.35.
 - `GET /admin/workers` gains `live_shares`, a number.
+
+*As built for correcting an entry (MC20):*
+- **A health worker's own note:** `POST /worker/patients/{pid}/notes/{id}/retract` is the patient's retract (`worker/db/care.ts` `retract`) with two more statements first in its batch: the share check (review TB-R22) and the `entry_retracted` row, written only on the retract's own condition, so a 404, a 409 or a race writes none. The worker's export lists it as `consultation_retracted`.
+- **`mine`:** `GET /worker/patients/{pid}` gives each consultation `mine`, true on the caller's own notes, which is the page's switch for Remove. It never says who wrote a note.
+- **The patient's retracts** are unchanged and still not audited (B9).
 
 **Admin** (all `ADMIN`)
 
@@ -820,6 +826,10 @@ The first admin isn't made through sign-up. A one-time seed command, run by the 
 - **States:** loading (skeleton), failed (message and Try again) and empty are real states, as designed. The preview's `view` switch isn't shipped.
 - **On every signed-in page:** the banner "Test version: don't enter real health information." (in the alpha) and the emergency line. The banner's copy is in HANDOFF; the line is the preview's `safety` string. A browser test checks both on every page.
 - **`noindex` on every `/care` page,** in all builds.
+- **Correcting an entry (MC20):**
+  - In My care, Remove shows on the patient's own visits and results (`author_role` patient) and on each unanswered question; in My patients, on the health worker's own notes (`mine`). Each is described by its row's date line and title.
+  - It opens a confirmation sheet, with no PIN: W77 (W80 for a note) as the title, the entry as its row shows it, W78 and W79 (W81), then Cancel and Remove.
+  - Taken back, or gone already (404, 409): the row leaves at once, the sheet closes, the page reloads, and focus goes to the list's Add (Add a question, Add a note). A 401 signs out, a 403 reloads, and anything else keeps the sheet open with W2.
 
 ### 6.2 The sheet
 
@@ -1037,7 +1047,7 @@ Today's `src/sw.ts` caches **every same-origin page** (network first) and **ever
 **T15. The data subject's rights (RA 10173, sections 16 and 18 [S36]).**
 - **To be informed:** the privacy notice and consent wording (decision 5), with the version and time stored (`consents`).
 - **Access and portability:** `POST /me/export`, with the PIN again (review TB-R17), a JSON file in a commonly used format (section 18 [S36]). The download sheet says the file stays on the device after log-out (W73, MC14).
-- **Correction:** a patient retracts their own visits, results and questions, and enters them again (5.3). A retracted entry leaves every view and stays in the download (3.1). A question a health worker has answered can't be retracted, since the answer is the health worker's entry. For a health worker's entry, the patient asks the DPO (RUNBOOK 8) for now: health workers get a way to retract their own notes later, and check-ins and answers stay with the DPO. 13.41 lists what can't be retracted.
+- **Correction:** a patient removes their own visits, results and unanswered questions in My care, with a confirmation, and enters them again (5.3, 6.1; MC20). A retracted entry leaves every view and stays in the download (3.1). A question a health worker has answered can't be retracted, since the answer is the health worker's entry. A health worker removes their own notes in My patients while the record is shared with them, audited. For a check-in, an answer or a note once sharing has stopped, the patient asks the DPO (RUNBOOK 8). 13.41 lists what can't be retracted.
 - **Deletion and withdrawal:**
   - Withdrawing consent and deleting the account are one action. The record can't be kept without consent, and the app offers the export first.
   - It deletes every row of the record (`ON DELETE CASCADE`), the shares and the sessions.
@@ -1153,6 +1163,7 @@ Every run is local, through the guard (`GUARD_NO_DOCKER=1 _handoff/lowmem-run.sh
 - Sign up, log in, wrong PIN and lockout copy, log out, and Back after log-out.
 - Patient: mark and undo a dose, each sheet, month view navigation, sharing preview and stop.
 - Health worker: list filters, detail, note, stage, check-in, answer.
+- Correcting an entry (MC20), `tests/e2e/care/correct.spec.ts`: where Remove shows, the sheet, Cancel, the answers (503, a dropped connection, 404, 409, 401, 403), focus after, keyboard, 390 by 640 and 320 by 568, Filipino and axe, for the patient's entries and the health worker's notes.
 - Each sheet at 390 by 640 and 320 by 568: every row reachable, Save reachable (6.2).
 - English and Filipino; keyboard only; focus into and out of sheets; axe on every page and open sheet.
 - The banner and the emergency line on every signed-in page.
@@ -1173,6 +1184,7 @@ Every run is local, through the guard (`GUARD_NO_DOCKER=1 _handoff/lowmem-run.sh
   3. The patient downloads their data with the PIN.
   4. Log out everywhere.
   5. The patient deletes their account.
+- `correct.spec.ts` runs one flow with its own patient and health worker (`+639000000803`, `+639000000804`), put in through the API: the patient removes a result typed wrong and adds it again, the health worker they share with sees only the right one and removes a note of their own, and the patient's download holds both removed entries, marked.
 - Every browser context is watched as the stubbed tests' are, by the same code, the second browser in flows 2 and 4 too: no request to another origin, no private value in an address, and no CSP violation, console error (but the expected 401s) or uncaught error. Flows 1 and 2 check that the test's page keeps nothing but `tbph-lang` in storage and no cookie it can read, and flows 2 and 4 check the second browser's page the same way. At the end, the Worker's log is checked for T10, and the plain sample is rebuilt, unless the guard has stopped the run (RUNBOOK 4).
 
 ### 8.5 On the alpha (after deploys, owner-run)

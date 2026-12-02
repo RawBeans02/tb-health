@@ -276,6 +276,7 @@ After each: run `post-deploy-check`, and note what was rotated, when (from `date
    - **Each retraction:** through the API, only an entry's author retracts it. A `retracted_by` that isn't the entry's author was done by hand (section 8): do that one again the same way.
      `UPDATE consultations SET retracted_at = <retracted_at>, retracted_by = author_id WHERE id = '<id>' AND retracted_at IS NULL;` (and the same for `results`)
      `UPDATE questions SET retracted_at = <retracted_at> WHERE id = '<id>' AND retracted_at IS NULL;`
+     A visit's retract through the API also moves the patient's next visit when that visit set it (MY-CARE-PLAN 5.3), and this SQL doesn't. For each consultation re-retracted, check `patients.next_visit_on` and `next_visit_place` against its `next_visit_on` and `place`. If they match and `next_visit_place_id` is null, set them as the API would: to the newest other live visit's next date and place if that date is today or later, or else to null.
    - **Last, every session,** so everyone signs in again: `DELETE FROM "session";`
 6. **Turn writes back on** (`CARE_API=on`).
 7. **Tell users** that entries made after the restore point are gone, and that everyone signs in again. Anyone who reset their PIN after the restore point sets it again by code.
@@ -335,12 +336,12 @@ A breach is any time health or account data may have reached someone it shouldn'
 
 - **In the app:** export, and deletion (which also withdraws consent). No one needs to act.
   - "Log out everywhere" is on the account page: it asks for the PIN and ends every session of the account, this one too (decision MC17; review TB-R13).
-  - Correction (retract and re-enter) is in the API, but no page offers it yet (section 11; review TB-R13).
+  - Correction is in the app (decision MC20): a patient removes their own visits, results and unanswered questions, with a confirmation, and enters them again; a health worker removes their own notes while the patient shares the record with them. A health worker's check-ins and answers, and a note once that sharing has stopped, still go to the DPO (below).
   - The account page's "Your data" section (phase E) has the download and the deletion. Both ask for the PIN again (the download since review TB-R17, decision MC14), and a wrong PIN counts toward the lockout. Patients and health workers have both; an admin downloads only (MY-CARE-PLAN 13.40).
   - What each export holds, and what a deletion keeps, are in `worker/db/export.ts` and `worker/db/erase.ts`.
 - **By email to the DPO** (production; the address is still to fill in):
   - Confirm it's the account holder: they sign in, or receive a code on the account's number.
-  - Then do what the app can't: for example, retract a health worker's entry the patient disputes, after asking the worker.
+  - Then do what the app can't: for example, retract a check-in or an answer the patient disputes, after asking the health worker.
   - Answer within the time decision 5 sets. Log the request without health details.
 
 ## 9. Alpha housekeeping
@@ -412,7 +413,6 @@ The checklist is in `docs/MY-CARE-PLAN.md`, section 9.3. Production is set up wi
 - The rotation schedule for production.
 - Whether `post-deploy-check`'s care mode needs the alpha's address in a variable.
 - An admin page. Until then, `scripts/care-admin.mjs` stands in for it (sections 3, 7 and 9).
-- In the app: correcting an entry by retract and re-enter, which the API has. It comes before the live site, with its wording in the owner's next wording batch (decision MC17; section 8; review TB-R13).
 - Production's admin action that deletes another person's account, which waits for the DPO (decision 5). The alpha has `erase` (sections 7 and 9; review TB-R14).
 - The other findings of the ca11f82 review, planned for before production. The plan stays outside the repository while they're open.
 - T10 against the configs: keep all Workers Logs off and rely on failed cron runs and the `retention_purge` row's counts (9.1), or keep console lines with only invocation logs off.
