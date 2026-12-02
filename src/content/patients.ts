@@ -85,6 +85,10 @@ export const myPatients = {
   codeNote: { en: "Patients type this code to share their record with you.", fil: "Ita-type ng pasyente ang code na ito para ibahagi ang kanilang record sa iyo.", origin: 'decision', src: ['decision:MC8', 'decision:MC8'], flags: ['FIL-REVIEW', 'REVIEW'], note: "W59: replaces the design's codeNote, since patients can't scan in My care (MC8). The owner's English; the lead's Filipino draft." },
   eNotCode: { en: "That isn't a TB PH code.", fil: "Hindi ito TB PH code.", origin: 'decision', src: ['decision:MC8', 'decision:MC8'], flags: ['FIL-REVIEW', 'REVIEW'], note: "W53: a scanned QR that isn't ours. The owner's English (MC8); the lead's Filipino draft." },
   eCamera: { en: "The camera isn't available. Type the patient's code instead.", fil: "Hindi magamit ang camera. I-type na lang ang code ng pasyente.", origin: 'decision', src: ['decision:MC8', 'decision:MC8'], flags: ['FIL-REVIEW', 'REVIEW'], note: "W54: the camera refused or missing, or the decoder failing. The owner's English (MC8); the lead's Filipino draft." },
+  // Removing a health worker's own note (MC20). The control and the confirm button are My care's
+  // "Remove", and a failure is My care's W2: the page gets both from myCare, as it gets W1.
+  removeH: { en: "Remove this note?", fil: "Alisin ang talang ito?", origin: 'decision', src: ['decision:MC20', 'decision:MC20'], flags: ['FIL-REVIEW', 'REVIEW'], note: "W80: a health worker's confirmation sheet's title, for their own note. The owner's English (MC20); the lead's Filipino draft, for the Filipino review." },
+  removeText: { en: "The patient won't see it any more. It can't be undone.", fil: "Hindi na ito makikita ng pasyente. Hindi na ito maibabalik.", origin: 'decision', src: ['decision:MC20', 'decision:MC20'], flags: ['FIL-REVIEW', 'REVIEW'], note: "W81: the sheet's text, under the note. The owner's English (MC20); the lead's Filipino draft, for the Filipino review." },
 } satisfies Dict;
 
 /** The list's statuses (Doctor.dc.html COPY.st; worker/rule.ts): [REVIEW] with the rule (C4, C12). */

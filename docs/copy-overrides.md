@@ -227,3 +227,7 @@ The owner made design v3 the design to build (V24) and asked for the Learn figur
 ### MC17: Log out everywhere (1 December 2026)
 - The owner's English and the lead's Filipino drafts, quoted in `docs/decisions.md` MC17: `account.logoutAll` (W74), `account.logoutAllH` (W75) and `account.logoutAllAsk` (W76).
 - **No design source:** the design has no "Log out everywhere". It is on the account page, signed in, and opens a sheet that asks for the PIN (review TB-R13).
+
+### MC20: correcting an entry (2 December 2026)
+- The owner's English and the lead's Filipino drafts, quoted in `docs/decisions.md` MC20: `myCare.removeH` (W77), `myCare.removeText` (W78) and `myCare.removeFix` (W79) for the patient's confirmation sheet, and `myPatients.removeH` (W80) and `myPatients.removeText` (W81) for a health worker's, for their own note.
+- **No design source:** the design has no control for correcting a visit, a result or a question (`MyCare.dc.html` sets `canRemove: false` on them), and no confirmation for any removal. The row's control and the sheet's confirm button are the design's "Remove" (`myCare.remove`). My patients takes that string from My care's dictionary, and W2 (`myCare.eMark`) for a failure, as it already takes W1 (`myCare.eSave`); it has no copy of "Remove" of its own. Its sheet's Cancel is its own (`myPatients.cancel`).
