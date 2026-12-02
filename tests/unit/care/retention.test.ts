@@ -4,7 +4,7 @@
 // just past each period. Made-up data only.
 import { describe, expect, it, vi } from 'vitest';
 import { makeApp } from '../../../worker/app.ts';
-import type { PhoneKey } from '../../../worker/codes.ts';
+import type { PhoneKey } from '../../../worker/phone-key.ts';
 import { INACTIVE_PER_RUN, PLACEHOLDERS, purge, RETENTION } from '../../../worker/retention.ts';
 import { fakeAccounts, fakeEnv } from './fakes.ts';
 import { person, rowsWith, seedPatient, seedWorker, type Seeded } from './seed-all.ts';

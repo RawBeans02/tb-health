@@ -22,7 +22,7 @@
 //   purges it (worker/retention.ts);
 // - audit_log: it holds only random ids (T15), and the rows written here say what happened.
 // The alpha's allow-list keeps its made-up numbers: it's the admin's list, not the person's data.
-import type { PhoneKey } from '../codes.ts';
+import type { PhoneKey } from '../phone-key.ts';
 import { auditWhen } from './audit.ts';
 import type { Db, Stmt } from './d1.ts';
 

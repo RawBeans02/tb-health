@@ -2,8 +2,8 @@
 // login_guards). It keys on an HMAC of the phone number (codes.ts phoneKey), so it holds no
 // number, and an unknown number is guarded exactly as a known one (T20). The caps on codes
 // are in codes.ts.
-import type { PhoneKey } from './codes.ts';
 import type { Db } from './db/d1.ts';
+import type { PhoneKey } from './phone-key.ts';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

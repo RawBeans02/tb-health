@@ -5,7 +5,7 @@
 // Made-up data only: numbers in the +63900000000n pattern, "Sample" names.
 import type { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
-import { checkCode, claimSend, phoneKey, sendCode, SENDS, type PhoneKey } from '../../../worker/codes.ts';
+import { checkCode, claimSend, phoneKey, sendCode, SENDS } from '../../../worker/codes.ts';
 import {
   addPerson,
   allowListed,
@@ -23,6 +23,7 @@ import {
 } from '../../../worker/db/people.ts';
 import { hmac } from '../../../worker/crypto.ts';
 import { afterReset, beginAttempt, LOCK, lock, lockLength, standing, succeed, uncount } from '../../../worker/guard.ts';
+import type { PhoneKey } from '../../../worker/phone-key.ts';
 import { fakeEnv } from './fakes.ts';
 import { sqlite } from './sqlite.ts';
 

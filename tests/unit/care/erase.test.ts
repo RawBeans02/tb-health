@@ -4,7 +4,7 @@
 // the first test until the seed gives it rows and this file decides what happens to them. Names
 // carry the person's marker too, so a copied name is found like an id.
 import { describe, expect, it } from 'vitest';
-import type { PhoneKey } from '../../../worker/codes.ts';
+import type { PhoneKey } from '../../../worker/phone-key.ts';
 import { eraseAccount, type Erase } from '../../../worker/db/erase.ts';
 import { nameOf, person, rowsWith, seedPatient, seedWorker, tableNames, type Seeded } from './seed-all.ts';
 import { sqlite } from './sqlite.ts';

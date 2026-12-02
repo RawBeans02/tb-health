@@ -1,11 +1,11 @@
 // The retention job (MY-CARE-PLAN 3.4; phase E): how long My care keeps what. The Worker's
 // scheduled handler (app.ts) runs it once a day. The periods marked PLACEHOLDER are decision 5's,
 // set with a DPO. Until then production refuses to run (env.ts, T18), and so does this job.
-import type { PhoneKey } from './codes.ts';
 import { audit } from './db/audit.ts';
 import type { Db } from './db/d1.ts';
 import { eraseAccount, keepingShare, type Erase } from './db/erase.ts';
 import { logError } from './log.ts';
+import type { PhoneKey } from './phone-key.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 

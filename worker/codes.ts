@@ -12,6 +12,7 @@ import type { Env } from './env.ts';
 import { standing } from './guard.ts';
 import { HttpError } from './http.ts';
 import { logError } from './log.ts';
+import type { PhoneKey } from './phone-key.ts';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -41,11 +42,7 @@ export const CODE = { lifeMs: 5 * MINUTE, tries: 3 } as const;
  */
 export const SENDS = { perHour: 3, perDay: 5, loginPerHour: 3, daily: 200 } as const;
 
-/**
- * What the guards and codes key on instead of a phone number (3.3). Its own type, so a route
- * can't hand guard.ts the number itself (data-A10).
- */
-export type PhoneKey = string & { readonly phoneKey: unique symbol };
+/** A phone number's key for the guards and codes (3.3; the type is phone-key.ts's): the only maker of one. */
 export const phoneKey = async (env: Env, phone: string): Promise<PhoneKey> => (await hmac(env.CODE_HMAC_KEY, 'phone', phone)) as PhoneKey;
 const codeKey = (env: Env, phone: string, purpose: CodePurpose, code: string): Promise<string> => hmac(env.CODE_HMAC_KEY, 'sms_code', `${purpose}:${phone}:${code}`);
 
