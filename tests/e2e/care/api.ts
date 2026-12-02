@@ -40,7 +40,7 @@ export function sampleRecord() {
       { weighed_on: '2026-11-08', kg: 53.2 },
     ],
     weight_first: { weighed_on: '2026-10-01', kg: 52.5 },
-    questions: [{ id: 'synthetic-q-1', text: 'Sample question?', asked_at: '2026-11-20T02:00:00.000Z', answer: null, answered_by_name: null, answered_at: null }],
+    questions: [{ id: 'synthetic-q-1', text: 'Sample question?', asked_at: '2026-11-20T02:00:00.000Z', answer: null as string | null, answered_by_name: null as string | null, answered_at: null as string | null }],
     household: null as null | { total: number; under_5: number; checked: string },
     // One live share (phase D): a made-up health worker at a facility from the sample list.
     shares: [{ id: 'synthetic-share-1', display_name: 'Sample Nurse', facility_id: 'bangued-rural-health-unit-abra' as string | null, since: '2026-11-10T02:00:00.000Z' }],
@@ -154,6 +154,10 @@ export interface Stub {
   patients: { patients: { id: string }[] } & Record<string, unknown>;
   /** GET /care/records's entries by kind: this stub's own copy of the defaults, for a test to change. */
   entries: { [kind: string]: unknown[] };
+  /** The ids of entries taken back (plan 5.3's retract): a second retract of one is 409. */
+  retracted: Set<string>;
+  /** Notes put first in every shared record's consultations (GET /worker/patients/{pid}): none unless a test adds them. */
+  notes: { id: string; seen_on: string; place: string | null; seen_by: string | null; notes: string; next_visit_on: string | null; mine: boolean }[];
 }
 
 const json = (route: Route, status: number, body?: unknown) =>
@@ -182,7 +186,7 @@ const ENTRIES: { [kind: string]: unknown[] } = {
 /** Answers /api/v1 for the whole context. Start signed in as `me`, or signed out with null. */
 export async function stubApi(context: BrowserContext, me: Me | null = PATIENT, server: Server = newServer()): Promise<Stub> {
   const ended = (who: Me | null) => (who ? (server.endedAll.get(who.id) ?? 0) : 0);
-  const stub: Stub = { me, server, since: ended(me), record: sampleRecord(), writes: [], fail: new Map(), reply: new Map(), delay: new Map(), codes: 0, codeLife: 600_000, loginAs: PATIENT, patients: { today: TODAY, counts: { all: 0, check: 0, feel: 0, ok: 0 }, patients: [] }, entries: structuredClone(ENTRIES) };
+  const stub: Stub = { me, server, since: ended(me), record: sampleRecord(), writes: [], fail: new Map(), reply: new Map(), delay: new Map(), codes: 0, codeLife: 600_000, loginAs: PATIENT, patients: { today: TODAY, counts: { all: 0, check: 0, feel: 0, ok: 0 }, patients: [] }, entries: structuredClone(ENTRIES), retracted: new Set(), notes: [] };
   await context.route('**/api/v1/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -249,8 +253,17 @@ export async function stubApi(context: BrowserContext, me: Me | null = PATIENT, 
         const record = samplePatient(shared[1]!);
         if (!listed || !record) return error(route, 404, 'not_found');
         const rest = shared[2] ?? '';
-        if (rest === '' && method === 'GET') return json(route, 200, record);
+        if (rest === '' && method === 'GET') return json(route, 200, { ...record, consultations: [...stub.notes.filter((n) => !stub.retracted.has(n.id)), ...record.consultations] });
         if (rest === '/notes' && method === 'POST') return json(route, 201, { id: 'synthetic-visit-new' });
+        // The health worker's own note only (T15), once; any other id is 404, as worker/db/care.ts's retract.
+        const note = /^\/notes\/([\w-]+)\/retract$/.exec(rest);
+        if (note && method === 'POST') {
+          const id = note[1]!;
+          if (stub.retracted.has(id)) return error(route, 409, 'already_retracted');
+          if (!stub.notes.some((n) => n.id === id && n.mine)) return error(route, 404, 'not_found');
+          stub.retracted.add(id);
+          return json(route, 200, { id, retracted: true });
+        }
         if (rest === '/stage' && method === 'POST') return json(route, 201, { stage: body?.stage, effective_on: TODAY });
         if (rest === '/check-ins' && method === 'POST') return json(route, 201, { id: 'synthetic-checkin-new', status: 'ok', open: false, reasons: record.reasons });
         if (/^\/questions\/[\w-]+\/answer$/.test(rest) && method === 'POST') return json(route, 200, { id: rest.split('/')[2], answer: body?.answer, answered_by_name: stub.me.display_name, answered_at: `${TODAY}T03:00:00.000Z` });
@@ -320,6 +333,27 @@ export async function stubApi(context: BrowserContext, me: Me | null = PATIENT, 
     if (path === '/care/stage') {
       r.stage = body.stage;
       return json(route, 201, { id: 'synthetic-stage-1' });
+    }
+    // Correcting an entry (plan 5.3, MC20), as worker/db/care.ts's retract answers: the patient's own
+    // visit or result, or a question with no answer, leaves the record; a second time is 409, and a
+    // health worker's entry or an unknown id is 404.
+    const retract = /^\/care\/(consultations|results|questions)\/([\w-]+)\/retract$/.exec(path);
+    if (retract && method === 'POST') {
+      const [, table, id] = retract as unknown as [string, string, string];
+      if (stub.retracted.has(id)) return error(route, 409, 'already_retracted');
+      if (table === 'questions') {
+        const question = r.questions.find((q) => q.id === id);
+        if (!question) return error(route, 404, 'not_found');
+        if (question.answer !== null) return error(route, 409, 'already_answered');
+        r.questions = r.questions.filter((q) => q.id !== id);
+      } else {
+        const kind = table === 'consultations' ? 'visits' : 'results';
+        const entries = (stub.entries[kind] ?? []) as { id: string; author_role: string }[];
+        if (!entries.some((e) => e.id === id && e.author_role === 'patient')) return error(route, 404, 'not_found');
+        stub.entries[kind] = entries.filter((e) => e.id !== id);
+      }
+      stub.retracted.add(id);
+      return json(route, 200, { id, retracted: true });
     }
     if (method === 'POST') return json(route, 201, { id: 'synthetic-entry-1' });
     return error(route, 404, 'not_found');

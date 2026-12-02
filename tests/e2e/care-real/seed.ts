@@ -29,6 +29,13 @@ export interface Person {
 }
 export const PATIENT: Person = { phone: '+639000000801', typed: '0900 000 0801', name: 'Sample Patient Real' };
 export const WORKER: Person = { phone: '+639000000802', typed: '0900 000 0802', name: 'Sample Nurse Real' };
+/**
+ * correct.spec.ts's own patient and health worker. Playwright runs that file before flows.spec.ts,
+ * whose flow 2 signs up 802 from the page and must find no account there; 808 is flow 5's unknown
+ * number and 809 the admin (run.sh).
+ */
+export const CORRECT_PATIENT: Person = { phone: '+639000000803', typed: '0900 000 0803', name: 'Sample Patient Correct' };
+export const CORRECT_WORKER: Person = { phone: '+639000000804', typed: '0900 000 0804', name: 'Sample Nurse Correct' };
 /** A facility in the sample list, so the share sheet can name it. */
 export const FACILITY = 'bangued-rural-health-unit-abra';
 /** The medicine the patient adds in flow 1, which the export holds in flow 3. */
@@ -105,21 +112,53 @@ export async function verify(admin: string, person: Person): Promise<void> {
 }
 
 /**
+ * Signs up a made-up patient, or a health worker with an invitation (`invitation`), through the
+ * API: the allow-list (an invitation puts the number on it), a code, then sign-up and a log-in.
+ * Run only after a log-in has found no account. Returns the session's cookie.
+ */
+async function signUp(admin: string, person: Person, invitation?: string): Promise<string> {
+  if (!invitation) await allowList(admin, person.phone);
+  await expectStatus(202, 'sign-up code', 'POST', '/auth/code', { phone: person.phone, purpose: 'signup' });
+  const role = invitation ? { role: 'worker', invite_code: invitation } : { role: 'patient' };
+  const body = { phone: person.phone, code: testCode(), ...role, display_name: person.name, pin: PIN, consent: { notice_version: 'care-draft-1' }, adult: true, lang: 'en' };
+  await expectStatus(201, 'sign-up', 'POST', '/auth/signup', body);
+  // The log-in before this counted a wrong try for the number, as for any number (T20). A right
+  // PIN clears it, so the page's own log-in goes on with no wrong-tries notice (T24).
+  const cookie = await logIn(person.phone);
+  if (!cookie) throw new Error(`${person.name}'s log-in was refused`);
+  return cookie;
+}
+
+/** A made-up patient signed in through the API: a log-in if the number has an account, else sign-up. Returns the session's cookie. */
+export async function patientSession(admin: string, person: Person): Promise<string> {
+  return (await logIn(person.phone)) || signUp(admin, person);
+}
+
+/**
+ * A made-up health worker signed in through the API and verified: a log-in if the number has an
+ * account, else an invitation and sign-up; then the admin's verification if it's still due.
+ * Returns the session's cookie.
+ */
+export async function workerSession(admin: string, person: Person): Promise<string> {
+  const cookie = (await logIn(person.phone)) || (await signUp(admin, person, await invite(admin, person)));
+  const status = await expectStatus(200, "the health worker's status", 'GET', '/worker', undefined, cookie);
+  if (!status.json.verified) await verify(admin, person);
+  return cookie;
+}
+
+/** The patient shares their record with the health worker by the worker's own code, as the share sheet does (POST /care/shares). */
+export async function share(patient: string, worker: string): Promise<void> {
+  const code = (await expectStatus(200, "the health worker's code", 'GET', '/worker', undefined, worker)).json.share_code as string;
+  const made = await api('POST', '/care/shares', { worker_code: code }, patient);
+  if (made.status !== 200 && made.status !== 201) throw new Error(`share: ${made.status} ${JSON.stringify(made.json)}`);
+}
+
+/**
  * The patient flow 1 makes in the page, with its medicine: made here through the API only when
  * a test runs without flow 1 before it (a WebKit group of its own). Returns the session's cookie.
  */
 export async function ensurePatient(admin: string): Promise<string> {
-  let cookie = await logIn(PATIENT.phone);
-  if (!cookie) {
-    await allowList(admin, PATIENT.phone);
-    await expectStatus(202, 'sign-up code', 'POST', '/auth/code', { phone: PATIENT.phone, purpose: 'signup' });
-    const body = { phone: PATIENT.phone, code: testCode(), role: 'patient', display_name: PATIENT.name, pin: PIN, consent: { notice_version: 'care-draft-1' }, adult: true, lang: 'en' };
-    await expectStatus(201, 'sign-up', 'POST', '/auth/signup', body);
-    // The log-in above counted a wrong try for the number, as for any number (T20). A right PIN
-    // clears it, so the page's own log-in goes on to My care with no wrong-tries notice (T24).
-    cookie = await logIn(PATIENT.phone);
-    if (!cookie) throw new Error("the patient's log-in was refused");
-  }
+  const cookie = await patientSession(admin, PATIENT);
   const record = await expectStatus(200, 'the record', 'GET', '/care', undefined, cookie);
   if (!JSON.stringify(record.json).includes(MEDICINE.name)) {
     await expectStatus(201, 'medicine', 'POST', '/care/medicines', { name: MEDICINE.name, amount: MEDICINE.amount, times: [MEDICINE.time] }, cookie);
