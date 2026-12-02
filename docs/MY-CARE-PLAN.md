@@ -162,7 +162,7 @@ tests/unit/care/  tests/api/  tests/e2e/care/
 - **Dates a record refers to:** `TEXT` `YYYY-MM-DD`, a calendar date in Asia/Manila. Columns end in `_on`. `CHECK (x = date(x))` rejects anything that isn't a real date.
 - **Times of day:** `TEXT` `HH:MM`, Manila time, for medicine times and the reminder.
 - **Authorship:** every entry records who entered it and in which role (build plan section 5).
-- **No silent changes:** entries are never edited in place. A change adds a row and marks the old one superseded, or marks an entry retracted. The person sees it, and the history stays for the record.
+- **No silent changes:** entries are never edited in place. A change adds a row and marks the old one superseded, or marks an entry retracted. A retracted entry leaves every view, the patient's and their health workers', and stays in the patient's download with the time it was retracted (`retracted_at`). The history stays for the record.
 - **Foreign keys** are enforced by D1 by default [S17]. `ON DELETE CASCADE` from the patient makes account deletion complete.
 - **Triggers and partial indexes:** D1's docs list the PRAGMAs that report them but don't say outright that they're supported [S18]. Phase B checks both on a local D1 first (unverified).
 
@@ -733,7 +733,7 @@ The role is never chosen at log-in (13.14): it comes from the account.
 | `POST /care/stage` | `stage` | 201, effective today. Allowed only if decision 4 lets patients change the stage (13.16) |
 | `POST /care/consultations` | `seen_on`, `place`, `seen_by`, `notes`, `next_visit_on` | 201 |
 | `POST /care/results` | `result_on`, `kind`, `text` | 201 |
-| `POST /care/{consultations\|results\|questions}/{id}/retract` | none | 200. Only the author retracts |
+| `POST /care/{consultations\|results\|questions}/{id}/retract` | none | 200. Only the author retracts: 404 for anyone else's entry, a health worker's note in the patient's own record included; 409 `already_retracted` the second time. A question with an answer stays: 409 `already_answered`, since the answer is the health worker's entry (T15). Retracting the visit that set the next visit (B7) moves the next visit in the same batch: to the next date of the newest other live visit that has one, if that's today or later, or else to none. A next visit set another way stays |
 | `PUT /care/next-visit` | `on`, `place`, `place_id`, or `null` | 200 |
 | `PUT /care/reminder` | `on`, `time` | 200 (stored only: 13.18). *Not built in phase C (N5, B3): the page has no reminder row* |
 | `POST /care/feelings` | `items` (from the list; `fine` only alone), `note` | 201 `flagged`. Always about today. 422 `feelings: too_many` past 20 saves in a day, and the day's last save stays (`RECORD_CAPS`, review TB-R6) |
@@ -1037,7 +1037,7 @@ Today's `src/sw.ts` caches **every same-origin page** (network first) and **ever
 **T15. The data subject's rights (RA 10173, sections 16 and 18 [S36]).**
 - **To be informed:** the privacy notice and consent wording (decision 5), with the version and time stored (`consents`).
 - **Access and portability:** `POST /me/export`, with the PIN again (review TB-R17), a JSON file in a commonly used format (section 18 [S36]). The download sheet says the file stays on the device after log-out (W73, MC14).
-- **Correction:** a patient retracts and re-enters their own entries. For a health worker's entry, they ask the worker or the DPO.
+- **Correction:** a patient retracts their own visits, results and questions, and enters them again (5.3). A retracted entry leaves every view and stays in the download (3.1). A question a health worker has answered can't be retracted, since the answer is the health worker's entry. For a health worker's entry, the patient asks the DPO (RUNBOOK 8) for now: health workers get a way to retract their own notes later, and check-ins and answers stay with the DPO. 13.41 lists what can't be retracted.
 - **Deletion and withdrawal:**
   - Withdrawing consent and deleting the account are one action. The record can't be kept without consent, and the app offers the export first.
   - It deletes every row of the record (`ON DELETE CASCADE`), the shares and the sessions.
@@ -1364,7 +1364,7 @@ No clinical recommendations here. Until the doctor answers, the build keeps the 
 29. **The suspend note** (open, the lead's call b). 5.3's suspend route takes a `note`, but 0002 has no column for it, so the route takes none for now.
 30. **The daily cap on sign-up and reset codes** (open, the lead's call c; log-in codes left it with review TB-R5). 200 a day is a placeholder in `worker/codes.ts` (`SENDS.daily`). The figure is the owner's, with decision 1's SMS provider.
 31. **Rotating `PIN_PEPPER`** (open, found while building phase B). RUNBOOK 5 plans a pepper version in each hash and a `PIN_PEPPER_NEXT` that each log-in re-hashes with. Phase B's hashes carry their scrypt cost only (`worker/pin.ts`'s `s1` format), so today a new pepper means every PIN is reset by code. When rotation comes, a hash with no pepper version reads as version 1 (the lead, 23 Nov 2026).
-32. **A removed medicine's last day** (open, for phase D's rule review with the doctor; the lead, 23 Nov 2026). "Remove" ends a medicine today (5.3; design `MyCare.dc.html`), never back-dated. Under 4.3, a dose still unmarked that day becomes a missed dose at midnight.
+32. **A removed medicine's last day** (open, for phase D's rule review with the doctor; the lead, 23 Nov 2026). "Remove" ends a medicine today (5.3; design `MyCare.dc.html`), never back-dated. Under 4.3, a dose still unmarked that day becomes a missed dose at midnight. For the doctor, the sharpest case: a medicine removed the same day it was added, by mistake (13.41).
 33. **Check and My care together go over the precache budget** (open, for the first release that ships both; the lead, 23 Nov 2026). The service worker precaches at most 61 files (`scripts/build-sw.mjs`). A care build with Check came to 62 at C10 (3e2594f), and MC2's two care offline pages have added two more since; it hasn't been rebuilt. The alpha builds without Check (RUNBOOK 4), at 60 since phase D's D11, when Vite's `preload-helper` chunk came to be shared by public pages and the care islands' dynamic imports. That release needs the budget or the chunking looked at.
 34. **Health workers' codes are stored in plain text** (open, found in phase D; DB10). T6's test, "codes in D1 are not the codes shown", holds for patients' one-time codes, which are HMACs. A worker's own code stays in plain text (0002), as phase B built it and the lead accepted, because the design's "Show my code" shows it at any time; a hash would mean showing it once.
 35. **Health workers' medicine routes against version 1's scope** (open, found in phase D; DB21). Section 1 leaves "Suggested next" items out of version 1, and the design's handoff lists a health worker setting a patient's medicines among them. Against that, 5.3 has the routes and decision 4 says "both". Phase D built the routes, API only, as with ending a share and replacing a worker's code: no page control until the owner decides.
@@ -1373,6 +1373,9 @@ No clinical recommendations here. Until the doctor answers, the build keeps the 
 38. **Telling a patient before an unused account goes** (open, phase E, EQ2). 3.4 says the patient is told in the app, but someone who doesn't log in can't be, and there's no SMS. Meanwhile, W65 tells everyone up front on the account page (MC9), and no message follows. A patient with a live share isn't deleted for not using the app, because a health worker is following the record, but only while that health worker isn't suspended: a suspended worker gets 404 on the record and can't end the share, so nobody follows it (review TB-R1; the owner's decision MC16, which also revised W65 to name the exception). A health worker who isn't verified yet still counts, since an admin can verify them again. The DPO confirms the rule with EQ2 (decision 5).
 39. **A deleted health worker's shares go with their account** (open, phase E review). Shares cascade from the worker, so a patient's export no longer shows that they shared with them. The audit log keeps `share_added` with ids only.
 40. **An admin downloads but can't delete their own account from the page** (the lead's call, phase E). The delete sheet's words are a patient's and a health worker's. The route allows it (5.3, SELF), but an admin's deletion could leave the alpha without one. The handover (decision 9) names who holds admin.
+41. **Entries the API can't retract** (accepted for version 1; the lead, 2 Dec 2026). Only visits, results and questions can be retracted (5.3, T15). For the rest:
+   - **A medicine added by mistake** can't be taken back. Remove ends it today (13.32), so today's dose is still due. Left unmarked, it becomes a missed day at midnight, which counts toward the check-in rule (4.3). The medicine also stays in the month and in the health worker's record. The doctor reviews this case with 13.32.
+   - **Past days' How I feel, weights and dose marks** can't be corrected. Today's are saved again, or undone.
 
 ## 14. Sources
 
