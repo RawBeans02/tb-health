@@ -443,17 +443,42 @@ export async function addQuestion(db: Db, scope: PatientScope, text: string, now
 export type Retractable = 'consultations' | 'results' | 'questions';
 
 /**
+ * A retracted visit's next visit (B7). If the patient's next visit is the one this visit set (its
+ * date and place, with no place from the list), it moves to the next date of the newest other live
+ * visit that has one, newest as addConsultation counts it (review TB-R21), when that date is today
+ * or later; otherwise to none. Never to an older visit's date: the newest visit's says the most
+ * recent plan. A next visit set some other way (PUT /care/next-visit with a place from the list,
+ * or another date or place) stays. Just before the retract, on the retract's own condition, so a
+ * refused one (404, 409) changes nothing.
+ */
+function nextVisitOnRetract(db: Db, scope: PatientScope, userId: string, id: string, now: number): Stmt {
+  const newest = 'FROM consultations n WHERE n.patient_id = ?1 AND n.id <> ?2 AND n.retracted_at IS NULL AND n.next_visit_on IS NOT NULL ORDER BY n.seen_on DESC, n.created_at DESC, n.id DESC LIMIT 1';
+  return db
+    .prepare(
+      `UPDATE patients
+          SET next_visit_on = (SELECT CASE WHEN n.next_visit_on >= ?4 THEN n.next_visit_on END ${newest}),
+              next_visit_place = (SELECT CASE WHEN n.next_visit_on >= ?4 THEN n.place END ${newest})
+        WHERE user_id = ?1 AND next_visit_place_id IS NULL
+          AND EXISTS (SELECT 1 FROM consultations c WHERE c.id = ?2 AND c.patient_id = ?1 AND c.author_id = ?3 AND c.retracted_at IS NULL
+                        AND c.next_visit_on = patients.next_visit_on AND c.place IS patients.next_visit_place)`,
+    )
+    .bind(scope.patientId, id, userId, manilaDate(now));
+}
+
+/**
  * Retracts an entry (plan 5.3): it stays, marked, never deleted (3.1). Only its author: for
  * consultations and results the author column says who; a question is always the patient's own.
- * 404 if it isn't the caller's; 409 if it's retracted already.
+ * A visit's next visit moves in the same batch (nextVisitOnRetract). 404 if it isn't the caller's;
+ * 409 if it's retracted already.
  */
 export async function retract(db: Db, scope: PatientScope, userId: string, table: Retractable, id: string, now: number): Promise<void> {
+  const before = table === 'consultations' ? [nextVisitOnRetract(db, scope, userId, id, now)] : [];
   const update =
     table === 'questions'
       ? db.prepare('UPDATE questions SET retracted_at = ?3 WHERE id = ?2 AND patient_id = ?1 AND retracted_at IS NULL RETURNING id').bind(scope.patientId, id, now)
       : db.prepare(`UPDATE ${table} SET retracted_at = ?3, retracted_by = ?4 WHERE id = ?2 AND patient_id = ?1 AND author_id = ?4 AND retracted_at IS NULL RETURNING id`).bind(scope.patientId, id, now, userId);
-  const results = await db.batch([update, touch(db, scope, now)]);
-  if (returned(results, 0).length > 0) return;
+  const results = await db.batch([...before, update, touch(db, scope, now)]);
+  if (returned(results, before.length).length > 0) return;
   const owner = table === 'questions' ? '' : ' AND author_id = ?3';
   const row = await db
     .prepare(`SELECT retracted_at FROM ${table} WHERE id = ?1 AND patient_id = ?2${owner}`)

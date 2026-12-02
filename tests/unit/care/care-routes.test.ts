@@ -288,6 +288,66 @@ describe('the day-to-day entries (5.3)', () => {
   });
 });
 
+describe("a retracted visit's next visit (B7; review TB-R21)", () => {
+  const visit = (a: Awaited<ReturnType<typeof world>>['a'], seenOn: string, nextOn: string, place: string) =>
+    a('POST', '/care/consultations', { seen_on: seenOn, notes: 'Sample record fixture', next_visit_on: nextOn, place }).then((answer) => answer.json.id as string);
+  const next = async (a: Awaited<ReturnType<typeof world>>['a']) => (await a('GET', '/care')).json.next_visit;
+
+  it('moves to the newest other live visit with a next date, then to none once none is left', async () => {
+    const { a } = await world();
+    const older = await visit(a, '2026-11-01', '2026-12-20', 'Sample other clinic');
+    const newer = await visit(a, '2026-11-19', '2026-12-03', 'Sample health center');
+    expect(await next(a)).toEqual({ on: '2026-12-03', place: 'Sample health center', place_id: null });
+    expect((await a('POST', `/care/consultations/${newer}/retract`)).status).toBe(200);
+    expect(await next(a)).toEqual({ on: '2026-12-20', place: 'Sample other clinic', place_id: null });
+    expect((await a('POST', `/care/consultations/${older}/retract`)).status).toBe(200);
+    expect(await next(a)).toBeNull();
+  });
+
+  it("goes to none when the newest other visit's next date has passed, never to an older visit's", async () => {
+    const { a } = await world();
+    await visit(a, '2026-09-01', '2026-12-25', 'Sample old clinic');
+    await visit(a, '2026-10-01', '2026-10-15', 'Sample other clinic');
+    const set = await visit(a, '2026-11-19', '2026-12-03', 'Sample health center');
+    expect(await next(a)).toEqual({ on: '2026-12-03', place: 'Sample health center', place_id: null });
+    expect((await a('POST', `/care/consultations/${set}/retract`)).status).toBe(200);
+    expect(await next(a)).toBeNull();
+  });
+
+  it("stays for a visit that didn't set it: an older visit, or one with the same date at another place", async () => {
+    const { a } = await world();
+    const upcoming = { on: '2026-12-03', place: 'Sample health center', place_id: null };
+    await visit(a, '2026-11-19', '2026-12-03', 'Sample health center');
+    const typedLater = await visit(a, '2026-10-01', '2026-12-20', 'Sample other clinic');
+    const elsewhere = await visit(a, '2026-11-10', '2026-12-03', 'Sample other clinic');
+    expect(await next(a)).toEqual(upcoming);
+    for (const id of [typedLater, elsewhere]) expect((await a('POST', `/care/consultations/${id}/retract`)).status).toBe(200);
+    expect(await next(a)).toEqual(upcoming);
+  });
+
+  it('stays when it was set with a place from the list (PUT /care/next-visit)', async () => {
+    const { a } = await world();
+    const set = await visit(a, '2026-11-19', '2026-12-03', 'Sample health center');
+    expect((await a('PUT', '/care/next-visit', { on: '2026-12-05', place_id: 'sample-health-center' })).status).toBe(200);
+    expect((await a('POST', `/care/consultations/${set}/retract`)).status).toBe(200);
+    expect(await next(a)).toEqual({ on: '2026-12-05', place: null, place_id: 'sample-health-center' });
+  });
+
+  it('changes nothing when the retract is refused: not the caller\'s (404), or retracted already (409)', async () => {
+    const { a, b } = await world();
+    await visit(a, '2026-11-01', '2026-12-20', 'Sample other clinic');
+    const set = await visit(a, '2026-11-19', '2026-12-03', 'Sample health center');
+    const upcoming = { on: '2026-12-03', place: 'Sample health center', place_id: null };
+    expect((await b('POST', `/care/consultations/${set}/retract`)).status).toBe(404);
+    expect(await next(a)).toEqual(upcoming);
+    expect((await a('POST', `/care/consultations/${set}/retract`)).status).toBe(200);
+    // Set again by hand to what the retracted visit had: a second retract is refused and leaves it.
+    expect((await a('PUT', '/care/next-visit', { on: '2026-12-03', place: 'Sample health center' })).status).toBe(200);
+    expect((await a('POST', `/care/consultations/${set}/retract`)).status).toBe(409);
+    expect(await next(a)).toEqual(upcoming);
+  });
+});
+
 describe('who may reach a record (5.2, 8.3, T14)', () => {
   const ROUTES_TRIED: [string, string, unknown?][] = [
     ['GET', '/care'],

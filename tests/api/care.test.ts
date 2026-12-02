@@ -87,4 +87,18 @@ describe('retracting an entry on workerd (5.3; plan 3.1, T15)', () => {
     expect(file.status).toBe(200);
     for (const [table, id] of Object.entries(made)) expect([table, file.json.record[table]]).toEqual([table, [expect.objectContaining({ id, retracted_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/) })]]);
   });
+
+  it("moves the next visit a retracted visit set to the newest other live visit's, then to none, in the retract's D1 batch (B7)", async () => {
+    const days = (n: number) => new Date(Date.parse(`${manilaToday()}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+    const visit = async (seenOn: string, nextOn: string, place: string) =>
+      (await api('POST', '/care/consultations', { body: { seen_on: seenOn, notes: `${FIXTURE} visit`, next_visit_on: nextOn, place }, cookie })).json.id as string;
+    const next = async () => (await api('GET', '/care', { cookie })).json.next_visit;
+    const older = await visit(days(-2), days(21), `${FIXTURE} other clinic`);
+    const newer = await visit(days(-1), days(7), `${FIXTURE} clinic`);
+    expect(await next()).toEqual({ on: days(7), place: `${FIXTURE} clinic`, place_id: null });
+    expect((await api('POST', `/care/consultations/${newer}/retract`, { body: {}, cookie })).status).toBe(200);
+    expect(await next()).toEqual({ on: days(21), place: `${FIXTURE} other clinic`, place_id: null });
+    expect((await api('POST', `/care/consultations/${older}/retract`, { body: {}, cookie })).status).toBe(200);
+    expect(await next()).toBeNull();
+  });
 });
