@@ -3,9 +3,11 @@
 // patient B's, a health worker's, an admin's and an anonymous caller's requests, made-up
 // people only. The real Worker on a local D1 runs the same routes in tests/api/care.test.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PatientScope } from '../../../worker/access.ts';
 import { makeApp } from '../../../worker/app.ts';
 import { RECORD_CAPS } from '../../../worker/db/care.ts';
 import { addPerson } from '../../../worker/db/people.ts';
+import { addShare } from '../../../worker/db/sharing.ts';
 import { ROUTES } from '../../../worker/routes/index.ts';
 import { fakeAccounts, fakeEnv, ORIGIN } from './fakes.ts';
 import { sqlite } from './sqlite.ts';
@@ -51,7 +53,7 @@ async function world() {
       return { status: response.status, json: text ? JSON.parse(text) : null };
     };
   };
-  return { raw, a: as(A), b: as(B), c: as(C), worker: as(W), admin: as(ADMIN), nobody: as(null) };
+  return { db, raw, a: as(A), b: as(B), c: as(C), worker: as(W), admin: as(ADMIN), nobody: as(null) };
 }
 
 beforeEach(() => {
@@ -219,6 +221,43 @@ describe('the day-to-day entries (5.3)', () => {
     expect((await a('POST', `/care/questions/${question}/retract`)).status).toBe(200);
     expect((await a('POST', `/care/questions/${question}/retract`)).json).toEqual({ error: { code: 'already_retracted' } });
     expect((await a('GET', '/care')).json.questions).toEqual([]);
+  });
+
+  it('retracts a visit and a result once, by their author only; each leaves its list, and the row stays, marked (plan 3.1)', async () => {
+    const { a, b, raw } = await world();
+    const visit = (await a('POST', '/care/consultations', { seen_on: '2026-11-19', notes: 'Sample record fixture' })).json.id;
+    const result = (await a('POST', '/care/results', { result_on: '2026-11-19', kind: 'xray', text: 'Sample record fixture' })).json.id;
+    for (const [kind, table, id] of [
+      ['visits', 'consultations', visit],
+      ['results', 'results', result],
+    ] as const) {
+      // GET /care/records gives each entry's author role: the page's switch for its control.
+      expect((await a('GET', `/care/records?kind=${kind}`)).json.entries).toEqual([expect.objectContaining({ id, author_role: 'patient' })]);
+      expect(await b('POST', `/care/${table}/${id}/retract`)).toEqual({ status: 404, json: { error: { code: 'not_found' } } });
+      expect(await a('POST', `/care/${table}/${id}/retract`)).toEqual({ status: 200, json: { id, retracted: true } });
+      expect(await a('POST', `/care/${table}/${id}/retract`)).toEqual({ status: 409, json: { error: { code: 'already_retracted' } } });
+      expect((await a('GET', `/care/records?kind=${kind}`)).json.entries).toEqual([]);
+      expect(raw.prepare(`SELECT retracted_at, retracted_by FROM ${table} WHERE id = ?`).get(id)).toEqual({ retracted_at: manila('2026-11-20').getTime(), retracted_by: A });
+    }
+  });
+
+  it("refuses a patient retracting a health worker's note in their own Visits tab, as an entry not theirs (404); the note stays (T15)", async () => {
+    const { a, worker, raw, db } = await world();
+    await addShare(db, { patientId: A } as unknown as PatientScope, W, 1, 'r');
+    const note = await worker('POST', `/worker/patients/${A}/notes`, { notes: 'Sample record fixture' });
+    expect(note.status).toBe(201);
+    const own = (await a('POST', '/care/consultations', { seen_on: '2026-11-19', notes: 'Sample record fixture' })).json.id;
+    const visits = async () => ((await a('GET', '/care/records?kind=visits')).json.entries as { id: string; author_role: string }[]).map((entry) => [entry.id, entry.author_role]);
+    expect(await visits()).toEqual([
+      [note.json.id, 'worker'],
+      [own, 'patient'],
+    ]);
+    expect(await a('POST', `/care/consultations/${note.json.id}/retract`)).toEqual({ status: 404, json: { error: { code: 'not_found' } } });
+    expect(await visits()).toEqual([
+      [note.json.id, 'worker'],
+      [own, 'patient'],
+    ]);
+    expect(raw.prepare('SELECT retracted_at, retracted_by FROM consultations WHERE id = ?').get(note.json.id)).toEqual({ retracted_at: null, retracted_by: null });
   });
 
   it('sets and clears the next visit; never before today', async () => {

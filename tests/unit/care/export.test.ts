@@ -73,6 +73,26 @@ describe('the export (db/export.ts against every table; T15)', () => {
     });
   });
 
+  it('keeps retracted visits, results and questions in the file, with when, and not who retracted them (plan 3.1)', async () => {
+    const { db, raw, p, w } = seeded();
+    const later = NOW + 60_000;
+    // The patient's own result, and the health worker's visit as the DPO retracts one by hand (RUNBOOK 8).
+    raw.prepare('UPDATE results SET retracted_at = ?, retracted_by = ? WHERE patient_id = ?').run(later, p.userId, p.userId);
+    raw.prepare('UPDATE consultations SET retracted_at = ?, retracted_by = ? WHERE patient_id = ?').run(later, w.userId, p.userId);
+    raw.prepare('UPDATE questions SET retracted_at = ? WHERE patient_id = ?').run(later, p.userId);
+    const file = await exportRecord(db, p.userId, NOW);
+    const record = file.record as Record<string, Record<string, unknown>[]>;
+    for (const [table, mark] of [
+      ['consultations', 'consultation'],
+      ['results', 'result'],
+      ['questions', 'question'],
+    ] as const) {
+      expect(record[table]?.map((row) => [row['id'], row['retracted_at']])).toEqual([[`${p.mark}-${mark}`, new Date(later).toISOString()]]);
+      expect(Object.keys(record[table]?.[0] ?? {})).not.toContain('retracted_by');
+    }
+    expect(JSON.stringify(file)).not.toContain(w.userId);
+  });
+
   it("holds nothing of anyone else: no other patient, and no health worker's id, number or code", async () => {
     const { db, p, o, w } = seeded();
     const file = JSON.stringify(await exportRecord(db, p.userId, NOW));

@@ -60,8 +60,9 @@ async function world() {
     const medicine = `madeUpMedicine${n}000000000000000000`;
     raw.prepare("INSERT INTO medicines (id, patient_id, name, starts_on, entered_by, entered_by_role, created_at) VALUES (?, ?, 'Sample tablet', '2026-11-01', ?, 'patient', 0)").run(medicine, patient, patient);
     raw.prepare('INSERT INTO medicine_times (id, medicine_id, time_of_day) VALUES (?, ?, ?)').run(`madeUpTime${n}`, medicine, '07:00');
-    raw.prepare("INSERT INTO consultations (id, patient_id, seen_on, notes, author_role, created_at) VALUES (?, ?, '2026-11-01', 'Sample record fixture', 'patient', 0)").run(`madeUpConsultation${n}`, patient);
-    raw.prepare("INSERT INTO results (id, patient_id, result_on, kind, text, author_role, created_at) VALUES (?, ?, '2026-11-01', 'xpert', 'Sample record fixture', 'patient', 0)").run(`madeUpResult${n}`, patient);
+    // The patient's own, as they write them: a retract's let-in path really retracts (T15).
+    raw.prepare("INSERT INTO consultations (id, patient_id, seen_on, notes, author_id, author_role, created_at) VALUES (?, ?, '2026-11-01', 'Sample record fixture', ?, 'patient', 0)").run(`madeUpConsultation${n}`, patient, patient);
+    raw.prepare("INSERT INTO results (id, patient_id, result_on, kind, text, author_id, author_role, created_at) VALUES (?, ?, '2026-11-01', 'xpert', 'Sample record fixture', ?, 'patient', 0)").run(`madeUpResult${n}`, patient, patient);
     raw.prepare("INSERT INTO questions (id, patient_id, text, asked_at) VALUES (?, ?, 'Sample record fixture', 0)").run(`madeUpQuestion${n}`, patient);
     const share = (raw.prepare('SELECT id FROM shares WHERE patient_id = ? AND worker_id = ? AND revoked_at IS NULL').get(patient, ID.SW) as { id: string }).id;
     return { time: `madeUpTime${n}`, medicine, consultation: `madeUpConsultation${n}`, result: `madeUpResult${n}`, question: `madeUpQuestion${n}`, share };
@@ -142,6 +143,9 @@ const PATHS: Record<string, (a: Ids) => string> = {
 
 const REFUSALS = ['no_session', 'wrong_role', 'no_consent', 'not_verified', 'suspended', 'verified', 'no_rule'];
 
+/** The retracts: A's own entries, so A is let in and gets 200, not a 404 that would pass as let in. */
+const RETRACTS = ['care_consultation_retract', 'care_result_retract', 'care_question_retract'];
+
 /** What a caller must get on a route with these rules: let in, or the router's refusal (5.2; DB1, DB2). */
 function expected(rules: readonly string[], who: Who): 'in' | [number, string] {
   if (rules.includes('PUBLIC')) return 'in';
@@ -184,6 +188,7 @@ describe('the access matrix (8.3)', () => {
         const where = `${route.id} as ${who}: ${got.status} ${got.code ?? ''}`;
         if (want === 'in') {
           if (got.status >= 500 || (got.code !== undefined && REFUSALS.includes(got.code)) || (route.rules.includes('SHARED') && got.status === 404)) failures.push(`${where}, wanted in`);
+          else if (who === 'A' && RETRACTS.includes(route.id) && got.status !== 200) failures.push(`${where}, wanted 200: the entry is A's own`);
         } else if (got.status !== want[0] || got.code !== want[1]) failures.push(`${where}, wanted ${want.join(' ')}`);
       }
     }

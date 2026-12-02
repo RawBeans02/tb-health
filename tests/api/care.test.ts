@@ -1,10 +1,11 @@
 // The patient's record on the real Worker and a local D1 (MY-CARE-PLAN 5.3, 8.2; T8, T10). The
 // route-by-route rules are in tests/unit/care/care-routes.test.ts; this file proves them on
 // workerd: Manila's date from the runtime's Intl (plan 4.2), D1's batches and RETURNING, the
-// headers, and the log. Number 1, shared with smoke.test.ts. Every record value contains
-// "Sample record fixture", which run.sh's log scan looks for (T10).
+// headers, and the log. Number 1, shared with smoke.test.ts; +639000000501 is the retraction
+// tests' own, so what they leave behind touches no other file's patient. Every record value
+// contains "Sample record fixture", which run.sh's log scan looks for (T10).
 import { describe, expect, it } from 'vitest';
-import { adminCookie, api, apiHeaders, API_HEADERS, patientCookie, phone } from './helpers.ts';
+import { adminCookie, api, apiHeaders, API_HEADERS, newPatient, patientCookie, phone, PIN } from './helpers.ts';
 
 const FIXTURE = 'Sample record fixture';
 let patient = '';
@@ -58,5 +59,32 @@ describe('the record on workerd (5.3, 4.2)', () => {
     const month = await api('GET', `/care/month?m=${manilaToday().slice(0, 7)}`, { cookie: patient });
     expect(month.json.days.find((d: { date: string }) => d.date === manilaToday())).toBeDefined();
     expect((await api('GET', '/care/records?kind=medicines', { cookie: patient })).json.entries.length).toBeGreaterThan(0);
+  });
+});
+
+describe('retracting an entry on workerd (5.3; plan 3.1, T15)', () => {
+  const RETRACTS = '+639000000501';
+  let cookie = '';
+
+  it("retracts a visit, a result and a question with a {} body: each leaves the page's lists, and the download still holds it, marked", async () => {
+    cookie = await newPatient(await adminCookie(), RETRACTS, { display_name: `${FIXTURE} patient` });
+    const today = manilaToday();
+    const made = {
+      consultations: (await api('POST', '/care/consultations', { body: { seen_on: today, notes: `${FIXTURE} visit` }, cookie })).json.id as string,
+      results: (await api('POST', '/care/results', { body: { result_on: today, kind: 'xray', text: `${FIXTURE} result` }, cookie })).json.id as string,
+      questions: (await api('POST', '/care/questions', { body: { text: `${FIXTURE} question?` }, cookie })).json.id as string,
+    };
+    for (const [table, id] of Object.entries(made)) {
+      const answer = await api('POST', `/care/${table}/${id}/retract`, { body: {}, cookie });
+      expect([table, answer.status, answer.json]).toEqual([table, 200, { id, retracted: true }]);
+      expect(apiHeaders(answer)).toEqual(API_HEADERS);
+      expect((await api('POST', `/care/${table}/${id}/retract`, { body: {}, cookie })).json).toEqual({ error: { code: 'already_retracted' } });
+    }
+    expect((await api('GET', '/care/records?kind=visits', { cookie })).json.entries).toEqual([]);
+    expect((await api('GET', '/care/records?kind=results', { cookie })).json.entries).toEqual([]);
+    expect((await api('GET', '/care', { cookie })).json.questions).toEqual([]);
+    const file = await api('POST', '/me/export', { body: { pin: PIN }, cookie });
+    expect(file.status).toBe(200);
+    for (const [table, id] of Object.entries(made)) expect([table, file.json.record[table]]).toEqual([table, [expect.objectContaining({ id, retracted_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/) })]]);
   });
 });

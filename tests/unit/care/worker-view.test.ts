@@ -200,6 +200,24 @@ describe('the record (GET /worker/patients/{pid}; DB20)', () => {
     expect((await as(W2)('GET', `/worker/patients/${a}`)).status).toBe(404);
   });
 
+  it('leaves out the visits, results and questions the patient retracted, and keeps the rest (DB20; plan 3.1)', async () => {
+    const p = { id: 'madeUpPatientA0000000000000000001', name: 'Sample Bea' };
+    const { db, as } = await world([p]);
+    await addShare(db, scope(p.id), W, 1, 'r');
+    const patient = as(p.id);
+    const add = async (path: string, body: unknown) => (await patient('POST', path, body)).json.id as string;
+    const entries = async () => ({
+      consultations: await add('/care/consultations', { seen_on: '2026-11-19', notes: 'Sample record fixture' }),
+      results: await add('/care/results', { result_on: '2026-11-19', kind: 'smear', text: 'Sample record fixture' }),
+      questions: await add('/care/questions', { text: 'Sample record fixture?' }),
+    });
+    const kept = await entries();
+    const gone = await entries();
+    for (const [table, id] of Object.entries(gone)) expect((await patient('POST', `/care/${table}/${id}/retract`)).status).toBe(200);
+    const record = (await as(W)('GET', `/worker/patients/${p.id}`)).json;
+    for (const table of ['consultations', 'results', 'questions'] as const) expect([table, record[table].map((row: { id: string }) => row.id)]).toEqual([table, [kept[table]]]);
+  });
+
   it('writes one record_viewed row per record, with the patient, and one per list load without (3.2, DB13)', async () => {
     const p = { id: 'madeUpPatientA0000000000000000001', name: 'Sample Bea' };
     const { db, raw, as } = await world([p]);
