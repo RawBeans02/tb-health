@@ -12,8 +12,11 @@
 #      (NODE_EXTRA_CA_CERTS).
 #   4. The care-real Playwright project against it; extra arguments go to Playwright, e.g.
 #      `npm run test:care-real -- --project=care-real-webkit -g "Log out everywhere"`.
-#   5. The Worker stops, T10 is checked on its log, and the plain sample is rebuilt last, whatever
-#      happened, so the other projects find it (npm run build:sample).
+#   5. The Worker stops, T10 is checked on its log, and the plain sample is rebuilt last, so the
+#      other projects find it (npm run build:sample), after a failed test or step too. Not after a
+#      guard stop: the guard kills the whole run, this script with it, so nothing is rebuilt and
+#      dist/ keeps the care build. Then run `npm run build:sample` through the guard before the
+#      other projects or a dist/ compare (RUNBOOK 4).
 # Heavy, so run it through the guard, from the repository root, after `npm ci --ignore-scripts`
 # in worker/:
 #   GUARD_NO_DOCKER=1 _handoff/lowmem-run.sh bash -c '. ~/.nvm/nvm.sh && nvm use >/dev/null && npm run test:care-real'
@@ -78,7 +81,8 @@ stop() {
   WRANGLER=""
   echo "care-real: $(date +%T) Worker stopped${left:+; STILL RUNNING:$left}"
 }
-# Last, on any exit: the Worker and anything else stopped, then the plain sample rebuilt.
+# Last, whenever this script exits on its own (a failure too): the Worker and anything else
+# stopped, then the plain sample rebuilt. A guard stop kills the run before this (step 5 above).
 finish() {
   local status=$?
   trap - EXIT
