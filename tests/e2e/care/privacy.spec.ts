@@ -260,6 +260,10 @@ test.describe('no sheet survives the end of a session (T12)', () => {
     await page.clock.fastForward(SESSION_IDLE_MS.admin - SESSION_REFRESH_MS + 60_000);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(a('h1Login'));
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    // The signed-out form gives its heading focus after its next frame, which waits for the page's
+    // clock: that clock runs first, or the frame could take focus from the number being typed.
+    await page.clock.runFor(1_000);
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
     await logInAgain(page);
   });
 });
