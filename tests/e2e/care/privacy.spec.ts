@@ -5,7 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { account } from '../../../src/content/account.ts';
 import { myCare } from '../../../src/content/mycare.ts';
-import { INACTIVE_MONTHS } from '../../../src/lib/care/limits.ts';
+import { INACTIVE_MONTHS, SESSION_IDLE_MS, SESSION_REFRESH_MS } from '../../../src/lib/care/limits.ts';
 import { expect, test } from './fixtures.ts';
 import { ADMIN, PATIENT, PIN, stubApi, WORKER } from './api.ts';
 
@@ -185,5 +185,81 @@ test.describe("the account page's data section (phase E, MC9)", () => {
     const sheet = page.getByRole('dialog', { name: account.dataDownload.fil });
     await expect(sheet.getByText(account.downloadAsk.fil)).toBeVisible();
     await expect(sheet.getByText(account.downloadNote.fil)).toBeVisible();
+  });
+});
+
+// No sheet survives the end of a session (T12): however the account page signs out, an open sheet
+// goes at once, so the next log-in starts with none open. An admin, whose log-in stays on the
+// account page, as an unverified health worker's does; a patient's goes on to My care.
+test.describe('no sheet survives the end of a session (T12)', () => {
+  /** The admin's account page, signed in, with the download sheet open. */
+  async function sheetOpen(page: Page) {
+    const stub = await stubApi(page.context(), ADMIN);
+    stub.loginAs = ADMIN;
+    await page.goto('/care/account');
+    await page.getByRole('button', { name: a('dataDownload') }).click();
+    await expect(page.getByRole('dialog', { name: a('dataDownload') })).toBeVisible();
+    return stub;
+  }
+
+  /** The log-in form again, then the admin logs in: the signed-in panel, and no sheet. */
+  async function logInAgain(page: Page) {
+    if ((await page.getByRole('heading', { level: 1 }).textContent()) !== a('h1Login')) {
+      await page.getByRole('group', { name: a('modeAria') }).getByRole('button', { name: a('segLogin') }).click();
+    }
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(a('h1Login'));
+    await page.getByLabel(a('phone')).fill('0900 000 0009');
+    await page.getByLabel(a('pin')).fill(PIN);
+    await page.locator('form').getByRole('button', { name: a('login') }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(a('signedH'));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: a('dataDownload') })).toBeVisible();
+  }
+
+  test('a restore that finds no session (GET /me answers 401): no sheet, then or after the next log-in', async ({ page }) => {
+    const stub = await sheetOpen(page);
+    // The session ends elsewhere, and the browser restores this page from memory (P:846).
+    stub.me = null;
+    const asked = page.waitForResponse('**/api/v1/me');
+    await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    expect((await asked).status()).toBe(401);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(a('h1_1'));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await logInAgain(page);
+  });
+
+  test('Log out whose answer comes after a sheet opened: no sheet, then or after the next log-in', async ({ page }) => {
+    const stub = await stubApi(page.context(), ADMIN);
+    stub.loginAs = ADMIN;
+    stub.delay.set('POST /auth/logout', 3000);
+    await page.goto('/care/account');
+    await page.getByRole('button', { name: a('logout'), exact: true }).click();
+    // While Log out waits for its answer, the download sheet opens.
+    await page.getByRole('button', { name: a('dataDownload') }).click();
+    await expect(page.getByRole('dialog', { name: a('dataDownload') })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(a('h1Login'));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await logInAgain(page);
+  });
+
+  test("the sheet's own request answers 401 (the session has ended): no sheet, then or after the next log-in", async ({ page }) => {
+    const stub = await sheetOpen(page);
+    stub.me = null;
+    const sheet = page.getByRole('dialog', { name: a('dataDownload') });
+    await sheet.getByLabel(a('pin')).fill(PIN);
+    await sheet.getByRole('button', { name: a('dataDownload') }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(a('h1Login'));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await logInAgain(page);
+  });
+
+  test('the idle limit passes with the sheet open: no sheet, then or after the next log-in', async ({ page }) => {
+    await page.clock.install();
+    await sheetOpen(page);
+    // An admin's page clears its idle limit, less the library's refresh, after the API's last answer (src/lib/care/idle.ts).
+    await page.clock.fastForward(SESSION_IDLE_MS.admin - SESSION_REFRESH_MS + 60_000);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(a('h1Login'));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await logInAgain(page);
   });
 });

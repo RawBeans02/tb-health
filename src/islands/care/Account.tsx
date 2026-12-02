@@ -103,10 +103,7 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
   const session = useRef(0);
   // Past the role's idle limit with no answer from the API, the signed-in panel goes as on a 401,
   // asking the server nothing (T12; review TB-R18).
-  const idle = useIdle(() => {
-    closeSheetNow();
-    signedOut();
-  });
+  const idle = useIdle(signedOut);
 
   /** Forget everything typed, a sheet's PIN too: after a log-out, or when a re-check finds no session (T12; review priv-1). */
   function reset() {
@@ -137,8 +134,10 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
       setView('in');
       return;
     }
-    // Signed out: nothing typed before stays, even after the browser restores the page from memory.
+    // Signed out: nothing typed before stays, even after the browser restores the page from memory,
+    // and no sheet stays open to come back after the next log-in (T12).
     idle.signedOut();
+    closeSheetNow();
     reset();
     setMe(null);
     setView('out');
@@ -349,10 +348,15 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
     fail('eLogout');
   }
 
-  /** Nothing of the session stays on the page: the log-in form, with focus on its heading. */
+  /**
+   * Nothing of the session stays on the page: the log-in form, with focus on its heading, and no
+   * sheet. However it ends (Log out, even one answered after a sheet opened; a 401; the idle limit;
+   * Log out everywhere; the deletion), an open sheet goes at once, so the next log-in opens none (T12).
+   */
   function signedOut() {
     session.current += 1;
     idle.signedOut();
+    closeSheetNow();
     reset();
     setMe(null);
     setTries(0);
@@ -434,7 +438,6 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
     if (answer.status === 401 && answer.error.code === 'invalid_pin') return sheetFail(t.ePinWrong);
     if (answer.status === 401 && answer.error.code === 'code_needed') return sheetFail(t.eCodeNeeded);
     if (answer.status === 401) {
-      closeSheetNow();
       signedOut();
       return;
     }
@@ -459,7 +462,6 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
     setBusy(false);
     if (openSheet.current !== key) return;
     if (answer.ok) {
-      closeSheetNow();
       signedOut();
       return;
     }
@@ -479,7 +481,6 @@ export default function Account({ lang, t, safety, careHref, patientsHref, priva
     setBusy(false);
     if (openSheet.current !== key) return;
     if (answer.ok) {
-      closeSheetNow();
       setDeleted(true);
       signedOut();
       return;
