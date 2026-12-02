@@ -38,6 +38,8 @@ async function openRecord(page: Page, path = '/care') {
 }
 
 const sheet = (page: Page) => page.getByRole('dialog');
+/** My records: its rows' Remove, not an unanswered question's, which has one too (MC20). */
+const records = (page: Page) => page.locator('section[aria-labelledby="rec-h"]');
 
 test.describe('the record', () => {
   test('shows in English, with the test banner and the emergency line @phone', async ({ page }) => {
@@ -85,11 +87,11 @@ test.describe('the record', () => {
     await page.getByRole('button', { name: en('tabM'), exact: true }).click();
     const end = '/care/medicines/synthetic-med-1/end';
     stub.fail.set(end, 503);
-    await page.getByRole('button', { name: en('remove') }).click();
+    await records(page).getByRole('button', { name: en('remove') }).click();
     // The lead's call (mycare-remove-copy): W2's line, since W1 says what was typed is kept.
     await expect(page.locator('[role="alert"][data-error="eMark"]')).toHaveText(en('eMark'));
     stub.fail.delete(end);
-    await page.getByRole('button', { name: en('remove') }).click();
+    await records(page).getByRole('button', { name: en('remove') }).click();
     await expect(page.getByRole('button', { name: en('addM') })).toBeFocused();
     await expect(page.locator('[role="alert"][data-error="eMark"]')).toHaveCount(0);
     expect(stub.writes.filter((w) => w.path === end).map((w) => w.body)).toEqual([{ ends_on: stub.record.today }, { ends_on: stub.record.today }]);
@@ -107,7 +109,7 @@ test.describe('the record', () => {
 
   test("each medicine's Remove is described by its row's times and name, as Stop sharing names its share (a11y)", async ({ page }) => {
     const row = await medicines(page, { entered_by_role: 'patient' });
-    await expect(page.getByRole('button', { name: en('remove') })).toHaveCount(2);
+    await expect(records(page).getByRole('button', { name: en('remove') })).toHaveCount(2);
     await expect(row('Sample tablet').getByRole('button', { name: en('remove') })).toHaveAccessibleDescription('6:00 AM Sample tablet');
     await expect(row('Sample syrup').getByRole('button', { name: en('remove') })).toHaveAccessibleDescription('8:00 AM, 8:00 PM Sample syrup');
     expect(await axe(page)).toEqual([]);
@@ -118,7 +120,7 @@ test.describe('the record', () => {
     await expect(row('Sample syrup')).toContainText('8:00 AM, 8:00 PM');
     await expect(row('Sample syrup').getByRole('button')).toHaveCount(0);
     await expect(row('Sample tablet').getByRole('button', { name: en('remove') })).toBeVisible();
-    await expect(page.getByRole('button', { name: en('remove') })).toHaveCount(1);
+    await expect(records(page).getByRole('button', { name: en('remove') })).toHaveCount(1);
   });
 
   test('shows the failed state, and Try again loads it', async ({ page }) => {

@@ -65,10 +65,16 @@ export interface CareRecord {
 
 /** GET /care/records: the first page of one kind, newest first (B20: no "Show more" yet, W11). */
 type RecordKind = 'visits' | 'results' | 'medicines';
-type Entry =
-  | { id: string; seen_on: string; place: string | null; seen_by: string | null; notes: string; next_visit_on: string | null }
-  | { id: string; result_on: string; kind: Kind; text: string }
-  | { id: string; name: string; amount: string | null; note: string | null; ends_on: string | null; times: string[]; entered_by_role: 'patient' | 'worker' };
+type Visit = { id: string; seen_on: string; place: string | null; seen_by: string | null; notes: string; next_visit_on: string | null; author_role: 'patient' | 'worker' };
+type Result = { id: string; result_on: string; kind: Kind; text: string; author_role: 'patient' | 'worker' };
+type Entry = Visit | Result | { id: string; name: string; amount: string | null; note: string | null; ends_on: string | null; times: string[]; entered_by_role: 'patient' | 'worker' };
+type Question = CareRecord['questions'][number];
+
+/**
+ * What a Remove sheet takes back (MC20; plan 5.3's retract), by its API path's kind, with the
+ * entry as its row showed it when the sheet opened: the sheet shows that, whatever reloads meanwhile.
+ */
+type Removal = { kind: 'consultations'; entry: Visit } | { kind: 'results'; entry: Result } | { kind: 'questions'; entry: Question };
 
 interface Month {
   month: string;
@@ -77,8 +83,8 @@ interface Month {
 
 type View = { kind: 'loading' } | { kind: 'failed' } | { kind: 'out' } | { kind: 'worker' } | { kind: 'other' } | { kind: 'patient'; record: CareRecord };
 
-/** The sheets (MC:247-290), one at a time. */
-type SheetKind = 'medicine' | 'stage' | 'consultation' | 'result' | 'feel' | 'why' | 'weight' | 'question' | 'household' | 'code' | 'qr';
+/** The sheets (MC:247-290), one at a time, and the confirmation before a Remove (MC20). */
+type SheetKind = 'medicine' | 'stage' | 'consultation' | 'result' | 'feel' | 'why' | 'weight' | 'question' | 'household' | 'code' | 'qr' | 'remove';
 
 /** My QR code's sheet (D11): the one-time code and its drawing, while it loads, or failed (W52). */
 type Qr = { state: 'loading' } | { state: 'shown'; code: string; path: string; viewBox: string } | { state: 'failed' };
@@ -153,6 +159,8 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
   const [name, setName] = useState('');
   const [tab, setTab] = useState<RecordKind>('visits');
   const [records, setRecords] = useState<{ kind: RecordKind; entries: Entry[] | null; failed: boolean } | null>(null);
+  // The entry the Remove sheet is for, while it's open (MC20).
+  const [removal, setRemoval] = useState<Removal | null>(null);
   // What's on show, for reloads that finish after a later change.
   const shown = useRef<{ ym: string | null; tab: RecordKind }>({ ym: null, tab: 'visits' });
   // Only the newest answer of each kind counts, and none from before a log-out, a 401 or a page the
@@ -175,6 +183,9 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
   const moveFocus = useRef(false);
   const content = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  // The records' Add and "Add a question": where focus goes once a Remove sheet has taken its row away.
+  const addRecord = useRef<HTMLButtonElement>(null);
+  const addQuestion = useRef<HTMLButtonElement>(null);
   const counter = useRef(0);
   // Past the role's idle limit with no answer from the API, the page signs out as on a 401, asking
   // the server nothing; back in view and still signed in, a QR code that is due renews (T12; review TB-R18).
@@ -262,6 +273,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     setShareError(false);
     setSheet(null);
     setForm({});
+    setRemoval(null);
     setMonth(null);
     setRecords(null);
     setName('');
@@ -329,6 +341,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
       session.current += 1;
       setSheet(null);
       setForm({});
+      setRemoval(null);
       setMonth(null);
       setRecords(null);
       setName('');
@@ -511,6 +524,52 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     setShareError(true);
   }
 
+  /** A row's Remove (MC20): the confirmation sheet, for that entry as the row shows it now. */
+  function openRemove(target: Removal) {
+    setRemoval(target);
+    open('remove', {});
+  }
+
+  /**
+   * The Remove sheet's Remove (MC20; plan 5.3's retract), with no PIN. Taken back (200), or gone
+   * already or not the patient's (404, 409): the row leaves the list at once, so the sheet's opener
+   * has gone when the sheet does and focus goes to the list's Add (fallbackFocus), and the record
+   * reloads. A 403 reloads the record, whose answer says what shows (W4, or signed out). Anything
+   * else keeps the sheet open with W2: nothing was typed, so W1's "what you typed" doesn't fit.
+   */
+  async function confirmRemove() {
+    if (!sheet || !removal) return;
+    const key = sheet.key;
+    const { kind, entry } = removal;
+    setBusy(true);
+    setSheetError('');
+    const answer = await api('POST', `/care/${kind}/${entry.id}/retract`, {});
+    // Closed while the server answered: the answer changes nothing on screen but the record.
+    if (counter.current !== key) {
+      if (answer.ok) void refresh();
+      return;
+    }
+    setBusy(false);
+    if (answer.ok || answer.status === 404 || answer.status === 409) {
+      if (kind === 'questions') setView((v) => (v.kind === 'patient' ? { kind: 'patient', record: { ...v.record, questions: v.record.questions.filter((q) => q.id !== entry.id) } } : v));
+      else setRecords((list) => (list?.entries ? { ...list, entries: list.entries.filter((e) => e.id !== entry.id) } : list));
+      close();
+      void refresh();
+      return;
+    }
+    if (answer.status === 401) {
+      moveFocus.current = true;
+      signedOut();
+      return;
+    }
+    if (answer.status === 403) {
+      close();
+      void refresh();
+      return;
+    }
+    setSheetError(t.eMark);
+  }
+
   /**
    * W5 for a field the API found too long (worker/validate.ts too_long), with that field's limit.
    * The limits are the sheet's own (worker/routes/care.ts): `note` is 120 on a medicine, 500 on a feeling.
@@ -522,6 +581,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
 
   function save() {
     if (!sheet) return;
+    if (sheet.kind === 'remove') return void confirmRemove();
     const v = (name: string) => (form[name] ?? '').trim();
     if (sheet.kind === 'medicine') {
       if (!v('name') || !/^\d{2}:\d{2}$/.test(v('time'))) return setSheetError(t.eMed);
@@ -761,7 +821,43 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     household: t.homeH,
     code: t.shareCode,
     qr: t.qrTitle,
+    remove: t.removeH,
   };
+  /**
+   * A visit's or a result's lines as its row shows them, and again in its Remove sheet. In the row,
+   * `id` gives the date and the title ids, which its Remove is described by (as Stop sharing names its share).
+   */
+  const entryLines = (entry: Visit | Result, id?: string) =>
+    'seen_on' in entry ? (
+      <div class="c-entry">
+        <span class="c-entry-meta" id={id ? `${id}-date` : undefined}>
+          {[fmtDate(entry.seen_on, lang), entry.place].filter(Boolean).join(', ')}
+        </span>
+        <span class="c-name" id={id ? `${id}-title` : undefined}>
+          {entry.seen_by || t.consult}
+        </span>
+        <span class="c-body-17">{entry.notes + (entry.next_visit_on ? ` ${fill(t.nextLabel, { d: fmtDate(entry.next_visit_on, lang) })}` : '')}</span>
+      </div>
+    ) : (
+      <div class="c-entry">
+        <span class="c-entry-meta" id={id ? `${id}-date` : undefined}>
+          {fmtDate(entry.result_on, lang)}
+        </span>
+        <span class="c-name" id={id ? `${id}-title` : undefined}>
+          {kinds[entry.kind] ?? entry.kind}
+        </span>
+        <span class="c-body-17">{entry.text}</span>
+      </div>
+    );
+  /** A question's asked line: when, and who answered or "Not answered yet." (MC:207). */
+  const askedLine = (q: Question) =>
+    `${fill(t.qAsked, { d: fmtDate(manilaDate(q.asked_at), lang) })} ${q.answer && q.answered_at ? fill(t.qAns, { who: q.answered_by_name || t.hw, d: fmtDate(manilaDate(q.answered_at), lang) }) : t.qWait}`;
+  /** A visit's or a result's Remove: only on the patient's own (T15: a health worker's entry is theirs). */
+  const removeEntry = (target: Removal, id: string) => (
+    <button type="button" class="c-link c-none" aria-describedby={`${id}-date ${id}-title`} onClick={() => openRemove(target)}>
+      {t.remove}
+    </button>
+  );
 
   return (
     <>
@@ -1044,17 +1140,15 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
                 <li key={entry.id}>
                   <div class="c-row c-row--top">
                     {'seen_on' in entry ? (
-                      <div class="c-entry">
-                        <span class="c-entry-meta">{[fmtDate(entry.seen_on, lang), entry.place].filter(Boolean).join(', ')}</span>
-                        <span class="c-name">{entry.seen_by || t.consult}</span>
-                        <span class="c-body-17">{entry.notes + (entry.next_visit_on ? ` ${fill(t.nextLabel, { d: fmtDate(entry.next_visit_on, lang) })}` : '')}</span>
-                      </div>
+                      <>
+                        {entryLines(entry, `visit-${entry.id}`)}
+                        {entry.author_role === 'patient' && removeEntry({ kind: 'consultations', entry }, `visit-${entry.id}`)}
+                      </>
                     ) : 'result_on' in entry ? (
-                      <div class="c-entry">
-                        <span class="c-entry-meta">{fmtDate(entry.result_on, lang)}</span>
-                        <span class="c-name">{kinds[entry.kind] ?? entry.kind}</span>
-                        <span class="c-body-17">{entry.text}</span>
-                      </div>
+                      <>
+                        {entryLines(entry, `result-${entry.id}`)}
+                        {entry.author_role === 'patient' && removeEntry({ kind: 'results', entry }, `result-${entry.id}`)}
+                      </>
                     ) : (
                       <>
                         <div class="c-entry">
@@ -1087,7 +1181,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
               {t.eMark}
             </p>
           )}
-          <button type="button" class="c-cap c-start" data-act="add-record" onClick={openAdd}>
+          <button type="button" class="c-cap c-start" data-act="add-record" ref={addRecord} onClick={openAdd}>
             {t[tabInfo[2]]}
           </button>
         </section>
@@ -1101,20 +1195,26 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
             <ul class="c-plain">
               {r.questions.map((q) => (
                 <li class="c-q" key={q.id}>
-                  <span class="c-q-text">{q.text}</span>
-                  {q.answer && <span class="c-body-17">{q.answer}</span>}
-                  <span class="c-muted c-wrap-any">
-                    {`${fill(t.qAsked, { d: fmtDate(manilaDate(q.asked_at), lang) })} ${
-                      q.answer && q.answered_at ? fill(t.qAns, { who: q.answered_by_name || t.hw, d: fmtDate(manilaDate(q.answered_at), lang) }) : t.qWait
-                    }`}
+                  <span class="c-q-text" id={`question-${q.id}-text`}>
+                    {q.text}
                   </span>
+                  {q.answer && <span class="c-body-17">{q.answer}</span>}
+                  <span class="c-muted c-wrap-any" id={`question-${q.id}-asked`}>
+                    {askedLine(q)}
+                  </span>
+                  {/* Only while unanswered: an answer is the health worker's entry (T15), and the API refuses it (409). */}
+                  {!q.answer && (
+                    <button type="button" class="c-link c-start" aria-describedby={`question-${q.id}-text question-${q.id}-asked`} onClick={() => openRemove({ kind: 'questions', entry: q })}>
+                      {t.remove}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
           ) : (
             <p class="c-muted c-17">{t.qNote}</p>
           )}
-          <button type="button" class="c-cap c-start" onClick={() => open('question', { text: '' })}>
+          <button type="button" class="c-cap c-start" ref={addQuestion} onClick={() => open('question', { text: '' })}>
             {t.qAdd}
           </button>
         </section>
@@ -1193,7 +1293,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
           key={sheet.key}
           title={TITLES[sheet.kind]}
           cancelLabel={sheet.kind === 'qr' ? t.close : t.cancel}
-          saveLabel={sheet.kind === 'qr' ? undefined : sheet.kind === 'code' && form.step === '2' ? t.shareConfirm : t.save}
+          saveLabel={sheet.kind === 'qr' ? undefined : sheet.kind === 'code' && form.step === '2' ? t.shareConfirm : sheet.kind === 'remove' ? t.remove : t.save}
           busy={busy}
           error={sheetError.text}
           errorKey={sheetError.n}
@@ -1202,8 +1302,24 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
           onClose={close}
           onClosed={() => closed(sheet.key)}
           background={content}
-          fallbackFocus={heading}
+          // A removed row has gone with its Remove: focus goes to the Add that enters it again.
+          fallbackFocus={sheet.kind === 'remove' ? (removal?.kind === 'questions' ? addQuestion : addRecord) : heading}
         >
+          {sheet.kind === 'remove' && removal && (
+            // MC20: the entry as its row shows it, then W78 and W79. No fields, so Remove is the one choice.
+            <>
+              {removal.kind === 'questions' ? (
+                <div class="c-entry">
+                  <span class="c-q-text">{removal.entry.text}</span>
+                  <span class="c-muted c-wrap-any">{askedLine(removal.entry)}</span>
+                </div>
+              ) : (
+                entryLines(removal.entry)
+              )}
+              <p class="c-body">{t.removeText}</p>
+              <p class="c-muted">{t.removeFix}</p>
+            </>
+          )}
           {sheet.kind === 'medicine' && (
             <>
               <Field label={t.fMed}>{(attrs) => <input {...attrs} type="text" autocomplete="off" value={form.name} onInput={set('name')} />}</Field>
