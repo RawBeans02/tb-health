@@ -176,6 +176,9 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
   // Where focus goes once the record has redrawn: a dose's other control after Mark or Undo, the
   // records' Add (or Add a question) after Remove, or the page heading (review mycare-focus-mark, a11y-2, sheet-focus-fallback).
   const focusNext = useRef<string | null>(null);
+  // Set with focusNext by an entry's Remove: only focus that was lost (with the row) moves, never
+  // focus the person has moved on while the record reloaded.
+  const onlyIfLost = useRef(false);
   // The code sheet's step 2 question, which takes focus when it appears.
   const ask = useRef<HTMLParagraphElement>(null);
   // Set by the person's own action (Log out, a 401 after one), so a signed-out page loaded fresh
@@ -552,8 +555,10 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     setBusy(false);
     if (answer.ok || answer.status === 404 || answer.status === 409) {
       // A sheet closed while the answer came has given focus back to the row's Remove, which goes
-      // now: the list's Add takes it once the record has redrawn, as after a medicine's Remove.
+      // now: the list's Add takes it once the record has redrawn, if it is still lost then. With
+      // the sheet still open, the sheet's own fallback gives Add focus as it closes.
       focusNext.current = kind === 'questions' ? 'add-question' : 'add-record';
+      onlyIfLost.current = true;
       if (kind === 'questions') setView((v) => (v.kind === 'patient' ? { kind: 'patient', record: { ...v.record, questions: v.record.questions.filter((q) => q.id !== entry.id) } } : v));
       else setRecords((list) => (list?.entries ? { ...list, entries: list.entries.filter((e) => e.id !== entry.id) } : list));
       close();
@@ -687,6 +692,9 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     if (!target || view.kind !== 'patient') return;
     focusNext.current = null;
     const lost = !document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected;
+    const keep = onlyIfLost.current && !lost;
+    onlyIfLost.current = false;
+    if (keep) return;
     if (target === 'heading') {
       if (lost) heading.current?.focus();
       return;

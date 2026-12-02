@@ -202,6 +202,21 @@ test.describe("a patient's Remove (MC20)", () => {
     expect(stub.writes).toEqual([{ method: 'POST', path: VISIT, body: {} }]);
   });
 
+  test('with the reload slow, focus the person moves on from Add a consultation stays where they put it once the record has reloaded', async ({ page }) => {
+    const stub = await openRecord(page);
+    stub.delay.set('GET /care', 1_500);
+    stub.delay.set('GET /care/records', 1_500);
+    await removeIn(row(page, 'Sample notes.')).click();
+    const reloaded = page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname.endsWith('/care/records'));
+    await removeIn(sheet(page)).click();
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: en('addC') })).toBeFocused();
+    await tab(page, 'tabR').focus();
+    await reloaded;
+    await page.waitForTimeout(300);
+    await expect(tab(page, 'tabR')).toBeFocused();
+  });
+
   for (const [what, scope, path, add] of [
     ['a visit', 'Sample notes.', VISIT, 'addC'],
     ['a question', 'Sample question?', QUESTION, 'qAdd'],
