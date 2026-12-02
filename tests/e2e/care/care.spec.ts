@@ -95,6 +95,32 @@ test.describe('the record', () => {
     expect(stub.writes.filter((w) => w.path === end).map((w) => w.body)).toEqual([{ ends_on: stub.record.today }, { ends_on: stub.record.today }]);
   });
 
+  /** The medicines tab, listing the patient's own Sample tablet and `also`. */
+  async function medicines(page: Page, also: Record<string, unknown>) {
+    const stub = await stubApi(page.context());
+    stub.entries['medicines'] = [...stub.entries['medicines']!, { id: 'synthetic-med-2', name: 'Sample syrup', amount: '5 mL', note: null, starts_on: '2026-10-01', ends_on: null, created_at: '2026-10-01T03:00:00.000Z', times: ['08:00', '20:00'], ...also }];
+    await page.goto('/care');
+    await expect(page.locator('.c-hero')).toBeVisible();
+    await page.getByRole('button', { name: en('tabM'), exact: true }).click();
+    return (name: string) => page.locator('.c-list > li').filter({ hasText: name });
+  }
+
+  test("each medicine's Remove is described by its row's times and name, as Stop sharing names its share (a11y)", async ({ page }) => {
+    const row = await medicines(page, { entered_by_role: 'patient' });
+    await expect(page.getByRole('button', { name: en('remove') })).toHaveCount(2);
+    await expect(row('Sample tablet').getByRole('button', { name: en('remove') })).toHaveAccessibleDescription('6:00 AM Sample tablet');
+    await expect(row('Sample syrup').getByRole('button', { name: en('remove') })).toHaveAccessibleDescription('8:00 AM, 8:00 PM Sample syrup');
+    expect(await axe(page)).toEqual([]);
+  });
+
+  test('offers Remove only on the patient\'s own medicines, not on one a health worker entered (decision 4)', async ({ page }) => {
+    const row = await medicines(page, { entered_by_role: 'worker' });
+    await expect(row('Sample syrup')).toContainText('8:00 AM, 8:00 PM');
+    await expect(row('Sample syrup').getByRole('button')).toHaveCount(0);
+    await expect(row('Sample tablet').getByRole('button', { name: en('remove') })).toBeVisible();
+    await expect(page.getByRole('button', { name: en('remove') })).toHaveCount(1);
+  });
+
   test('shows the failed state, and Try again loads it', async ({ page }) => {
     const stub = await stubApi(page.context());
     stub.fail.set('/care', 503);

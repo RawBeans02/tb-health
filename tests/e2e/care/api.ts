@@ -152,6 +152,8 @@ export interface Stub {
   loginAs: Me;
   /** GET /worker/patients for a verified, active health worker (phase D): no patients unless a test says otherwise. */
   patients: { patients: { id: string }[] } & Record<string, unknown>;
+  /** GET /care/records's entries by kind: this stub's own copy of the defaults, for a test to change. */
+  entries: { [kind: string]: unknown[] };
 }
 
 const json = (route: Route, status: number, body?: unknown) =>
@@ -180,7 +182,7 @@ const ENTRIES: { [kind: string]: unknown[] } = {
 /** Answers /api/v1 for the whole context. Start signed in as `me`, or signed out with null. */
 export async function stubApi(context: BrowserContext, me: Me | null = PATIENT, server: Server = newServer()): Promise<Stub> {
   const ended = (who: Me | null) => (who ? (server.endedAll.get(who.id) ?? 0) : 0);
-  const stub: Stub = { me, server, since: ended(me), record: sampleRecord(), writes: [], fail: new Map(), reply: new Map(), delay: new Map(), codes: 0, codeLife: 600_000, loginAs: PATIENT, patients: { today: TODAY, counts: { all: 0, check: 0, feel: 0, ok: 0 }, patients: [] } };
+  const stub: Stub = { me, server, since: ended(me), record: sampleRecord(), writes: [], fail: new Map(), reply: new Map(), delay: new Map(), codes: 0, codeLife: 600_000, loginAs: PATIENT, patients: { today: TODAY, counts: { all: 0, check: 0, feel: 0, ok: 0 }, patients: [] }, entries: structuredClone(ENTRIES) };
   await context.route('**/api/v1/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -291,7 +293,7 @@ export async function stubApi(context: BrowserContext, me: Me | null = PATIENT, 
       return json(route, 204);
     }
     if (path === '/care/month') return json(route, 200, { month: url.searchParams.get('m'), today: TODAY, treatment_start_on: r.treatment_start_on, days: month(url.searchParams.get('m') ?? '') });
-    if (path === '/care/records') return json(route, 200, { kind: url.searchParams.get('kind'), entries: ENTRIES[url.searchParams.get('kind') ?? ''] ?? [], next: null });
+    if (path === '/care/records') return json(route, 200, { kind: url.searchParams.get('kind'), entries: stub.entries[url.searchParams.get('kind') ?? ''] ?? [], next: null });
     const dose = /^\/care\/doses\/([\w-]+)$/.exec(path);
     if (dose) {
       const d = r.doses.find((x) => x.time_id === dose[1]);

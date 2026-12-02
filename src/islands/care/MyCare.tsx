@@ -68,7 +68,7 @@ type RecordKind = 'visits' | 'results' | 'medicines';
 type Entry =
   | { id: string; seen_on: string; place: string | null; seen_by: string | null; notes: string; next_visit_on: string | null }
   | { id: string; result_on: string; kind: Kind; text: string }
-  | { id: string; name: string; amount: string | null; note: string | null; ends_on: string | null; times: string[] };
+  | { id: string; name: string; amount: string | null; note: string | null; ends_on: string | null; times: string[]; entered_by_role: 'patient' | 'worker' };
 
 interface Month {
   month: string;
@@ -1058,13 +1058,21 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
                     ) : (
                       <>
                         <div class="c-entry">
-                          <span class="c-entry-meta">{entry.times.map(fmtTime).join(', ')}</span>
-                          <span class="c-name">{entry.name}</span>
+                          <span class="c-entry-meta" id={`med-${entry.id}-times`}>
+                            {entry.times.map(fmtTime).join(', ')}
+                          </span>
+                          <span class="c-name" id={`med-${entry.id}-name`}>
+                            {entry.name}
+                          </span>
                           <span class="c-body-17">{[entry.amount, entry.note].filter(Boolean).join(', ')}</span>
                         </div>
-                        <button type="button" class="c-link c-none" onClick={() => endMedicine(entry.id)}>
-                          {t.remove}
-                        </button>
+                        {/* Only the patient's own: a health worker's medicine is theirs to end (decision 4).
+                            Which medicine each Remove ends, read with it, as Stop sharing names its share. */}
+                        {entry.entered_by_role === 'patient' && (
+                          <button type="button" class="c-link c-none" aria-describedby={`med-${entry.id}-times med-${entry.id}-name`} onClick={() => endMedicine(entry.id)}>
+                            {t.remove}
+                          </button>
+                        )}
                       </>
                     )}
                   </div>
