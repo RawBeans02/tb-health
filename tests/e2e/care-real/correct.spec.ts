@@ -106,8 +106,10 @@ test("a patient removes a result typed wrong and adds it again; the health worke
   }
 
   // The patient: the note isn't in Visits, and the download holds both removed entries, marked.
+  const visits = page.waitForResponse((response) => response.url().includes('/api/v1/care/records?kind=visits') && response.ok());
   await page.reload();
-  await expect(entry(page, RIGHT).or(records(page).getByRole('button', { name: m('addC') }))).toBeVisible();
+  await visits;
+  await expect(records(page).getByText(m('empty'))).toBeVisible();
   await expect(page.getByText(NOTE)).toHaveCount(0);
   await page.goto('/care/account');
   await page.getByRole('button', { name: a('dataDownload') }).click();

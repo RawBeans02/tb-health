@@ -174,7 +174,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     return () => mine.session === session.current && mine.n === asked.current[kind];
   };
   // Where focus goes once the record has redrawn: a dose's other control after Mark or Undo, the
-  // records' Add after Remove, or the page heading (review mycare-focus-mark, a11y-2, sheet-focus-fallback).
+  // records' Add (or Add a question) after Remove, or the page heading (review mycare-focus-mark, a11y-2, sheet-focus-fallback).
   const focusNext = useRef<string | null>(null);
   // The code sheet's step 2 question, which takes focus when it appears.
   const ask = useRef<HTMLParagraphElement>(null);
@@ -551,6 +551,9 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     }
     setBusy(false);
     if (answer.ok || answer.status === 404 || answer.status === 409) {
+      // A sheet closed while the answer came has given focus back to the row's Remove, which goes
+      // now: the list's Add takes it once the record has redrawn, as after a medicine's Remove.
+      focusNext.current = kind === 'questions' ? 'add-question' : 'add-record';
       if (kind === 'questions') setView((v) => (v.kind === 'patient' ? { kind: 'patient', record: { ...v.record, questions: v.record.questions.filter((q) => q.id !== entry.id) } } : v));
       else setRecords((list) => (list?.entries ? { ...list, entries: list.entries.filter((e) => e.id !== entry.id) } : list));
       close();
@@ -688,7 +691,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
       if (lost) heading.current?.focus();
       return;
     }
-    const selector = target === 'add-record' || target === 'share-code' ? `[data-act="${target}"]` : `[data-dose="${target.split(':')[0]}"][data-act="${target.split(':')[1]}"]`;
+    const selector = target === 'add-record' || target === 'add-question' || target === 'share-code' ? `[data-act="${target}"]` : `[data-dose="${target.split(':')[0]}"][data-act="${target.split(':')[1]}"]`;
     const element = content.current?.querySelector<HTMLElement>(selector);
     if (element) element.focus();
     else if (lost) heading.current?.focus();
@@ -1214,7 +1217,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
           ) : (
             <p class="c-muted c-17">{t.qNote}</p>
           )}
-          <button type="button" class="c-cap c-start" ref={addQuestion} onClick={() => open('question', { text: '' })}>
+          <button type="button" class="c-cap c-start" data-act="add-question" ref={addQuestion} onClick={() => open('question', { text: '' })}>
             {t.qAdd}
           </button>
         </section>

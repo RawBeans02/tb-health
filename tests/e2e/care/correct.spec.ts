@@ -199,6 +199,38 @@ test.describe("a patient's Remove (MC20)", () => {
     expect(stub.writes).toEqual([{ method: 'POST', path: VISIT, body: {} }]);
   });
 
+  for (const [what, scope, path, add] of [
+    ['a visit', 'Sample notes.', VISIT, 'addC'],
+    ['a question', 'Sample question?', QUESTION, 'qAdd'],
+  ] as const) {
+    test(`closed while the request is out, ${what} is still taken back, and focus goes to its list's Add once the row goes`, async ({ page }) => {
+      const stub = await openRecord(page);
+      stub.delay.set(`POST ${path}`, 1_000);
+      const owner = what === 'a visit' ? row(page, scope) : question(page, scope);
+      await removeIn(owner).click();
+      await removeIn(sheet(page)).click();
+      await expect(sheet(page).locator('form')).toHaveAttribute('aria-busy', 'true');
+      await page.keyboard.press('Escape');
+      await expect(sheet(page)).toHaveCount(0);
+      await expect(removeIn(owner)).toBeFocused();
+      await expect(owner).toHaveCount(0);
+      await expect(page.getByRole('button', { name: en(add) })).toBeFocused();
+      expect(stub.writes).toEqual([{ method: 'POST', path, body: {} }]);
+    });
+  }
+
+  test("a question answered meanwhile (409 already_answered) closes the sheet; it comes back with its answer and no Remove", async ({ page }) => {
+    const stub = await openRecord(page);
+    await removeIn(question(page, 'Sample question?')).click();
+    stub.record.questions = stub.record.questions.map((q) => (q.id === 'synthetic-q-1' ? { ...q, answer: 'Sample answer meanwhile.', answered_by_name: 'Sample Nurse', answered_at: '2026-11-23T01:00:00.000Z' } : q));
+    await removeIn(sheet(page)).click();
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(page.getByText(en('eMark'))).toHaveCount(0);
+    await expect(question(page, 'Sample question?')).toContainText('Sample answer meanwhile.');
+    await expect(question(page, 'Sample question?').getByRole('button')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: en('qAdd') })).toBeFocused();
+  });
+
   test.describe('with the connection gone', () => {
     // The browser notes the dropped request as a failed load, in its own words.
     test.use({ expectedErrors: [/^Failed to load resource/] });
