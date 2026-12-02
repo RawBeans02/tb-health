@@ -1173,7 +1173,7 @@ Every run is local, through the guard (`GUARD_NO_DOCKER=1 _handoff/lowmem-run.sh
   3. The patient downloads their data with the PIN.
   4. Log out everywhere.
   5. The patient deletes their account.
-- Every browser context is watched as the stubbed tests' are: no request to another origin and no private value in an address. Flows 1 and 2 also check that the page keeps nothing but `tbph-lang` in storage and no cookie it can read. At the end, the Worker's log is checked for T10, and the plain sample is rebuilt.
+- Every browser context is watched as the stubbed tests' are, by the same code, the second browser in flows 2 and 4 too: no request to another origin, no private value in an address, and no CSP violation, console error (but the expected 401s) or uncaught error. Flows 1 and 2 check that the test's page keeps nothing but `tbph-lang` in storage and no cookie it can read, and flows 2 and 4 check the second browser's page the same way. At the end, the Worker's log is checked for T10, and the plain sample is rebuilt.
 
 ### 8.5 On the alpha (after deploys, owner-run)
 

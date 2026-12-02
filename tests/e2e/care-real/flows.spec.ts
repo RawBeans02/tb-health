@@ -13,6 +13,7 @@ import { account } from '../../../src/content/account.ts';
 import { careFeel, myCare } from '../../../src/content/mycare.ts';
 import { myPatients } from '../../../src/content/patients.ts';
 import { expect, test, watchContext } from '../care/fixtures.ts';
+import { watchPage } from '../fixtures.ts';
 import { adminCookie, allowList, BASE, ensurePatient, invite, MEDICINE, PATIENT, PIN, testCode, verify, WORKER, WRONG_PIN, type Person } from './seed.ts';
 
 // The browser notes each 401 the Worker gives: a signed-out page's GET /me, a wrong PIN, an ended session.
@@ -89,22 +90,15 @@ async function nothingStored(page: Page) {
 }
 
 /**
- * Another browser, signed in separately, watched as the test's own is (tests/e2e/fixtures.ts and
- * care/fixtures.ts): no request to another origin, no private value in an address, no console
- * error but the expected 401s, and no uncaught error.
+ * Another browser, signed in separately, watched as the test's own is, by the same code: the
+ * privacy fixture's checks on every address and request (care/fixtures.ts watchContext), and CSP
+ * violations, console errors but the expected 401s and uncaught errors on its page, from before its
+ * first load (tests/e2e/fixtures.ts watchPage). Flows 2 and 4 check its storage too (nothingStored).
  */
-async function secondBrowser(context: BrowserContext): Promise<{ page: Page; problems: () => string[] }> {
+async function secondBrowser(context: BrowserContext, browserName: string): Promise<{ page: Page; problems: () => string[] }> {
   const addresses = await watchContext(context, new URL(BASE).origin);
   const page = await context.newPage();
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error' && !EXPECTED.some((pattern) => pattern.test(message.text()))) errors.push(`console: ${message.text()}`);
-  });
-  // As tests/e2e/fixtures.ts: a page transition the browser skips on a quick navigation (a
-  // log-in's location.assign) is thrown with no page code involved; any other uncaught error counts.
-  page.on('pageerror', (error) => {
-    if (!/^Transition was aborted because of invalid state\b/.test(error.message)) errors.push(`uncaught: ${error.message}`);
-  });
+  const errors = await watchPage(page, EXPECTED, browserName);
   return { page, problems: () => [...addresses(), ...errors] };
 }
 
@@ -148,7 +142,7 @@ test.describe("My care's pages against the real Worker (MY-CARE-PLAN 8.4)", () =
     await nothingStored(page);
   });
 
-  test("2. a health worker signs up with an invitation and the admin verifies them; the patient shares with the worker's code; the worker sees them, opens the record and logs a check-in", async ({ page, browser }) => {
+  test("2. a health worker signs up with an invitation and the admin verifies them; the patient shares with the worker's code; the worker sees them, opens the record and logs a check-in", async ({ page, browser, browserName }) => {
     const admin = await adminCookie();
     await ensurePatient(admin);
     const invitation = await invite(admin, WORKER);
@@ -172,7 +166,7 @@ test.describe("My care's pages against the real Worker (MY-CARE-PLAN 8.4)", () =
     // The patient, in another browser, types the worker's code, sees who it names, and shares.
     const other = await browser.newContext({ baseURL: BASE });
     try {
-      const patient = await secondBrowser(other);
+      const patient = await secondBrowser(other, browserName);
       await patientIn(patient.page);
       await shareCard(patient.page).getByRole('button', { name: m('shareCode') }).click();
       const sheet = patient.page.getByRole('dialog', { name: m('shareCode') });
@@ -183,6 +177,7 @@ test.describe("My care's pages against the real Worker (MY-CARE-PLAN 8.4)", () =
       await sheet.getByRole('button', { name: m('shareConfirm') }).click();
       await expect(sheet).toHaveCount(0);
       await expect(shareCard(patient.page).locator('.c-share-name')).toHaveText([WORKER.name]);
+      await nothingStored(patient.page);
       expect(patient.problems()).toEqual([]);
     } finally {
       await other.close();
@@ -228,11 +223,11 @@ test.describe("My care's pages against the real Worker (MY-CARE-PLAN 8.4)", () =
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  test('4. Log out everywhere: of two browsers signed in as the patient, one logs out everywhere with the PIN, and the other is signed out on its next load', async ({ page, browser }) => {
+  test('4. Log out everywhere: of two browsers signed in as the patient, one logs out everywhere with the PIN, and the other is signed out on its next load', async ({ page, browser, browserName }) => {
     await ensurePatient(await adminCookie());
     const other = await browser.newContext({ baseURL: BASE });
     try {
-      const second = await secondBrowser(other);
+      const second = await secondBrowser(other, browserName);
       await patientIn(second.page);
       await patientIn(page);
       await page.goto('/care/account');
@@ -248,6 +243,7 @@ test.describe("My care's pages against the real Worker (MY-CARE-PLAN 8.4)", () =
       await second.page.reload();
       await expect(second.page.getByText(m('outLede'))).toBeVisible();
       await expect(second.page.getByText(MEDICINE.name)).toHaveCount(0);
+      await nothingStored(second.page);
       expect(second.problems()).toEqual([]);
     } finally {
       await other.close();
