@@ -179,6 +179,10 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
   // Set with focusNext by an entry's Remove: only focus that was lost (with the row) moves, never
   // focus the person has moved on while the record reloaded.
   const onlyIfLost = useRef(false);
+  // Where a medicine's Remove left focus when pressed: the Remove, or the page's main where a click
+  // doesn't focus a button (Safari). Its row goes only when the records reload, after the record
+  // has redrawn, so focus still there hasn't been moved on, and counts as lost.
+  const pressed = useRef<Element | null>(null);
   // The code sheet's step 2 question, which takes focus when it appears.
   const ask = useRef<HTMLParagraphElement>(null);
   // Set by the person's own action (Log out, a 401 after one), so a signed-out page loaded fresh
@@ -273,6 +277,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
   function signedOut() {
     idle.signedOut();
     session.current += 1;
+    pressed.current = null;
     setShareError(false);
     setSheet(null);
     setForm({});
@@ -312,6 +317,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
   /** Remove a medicine: it ends today (D2), so today's doses still show, and it leaves the list. */
   async function endMedicine(id: string) {
     if (!record) return;
+    const from = document.activeElement;
     setRecordsError('');
     let answer = await api('POST', `/care/medicines/${id}/end`, { ends_on: record.today });
     // Past Manila's midnight the page's today is yesterday: the record's new today, once (review
@@ -321,7 +327,11 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
       if (fresh) answer = await api('POST', `/care/medicines/${id}/end`, { ends_on: fresh.today });
     }
     if (answer.ok || answer.status === 404 || answer.status === 409) {
+      // Add takes focus once the record has redrawn, if focus is still where the press left it or
+      // was lost; never if the person has moved on meanwhile.
       focusNext.current = 'add-record';
+      onlyIfLost.current = true;
+      pressed.current = from;
       await refresh();
       return;
     }
@@ -691,9 +701,11 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     const target = focusNext.current;
     if (!target || view.kind !== 'patient') return;
     focusNext.current = null;
-    const lost = !document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected;
+    const active = document.activeElement;
+    const lost = !active || active === document.body || !active.isConnected || active === pressed.current;
     const keep = onlyIfLost.current && !lost;
     onlyIfLost.current = false;
+    pressed.current = null;
     if (keep) return;
     if (target === 'heading') {
       if (lost) heading.current?.focus();

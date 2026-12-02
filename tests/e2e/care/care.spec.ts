@@ -97,6 +97,27 @@ test.describe('the record', () => {
     expect(stub.writes.filter((w) => w.path === end).map((w) => w.body)).toEqual([{ ends_on: stub.record.today }, { ends_on: stub.record.today }]);
   });
 
+  for (const to of ['another tab', "another medicine's Remove"] as const) {
+    test(`with the reload slow, focus the person moves on from a medicine's Remove to ${to} stays where they put it once the record has reloaded`, async ({ page }) => {
+      const stub = await openRecord(page);
+      stub.entries['medicines']!.push({ id: 'synthetic-med-2', name: 'Sample syrup', amount: '5 mL', note: null, starts_on: '2026-10-01', ends_on: null, entered_by_role: 'patient', created_at: '2026-10-01T03:00:00.000Z', times: ['08:00', '20:00'] });
+      await page.getByRole('button', { name: en('tabM'), exact: true }).click();
+      const row = (name: string) => records(page).locator('.c-list > li').filter({ hasText: name });
+      await expect(row('Sample syrup')).toBeVisible();
+      stub.delay.set('GET /care', 1_500);
+      const ended = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith('/care/medicines/synthetic-med-1/end'));
+      const reloaded = page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname.endsWith('/api/v1/care'));
+      await row('Sample tablet').getByRole('button', { name: en('remove') }).click();
+      await ended;
+      const target = to === 'another tab' ? page.getByRole('button', { name: en('tabR'), exact: true }) : row('Sample syrup').getByRole('button', { name: en('remove') });
+      await target.focus();
+      await reloaded;
+      await page.waitForTimeout(300);
+      await expect(target).toBeFocused();
+      expect(stub.writes.map((w) => `${w.method} ${w.path}`)).toEqual(['POST /care/medicines/synthetic-med-1/end']);
+    });
+  }
+
   /** The medicines tab, listing the patient's own Sample tablet and `also`. */
   async function medicines(page: Page, also: Record<string, unknown>) {
     const stub = await stubApi(page.context());
