@@ -4,6 +4,22 @@ Decisions the owner made, recorded by the TB Health lead. Question numbers refer
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 2 December 2026 (owner, in chat with the lead)
+
+### MC20. Correcting an entry: Remove, with a confirmation
+- **"Yes, use them"** (2 Dec 2026, before 23:59:14): the owner approved the lead's five lines for correcting an entry, the part of review TB-R13 that MC17 left for later.
+- **What he approved, in the lead's words:**
+  - A patient removes their own visits, results and unanswered questions with the row's "Remove" (the design's own line), after a confirmation sheet, and enters them again with the list's Add button. No PIN is asked.
+  - A removed entry leaves every view, the patient's and their health workers', and stays in Download my data (MY-CARE-PLAN 3.1).
+  - A health worker removes their own notes the same way. Check-ins and answers stay with the DPO.
+- **The rest of each sheet reuses lines:** Remove and Cancel, and W2 on a failure.
+- **The language:** the English is the owner's. The Filipino is the lead's draft, for the Filipino review (FIL-REVIEW), and the English carries REVIEW as before.
+- **W77, the patient's sheet title:** "Remove this from your record?" / "Alisin ito sa iyong record?"
+- **W78, the sheet's text, under the entry:** "Your health workers won't see it either. It can't be undone, but Download my data still includes it." / "Hindi na rin ito makikita ng iyong mga health worker. Hindi na ito maibabalik, pero kasama pa rin ito kapag ida-download mo ang iyong data."
+- **W79, after W78:** "If something in it was wrong, add it again with the right details." / "Kung may mali rito, idagdag itong muli nang may tamang detalye."
+- **W80, a health worker's sheet title, for their own note:** "Remove this note?" / "Alisin ang talang ito?"
+- **W81, its text:** "The patient won't see it any more. It can't be undone." / "Hindi na ito makikita ng pasyente. Hindi na ito maibabalik."
+
 ## 1 December 2026 (owner, in chat with the lead)
 
 The owner's picks on the last open items of the pre-alpha review of ca11f82 (1 Dec 2026, about 00:46). There were two rounds of questions with the English shown, and each pick was the lead's recommended option. The English is the owner's. The Filipino is the lead's draft, for the Filipino review (FIL-REVIEW), and the English carries REVIEW as before.
