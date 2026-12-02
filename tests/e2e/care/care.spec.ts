@@ -7,7 +7,7 @@ import { account } from '../../../src/content/account.ts';
 import { careFeel, myCare } from '../../../src/content/mycare.ts';
 import { offline } from '../../../src/content/offline.ts';
 import { expect, test } from './fixtures.ts';
-import { ADMIN, PATIENT, PIN, stubApi, WORKER } from './api.ts';
+import { ADMIN, PATIENT, PATIENT_CODES, PIN, stubApi, WORKER } from './api.ts';
 
 // A refused API call (401 signed out, 403 for a worker, 409 a number taken, 422 a field refused,
 // 503 down) is logged by the browser as a failed load.
@@ -391,6 +391,46 @@ test.describe('signing in and out', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(account.h1_1.en);
     await expect(page.getByText('Sample Worker')).toHaveCount(0);
   });
+
+  // A 403 and then a 401 from GET /me (notRecord): the session changed, then ended, between the two
+  // requests. Signed out as on any 401, so an open sheet goes too (T12). The signed-out view draws no
+  // sheet either way; what shows one left open is My QR code asking for its next code, a minute
+  // before the first expires.
+  for (const [part, path, pattern] of [
+    ['the record', '/care', '**/api/v1/care'],
+    ['a records tab', '/care/records', '**/api/v1/care/records**'],
+  ] as const) {
+    test(`a 403 for ${part} whose GET /me answers 401 signs out, and the open sheet goes with it (T12)`, async ({ page }) => {
+      await page.clock.install();
+      const stub = await openRecord(page);
+      await expect(page.getByText('Sample nurse', { exact: true })).toBeVisible();
+      // The request waits until My QR code's sheet is open on its first code.
+      let release!: () => void;
+      const held = new Promise<void>((done) => {
+        release = () => done();
+      });
+      await page.route(pattern, async (route) => {
+        await held;
+        await route.fallback();
+      });
+      stub.fail.set(`GET ${path}`, 403);
+      if (path === '/care') await page.getByRole('button', { name: en('take') }).click();
+      else await page.getByRole('button', { name: en('tabR'), exact: true }).click();
+      await page.getByRole('button', { name: en('showQr') }).click();
+      await expect(sheet(page).locator('.c-codebig')).toHaveText(PATIENT_CODES[0]!);
+      stub.me = null;
+      release();
+      await expect(page.getByText(en('outLede'))).toBeVisible();
+      await expect(sheet(page)).toHaveCount(0);
+      await expect(page.getByText('Sample tablet')).toHaveCount(0);
+      // The page's effects first, which Preact runs after a frame, on the test's clock; then past
+      // the minute before the first code expires.
+      await page.clock.runFor(1_000);
+      await page.clock.fastForward('10:00');
+      await page.waitForTimeout(500);
+      expect(stub.writes.filter((w) => w.path === '/care/patient-code')).toHaveLength(1);
+    });
+  }
 
   test('nothing is stored on the device but the language (P:840)', async ({ page }) => {
     await openRecord(page);

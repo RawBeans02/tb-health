@@ -197,6 +197,12 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     return { kind: 'failed' };
   }
 
+  /** notRecord's view on screen: signed out (a 403 whose GET /me answers 401) as on any 401, so no sheet stays (T12). */
+  function showRefused(next: View) {
+    if (next.kind === 'out') signedOut();
+    else setView(next);
+  }
+
   async function load(): Promise<CareRecord | null> {
     const current = ticket('record');
     const answer = await api<CareRecord>('GET', '/care');
@@ -211,7 +217,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
       return null;
     }
     const next = answer.ok ? ({ kind: 'failed' } as const) : await notRecord(answer);
-    if (current()) setView(next);
+    if (current()) showRefused(next);
     return null;
   }
 
@@ -223,7 +229,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     }
     if (answer.status === 403) {
       const next = await notRecord(answer);
-      if (current()) setView(next);
+      if (current()) showRefused(next);
       return true;
     }
     return false;
@@ -249,7 +255,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     setMonth({ ym, data: answer.ok && Array.isArray(answer.data?.days) ? answer.data : null, failed: !answer.ok });
   }
 
-  /** Signed out, by Log out, a 401 or the idle limit: nothing of the record stays, in view or in memory (T12). */
+  /** Signed out, by Log out, a 401 (a 403 whose GET /me answers 401 too) or the idle limit: nothing of the record stays, in view or in memory (T12). */
   function signedOut() {
     idle.signedOut();
     session.current += 1;
