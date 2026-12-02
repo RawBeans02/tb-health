@@ -52,7 +52,7 @@ The public site (https://tb-ph.pages.dev) is **not** covered here. Its releases 
 The same shape, created fresh: Worker, D1 database (Workers Paid, Time Travel 30 days), a new token in a new Keychain item, new secrets.
 - `ENVIRONMENT=production`, and no `ALPHA_TEST_CODE`: the Worker refuses to start with one.
 - `PIN_COST=library`, the account library's default cost, on Workers Paid: the Worker refuses to start with `alpha` (MY-CARE-PLAN T2).
-- The final consent wording (W34, decision 5), under a notice version of its own: the Worker refuses to start while the version in force is the draft, `care-draft-1` (`consent_draft` in the log; decisions MC6 and MC7). The version is `NOTICE_VERSION` in `worker/routes/auth.ts` and in `src/lib/care/signup.ts`, which a test holds equal; `NOTICE_DRAFT` stays the draft's.
+- The final consent wording (W34, decision 5), under a notice version of its own: the Worker refuses to start while the version in force is a draft's, one starting `care-draft-` (`consent_draft` in the log; decisions MC6 and MC7). The version is `NOTICE_VERSION` in `worker/notice.ts` and in `src/lib/care/signup.ts`, which a test holds equal. The final version never starts with `care-draft-`.
 - SMS and Turnstile secrets are added after decision 1 and question N3, with names that depend on the provider.
 
 ### 2.3 Who holds access
@@ -392,7 +392,7 @@ The checklist is in `docs/MY-CARE-PLAN.md`, section 9.3. Production is set up wi
 ## 11. Still to fill in
 
 - The DPO, the incident lead and the breach response team (decision 5).
-- The final consent wording and its notice version (W34, decision 5). Until then production refuses to start on the draft, `care-draft-1` (`consent_draft`; section 2.2).
+- The final consent wording and its notice version (W34, decision 5). Until then production refuses to start on any draft, a version starting `care-draft-` (`consent_draft`; section 2.2); the final version never starts with it.
 - The retention periods and the inactive-account rule (decision 5; MY-CARE-PLAN 13.37 and 13.38).
 - For a breach (section 7, found in phase F's drill D2):
   - counsel, to confirm the 72 hours;

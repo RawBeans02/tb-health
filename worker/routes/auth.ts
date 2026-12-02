@@ -10,23 +10,11 @@ import { checkCode, CODE_PURPOSES, phoneKey, sendCode } from '../codes.ts';
 import { hmac, readCode, readSetupSecret, sha256Hex } from '../crypto.ts';
 import { afterReset, beginAttempt, LOCK, lock, lockLength, standing, succeed, uncount } from '../guard.ts';
 import { empty, HttpError, json } from '../http.ts';
+import { NOTICE_VERSION } from '../notice.ts';
 import { commonPin, isPin } from '../pin.ts';
 import { signedIn, type Ctx } from '../router.ts';
 import { Fields } from '../validate.ts';
 import { meOf } from './me.ts';
-
-/**
- * The privacy notice and consent text sign-up agrees to (consents.notice_version). A placeholder
- * until decision 5's notice exists (the lead, 23 Nov 2026); sign-up must send this exact value.
- */
-export const NOTICE_VERSION = 'care-draft-1';
-
-/**
- * The draft's version: the design's consent wording, which the alpha marks as a draft (decision
- * MC6). Production refuses to run while it is the version in force (worker/env.ts, decisions MC6
- * and MC7), until decision 5's final wording comes with a version of its own in NOTICE_VERSION.
- */
-export const NOTICE_DRAFT = 'care-draft-1';
 
 const SIX_DIGITS = /^\d{6}$/;
 const retryAfter = (ms: number): Record<string, string> => ({ 'Retry-After': String(Math.max(1, Math.ceil(ms / 1000))) });

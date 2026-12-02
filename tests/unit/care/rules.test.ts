@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CODE_ALPHABET, hmac, newCode, randomId, readCode, showCode } from '../../../worker/crypto.ts';
 import { misconfigured, type Env } from '../../../worker/env.ts';
 import { PLACEHOLDERS } from '../../../worker/retention.ts';
-import { NOTICE_DRAFT, NOTICE_VERSION } from '../../../worker/routes/auth.ts';
+import { isDraftNotice, NOTICE_DRAFT_PREFIX, NOTICE_VERSION } from '../../../worker/notice.ts';
 import { LOCK, lockLength } from '../../../worker/guard.ts';
 import { HttpError } from '../../../worker/http.ts';
 import { commonPin, isPin } from '../../../worker/pin.ts';
@@ -193,18 +193,33 @@ describe('settings the Worker refuses (T18)', () => {
   });
 
   // After every other reason, as auth_limit_missing was added, so their order doesn't change.
-  it('refuses production, last, while the consent version in force is the draft (decisions MC6 and MC7)', () => {
-    // The draft is in force: when decision 5's wording comes with a version of its own, this changes with it.
-    expect(NOTICE_VERSION).toBe(NOTICE_DRAFT);
+  it('refuses production, last, while the consent version in force is a draft (decisions MC6 and MC7)', () => {
+    // A draft is in force: when decision 5's wording comes with a version of its own, this changes with it.
+    expect(NOTICE_DRAFT_PREFIX).toBe('care-draft-');
+    expect(isDraftNotice(NOTICE_VERSION)).toBe(true);
     expect(misconfigured(fakeEnv(production), [])).toBe('consent_draft');
     expect(misconfigured(fakeEnv(production))).toBe('retention_placeholders');
     expect(misconfigured(fakeEnv({ ...production, AUTH_LIMIT: undefined }), [])).toBe('auth_limit_missing');
-    // The alpha and this Mac run on the draft, which the alpha's pages mark as one (MC6).
-    expect(misconfigured(fakeEnv({ ENVIRONMENT: 'alpha', SITE_ORIGIN: 'https://example.org' }), [])).toBeNull();
-    expect(misconfigured(fakeEnv(), [])).toBeNull();
   });
 
-  it("accepts production with the library's cost, no test code, every period set and a consent version that isn't the draft", () => {
-    expect(misconfigured(fakeEnv(production), [], 'care-sample-final')).toBeNull();
+  it('refuses production on any version starting care-draft-, not only the first draft (the draft rule)', () => {
+    for (const draft of ['care-draft-1', 'care-draft-2', 'care-draft-2027-01']) {
+      expect(misconfigured(fakeEnv(production), [], draft), draft).toBe('consent_draft');
+    }
+    // The rule is the prefix: a final-shaped version passes, even one that names a draft elsewhere.
+    for (const final of ['care-2027-01', 'care-2026-12-01', 'care-final-draft-1']) {
+      expect(misconfigured(fakeEnv(production), [], final), final).toBeNull();
+    }
+  });
+
+  it('never refuses the alpha or this Mac for a draft: their pages mark it as one (MC6)', () => {
+    for (const draft of [NOTICE_VERSION, 'care-draft-1', 'care-draft-2']) {
+      expect(misconfigured(fakeEnv({ ENVIRONMENT: 'alpha', SITE_ORIGIN: 'https://example.org' }), [], draft), `alpha ${draft}`).toBeNull();
+      expect(misconfigured(fakeEnv(), [], draft), `local ${draft}`).toBeNull();
+    }
+  });
+
+  it("accepts production with the library's cost, no test code, every period set and a consent version that isn't a draft", () => {
+    expect(misconfigured(fakeEnv(production), [], 'care-2027-01')).toBeNull();
   });
 });

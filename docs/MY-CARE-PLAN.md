@@ -1063,7 +1063,7 @@ Today's `src/sw.ts` caches **every same-origin page** (network first) and **ever
   - Testers are told in writing to use made-up names and records.
   - The banner is on every signed-in page.
   - `ENVIRONMENT=alpha` is set in the alpha's config. The Worker refuses to start in production with a test code or allow-list set, and refuses to start as the alpha without them. Only the alpha's pages carry the banner.
-  - Production also refuses to start while the consent version in force is the draft, `care-draft-1` (`consent_draft`; decisions MC6 and MC7), checked after every other setting. Decision 5's final wording comes with a version of its own.
+  - Production also refuses to start while the consent version in force is a draft's (`consent_draft`; decisions MC6 and MC7), checked after every other setting. A draft's version starts with `care-draft-`, today `care-draft-1`, and the final version never does (the lead's rule). Decision 5's final wording comes with a version of its own.
   - The alpha database is wiped on a schedule (a cron job) and at the handover. Nothing is copied from it to production.
   - If real data is found, it is deleted and handled as an incident (RUNBOOK section 9).
 - Test: the banner test (6.1); production config with a test code, or on the draft consent version, fails to start; the test code fails for a number off the list.

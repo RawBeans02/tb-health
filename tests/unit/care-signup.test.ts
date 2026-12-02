@@ -7,8 +7,8 @@ import { account } from '../../src/content/account.ts';
 import { NOTICE_VERSION, signupError } from '../../src/lib/care/signup.ts';
 
 describe('sign-up (C11)', () => {
-  it("agrees to the notice version the Worker checks (worker/routes/auth.ts)", () => {
-    expect(readFileSync('worker/routes/auth.ts', 'utf8')).toMatch(new RegExp(`export const NOTICE_VERSION = '${NOTICE_VERSION}';`));
+  it("agrees to the notice version the Worker checks (worker/notice.ts)", () => {
+    expect(readFileSync('worker/notice.ts', 'utf8')).toMatch(new RegExp(`export const NOTICE_VERSION = '${NOTICE_VERSION}';`));
   });
 
   it('sends each refusal back to the earliest step that owns a failing field', () => {

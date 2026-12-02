@@ -5,7 +5,7 @@
 import type { ApiError } from './api.ts';
 import { unavailable } from './login.ts';
 
-/** The notice the person agrees to (worker/routes/auth.ts NOTICE_VERSION; tests/unit/care-signup.test.ts ties them). */
+/** The notice the person agrees to (worker/notice.ts NOTICE_VERSION; tests/unit/care-signup.test.ts ties them). */
 export const NOTICE_VERSION = 'care-draft-1';
 
 export type Step = 1 | 2 | 3 | 4 | 5;
