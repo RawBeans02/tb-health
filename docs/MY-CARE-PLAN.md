@@ -829,7 +829,7 @@ The first admin isn't made through sign-up. A one-time seed command, run by the 
 - **Correcting an entry (MC20):**
   - In My care, Remove shows on the patient's own visits and results (`author_role` patient) and on each unanswered question; in My patients, on the health worker's own notes (`mine`). Each is described by its row's date line and title.
   - It opens a confirmation sheet, with no PIN: W77 (W80 for a note) as the title, the entry as its row shows it, W78 and W79 (W81), then Cancel and Remove.
-  - Taken back, or gone already (404, 409): the row leaves at once, the sheet closes, the page reloads, and focus goes to the list's Add (Add a question, Add a note). A 401 signs out, a 403 reloads, and anything else keeps the sheet open with W2.
+  - Taken back, or gone already (404, 409): the row leaves at once, the sheet closes, the page reloads, and focus goes to the list's Add (Add a question, Add a note). With the sheet closed before the answer came, focus lost with the row goes there once the page has reloaded, and focus the person has moved on stays. A 401 signs out, a 403 reloads, and anything else keeps the sheet open with W2.
 
 ### 6.2 The sheet
 

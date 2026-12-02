@@ -462,6 +462,28 @@ test.describe("a health worker's Remove on their own note (MC20)", () => {
     });
   }
 
+  for (const moved of [false, true]) {
+    test(`closed while the request is out, the note is still taken back, and ${moved ? 'focus the person moves on stays where they put it' : 'focus goes to Add a note'} once the record has reloaded`, async ({ page }) => {
+      const stub = await withNotes(page);
+      stub.delay.set(`POST ${NOTE}`, 1_000);
+      const mine = note(page, 'Sample worker note.');
+      await removeIn(mine).click();
+      await removeIn(sheet(page)).click();
+      await expect(sheet(page).locator('form')).toHaveAttribute('aria-busy', 'true');
+      const reloaded = page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname.endsWith(ANA));
+      await page.keyboard.press('Escape');
+      await expect(sheet(page)).toHaveCount(0);
+      await expect(removeIn(mine)).toBeFocused();
+      const stage = page.getByRole('button', { name: t('changeStage'), exact: true });
+      if (moved) await stage.focus();
+      await expect(mine).toHaveCount(0);
+      await reloaded;
+      await page.waitForTimeout(300);
+      await expect(moved ? stage : page.getByRole('button', { name: t('noteH') })).toBeFocused();
+      expect(stub.writes).toEqual([{ method: 'POST', path: NOTE, body: {} }]);
+    });
+  }
+
   test("a 503 keeps the sheet open with My care's W2 and the note in place; Remove again then works", async ({ page }) => {
     const stub = await withNotes(page);
     stub.fail.set(`POST ${NOTE}`, 503);

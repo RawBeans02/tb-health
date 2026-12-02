@@ -124,6 +124,9 @@ export default function Patients(props: PatientsProps) {
   // afterSave waits for the reload; restore is then checked once the sheet is gone too.
   const afterSave = useRef(false);
   const restore = useRef(false);
+  // After a note's Remove, the patient it was taken from: focus lost with the note (its sheet closed
+  // before the answer came) goes to their "Add a note" instead, if their record is the one shown.
+  const removedFrom = useRef('');
   const selectedNow = useRef('');
   // Only the newest answer of each kind counts (lists, records), and none from before a log-out
   // or a restore from memory (session).
@@ -190,6 +193,7 @@ export default function Patients(props: PatientsProps) {
     idle.signedOut();
     session.current += 1;
     counter.current += 1;
+    removedFrom.current = '';
     setSheet(null);
     setForm({});
     setRemoval(null);
@@ -284,6 +288,7 @@ export default function Patients(props: PatientsProps) {
     setBusy(false);
     if (answer.ok) {
       afterSave.current = true;
+      removedFrom.current = '';
       close();
       if (saved) saved(answer.data);
       else refresh();
@@ -300,6 +305,7 @@ export default function Patients(props: PatientsProps) {
     // the sheet closes and the list comes back without them.
     if (answer.status === 404 && sheet?.kind !== 'add') {
       afterSave.current = true;
+      removedFrom.current = '';
       close();
       refresh();
       return;
@@ -317,7 +323,9 @@ export default function Patients(props: PatientsProps) {
    * The Remove sheet's Remove (MC20): the health worker takes back their own note, with no PIN.
    * Taken back, or gone already (409), or the share stopped (SHARED's 404): the note leaves the
    * record at once, so the sheet's opener has gone when the sheet does and focus goes to "Add a
-   * note" (fallbackFocus), and the list and the record reload. A 403 is send()'s (W36 after the
+   * note" (fallbackFocus), and the list and the record reload. A sheet closed before the answer
+   * came has given focus back to the note's Remove, which goes now: "Add a note" takes it once the
+   * record has reloaded, if it is still lost then (removedFrom). A 403 is send()'s (W36 after the
    * reload). Anything else keeps the sheet open with W2: nothing was typed, so W1 doesn't fit.
    */
   async function confirmRemove(key: number, patient: string, note: string) {
@@ -333,6 +341,7 @@ export default function Patients(props: PatientsProps) {
     if (answer.ok || answer.status === 404 || answer.status === 409) {
       setDetail((d) => (d?.id === patient && d.record ? { ...d, record: { ...d.record, consultations: d.record.consultations.filter((c) => c.id !== note) } } : d));
       afterSave.current = true;
+      removedFrom.current = patient;
       close();
       refresh();
       return;
@@ -457,8 +466,10 @@ export default function Patients(props: PatientsProps) {
   useEffect(() => {
     if (!restore.current || sheet) return;
     restore.current = false;
+    const note = removedFrom.current !== '' && removedFrom.current === selected && !!addNote.current?.isConnected;
+    removedFrom.current = '';
     const active = document.activeElement;
-    if (!active || active === document.body || !active.isConnected) (selected ? nameHeading : heading).current?.focus();
+    if (!active || active === document.body || !active.isConnected) (note ? addNote : selected ? nameHeading : heading).current?.focus();
   }, [sheet, view, detail?.record]);
 
   const title = (
