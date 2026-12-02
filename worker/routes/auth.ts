@@ -185,6 +185,9 @@ export async function postLogin(ctx: Ctx): Promise<Response> {
   const hashBefore = await ctx.accounts.pinHashOf(phone);
   // An unknown number, a wrong PIN or a wrong code: the same work and the same answer (T20).
   const result = codeOk ? await ctx.accounts.signIn(phone, pin) : await wrongCode(ctx, phone, pin);
+  // An account with no PIN yet (a seeded admin before admin-setup): the library refuses it before
+  // any hash, so its PIN is checked here, which costs the dummy hash an unknown number's does (T20).
+  if (codeOk && !result.ok && result.userId !== null && hashBefore === null) await ctx.accounts.checkPin(result.userId, pin);
   if (result.ok && (await ctx.accounts.pinHashOf(phone)) !== hashBefore) {
     await ctx.accounts.endAll(result.started.userId);
     throw new HttpError(401, 'invalid_login');
@@ -294,16 +297,15 @@ export async function postLogout(ctx: Ctx): Promise<Response> {
  * The PIN again, for a step that can't be undone: log out everywhere, or delete the account. A
  * wrong PIN counts toward the number's lockout, as a log-in's does (T2). From the third lockout
  * on, a PIN is checked only with a code (T24), and these routes take none: the owner logs in again
- * with one first, which clears the record (auth-4). A right PIN takes its try back.
+ * with one first, which clears the record (auth-4). A right PIN takes its try back. An account
+ * with no number has no lockout to count its tries, so its PIN is never checked: it gets a wrong
+ * PIN's answer. None has one today: sign-up and the seed set the number, and nothing removes it.
  */
 export async function confirmPin(ctx: Ctx, caller: Caller, pin: string): Promise<void> {
   const { env } = ctx;
   const phone = await ctx.accounts.phoneOf(caller.userId);
-  const key = phone ? await phoneKey(env, phone) : null;
-  if (!key) {
-    if (!(await ctx.accounts.checkPin(caller.userId, pin))) throw new HttpError(401, 'invalid_pin');
-    return;
-  }
+  if (!phone) throw new HttpError(401, 'invalid_pin');
+  const key = await phoneKey(env, phone);
   if ((await standing(env.DB, key, ctx.now)).needsCode) throw new HttpError(401, 'code_needed');
   const attempt = await beginAttempt(env.DB, key, ctx.now);
   if (!attempt.counted) throw locked(attempt.lockedMs);
