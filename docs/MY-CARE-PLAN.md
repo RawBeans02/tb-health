@@ -1162,6 +1162,18 @@ Every run is local, through the guard (`GUARD_NO_DOCKER=1 _handoff/lowmem-run.sh
   - only `tbph-lang` in storage.
 - Build checks: a `TBPH_CARE=false` build has no `/care` pages, no care strings and no `/api/` references; the release gate refuses `TBPH_CARE=true` for Pages.
 
+*As built, the pages against the real Worker:* most browser tests answer `/api` from a stub (`tests/e2e/care/api.ts`). `npm run test:care-real` (`tests/e2e/care-real/`) runs the pages against `worker/index.ts` instead, with no stub and no request interception:
+- It makes the alpha's care build, then runs the Worker on `wrangler dev` with a fresh local D1 and `ENVIRONMENT=local`. The Worker serves the pages and the API at one origin, as on the alpha.
+- It runs over https, with a certificate made for the run: WebKit keeps no `Secure` cookie, so no `__Host-` session cookie, from a plain-http page.
+- Data goes in through the API and the scripts as an admin puts it in: the seeded admin's first PIN, the allow-list, an invitation and the verification. Numbers are made-up `+6390000008NN` ones, and names hold "Sample".
+- `flows.spec.ts` runs five flows in order, on Chromium (`care-real`) and WebKit (`care-real-webkit`):
+  1. A patient signs up, adds a medicine, marks the dose, saves How I feel, logs out and back in.
+  2. A health worker signs up with an invitation and is verified; the patient shares with the worker's code; the worker opens the record and logs a check-in.
+  3. The patient downloads their data with the PIN.
+  4. Log out everywhere.
+  5. The patient deletes their account.
+- Every browser context is watched as the stubbed tests' are: no request to another origin and no private value in an address. Flows 1 and 2 also check that the page keeps nothing but `tbph-lang` in storage and no cookie it can read. At the end, the Worker's log is checked for T10, and the plain sample is rebuilt.
+
 ### 8.5 On the alpha (after deploys, owner-run)
 
 - `post-deploy-check` in care mode (2.6).

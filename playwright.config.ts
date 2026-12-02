@@ -14,8 +14,12 @@ import { testPort } from './scripts/test-port.mjs';
 // My care's tests (tests/e2e/care/) run against a care build through `npm run test:care`, which
 // builds the sample with TBPH_CARE=true, runs the care project, then builds the sample again. Its
 // other projects are care-webkit, care-iphone and care-pixel, one per guarded job:
-// `npm run test:care -- --project=care-webkit`.
+// `npm run test:care -- --project=care-webkit`. The same pages against the real Worker
+// (tests/e2e/care-real/) run through `npm run test:care-real`, which starts the Worker on a fresh
+// local D1, serving the care build and the API at one origin, and sets TBPH_CARE_REAL_BASE to it:
+// projects care-real and care-real-webkit.
 const port = testPort();
+const careReal = process.env.TBPH_CARE_REAL_BASE;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -37,8 +41,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /(pwa|no-check|phone)\.spec\.ts|[\\/]care[\\/]/ },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: /(pwa|no-check|phone)\.spec\.ts|[\\/]care[\\/]/ },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /(pwa|no-check|phone)\.spec\.ts|[\\/]care(-real)?[\\/]/ },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: /(pwa|no-check|phone)\.spec\.ts|[\\/]care(-real)?[\\/]/ },
     { name: 'pwa', use: { ...devices['Desktop Chrome'], serviceWorkers: 'allow' }, testMatch: /pwa\.spec\.ts/ },
     // Against a build without Check (Q9): run through `npm run test:no-check`, which builds it.
     { name: 'no-check', use: { ...devices['Desktop Chrome'] }, testMatch: /no-check\.spec\.ts/ },
@@ -63,13 +67,22 @@ export default defineConfig({
     // with Save in view, and a health worker's list. Emulated, so the real-phone checks (8.6) stand.
     { name: 'care-iphone', use: { ...devices['iPhone 13'] }, grep: /@phone/, testMatch: /[\\/]care[\\/].*\.spec\.ts/ },
     { name: 'care-pixel', use: { ...devices['Pixel 7'] }, grep: /@phone/, testMatch: /[\\/]care[\\/].*\.spec\.ts/ },
+    // My care's pages against the real Worker (tests/e2e/care-real/): no stub, every /api request
+    // reaches it. Run through `npm run test:care-real`, which serves pages and API at TBPH_CARE_REAL_BASE,
+    // over https with a certificate made for the run, which the browser takes unchecked; without
+    // it the specs skip. Chromium, then WebKit as its own guarded job.
+    { name: 'care-real', use: { ...devices['Desktop Chrome'], baseURL: careReal ?? 'https://127.0.0.1:8793', ignoreHTTPSErrors: true }, testMatch: /[\\/]care-real[\\/].*\.spec\.ts/ },
+    { name: 'care-real-webkit', use: { ...devices['Desktop Safari'], baseURL: careReal ?? 'https://127.0.0.1:8793', ignoreHTTPSErrors: true }, testMatch: /[\\/]care-real[\\/].*\.spec\.ts/ },
     // Real phone settings (user agent, touch, screen) on the @phone smoke set (audit B42).
-    { name: 'iphone', use: { ...devices['iPhone 13'] }, grep: /@phone/, testIgnore: /(pwa|no-check)\.spec\.ts|[\\/]care[\\/]/ },
-    { name: 'pixel', use: { ...devices['Pixel 7'] }, grep: /@phone/, testIgnore: /(pwa|no-check)\.spec\.ts|[\\/]care[\\/]/ },
+    { name: 'iphone', use: { ...devices['iPhone 13'] }, grep: /@phone/, testIgnore: /(pwa|no-check)\.spec\.ts|[\\/]care(-real)?[\\/]/ },
+    { name: 'pixel', use: { ...devices['Pixel 7'] }, grep: /@phone/, testIgnore: /(pwa|no-check)\.spec\.ts|[\\/]care(-real)?[\\/]/ },
   ],
-  webServer: {
-    command: `node scripts/serve-dist.mjs --port ${port}`,
-    url: `http://127.0.0.1:${port}/`,
-    reuseExistingServer: !process.env.CI,
-  },
+  // A run against the real Worker needs no static server: the Worker serves the pages (care-real).
+  webServer: careReal
+    ? undefined
+    : {
+        command: `node scripts/serve-dist.mjs --port ${port}`,
+        url: `http://127.0.0.1:${port}/`,
+        reuseExistingServer: !process.env.CI,
+      },
 });

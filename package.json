@@ -24,7 +24,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:no-check": "node scripts/test-no-check.mjs",
-    "test:care": "node scripts/test-care.mjs"
+    "test:care": "node scripts/test-care.mjs",
+    "test:care-real": "bash tests/e2e/care-real/run.sh"
   },
   "dependencies": {
     "@astrojs/preact": "6.1.1",

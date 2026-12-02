@@ -1,0 +1,40 @@
+// My care's pages against the real Worker (MY-CARE-PLAN 8.4), for tests/e2e/care-real/run.sh only:
+// worker/index.ts on `wrangler dev` with a local D1, serving the care build's dist/ and the API at
+// one origin, as the alpha does (scripts/care-config.mjs). There is no account_id, the database id
+// is a placeholder that names the local SQLite file, and nothing here deploys: none of it can
+// reach a Cloudflare account. The secrets are the API tests' made-up ones (run.sh's --env-file).
+{
+  "name": "tbph-care-real-tests",
+  "main": "../../../worker/index.ts",
+  // The newest date the cached runtime (workerd 1.20261019.1, Wrangler 4.151.3) supports.
+  "compatibility_date": "2026-10-15",
+  // node:crypto's scrypt for the PIN hash (worker/pin.ts), and the account library's needs.
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "observability": { "enabled": false },
+  // As the alpha's: the Worker runs for /api/* only; pages and files come straight from the
+  // built site, with its _headers, and an unknown address gets the nearest 404 page.
+  "assets": { "directory": "../../../dist", "binding": "ASSETS", "run_worker_first": ["/api/*"], "not_found_handling": "404-page" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tbph-care-local",
+      "database_id": "local-only-care-real",
+      "migrations_dir": "../../../migrations"
+    }
+  ],
+  // The public auth routes' per-client limit (review TB-R4), as the alpha declares it but with a
+  // limit the suite never reaches: every request comes from 127.0.0.1.
+  "ratelimits": [{ "name": "AUTH_LIMIT", "namespace_id": "20261202", "simple": { "limit": 10000, "period": 60 } }],
+  // ENVIRONMENT=local: the allow-list and the test code, as in the alpha. Over https, as the alpha
+  // is, with a throwaway certificate run.sh makes: WebKit keeps no Secure cookie, so no __Host-
+  // session cookie, from a plain-http page on 127.0.0.1. The pages' origin and SITE_ORIGIN are the
+  // same, so writes pass the origin check (T8).
+  "vars": {
+    "ENVIRONMENT": "local",
+    "SITE_ORIGIN": "https://127.0.0.1:8793",
+    "CARE_API": "on",
+    "PIN_COST": "alpha"
+  },
+  "dev": { "ip": "127.0.0.1", "port": 8793, "inspector_port": 9242, "local_protocol": "https" }
+}
