@@ -260,6 +260,20 @@ describe('the day-to-day entries (5.3)', () => {
     expect(raw.prepare('SELECT retracted_at, retracted_by FROM consultations WHERE id = ?').get(note.json.id)).toEqual({ retracted_at: null, retracted_by: null });
   });
 
+  it('refuses retracting a question once a health worker has answered it: 409 already_answered, and it stays with its answer (T15)', async () => {
+    const { a, b, worker, raw, db } = await world();
+    await addShare(db, { patientId: A } as unknown as PatientScope, W, 1, 'r');
+    const asked = (await a('POST', '/care/questions', { text: 'A sample question?' })).json.id;
+    expect((await worker('POST', `/worker/patients/${A}/questions/${asked}/answer`, { answer: 'Sample record fixture' })).status).toBe(200);
+    expect(await b('POST', `/care/questions/${asked}/retract`)).toEqual({ status: 404, json: { error: { code: 'not_found' } } });
+    expect(await a('POST', `/care/questions/${asked}/retract`)).toEqual({ status: 409, json: { error: { code: 'already_answered' } } });
+    expect((await a('GET', '/care')).json.questions).toEqual([expect.objectContaining({ id: asked, answer: 'Sample record fixture', answered_by_name: 'Sample worker' })]);
+    expect(raw.prepare('SELECT retracted_at FROM questions WHERE id = ?').get(asked)).toEqual({ retracted_at: null });
+    // An answered question retracted before this rule came in is refused as retracted already.
+    raw.prepare('UPDATE questions SET retracted_at = 1 WHERE id = ?').run(asked);
+    expect(await a('POST', `/care/questions/${asked}/retract`)).toEqual({ status: 409, json: { error: { code: 'already_retracted' } } });
+  });
+
   it('sets and clears the next visit; never before today', async () => {
     const { a } = await world();
     expect((await a('PUT', '/care/next-visit', { on: '2026-11-19' })).json.error.fields).toEqual({ on: 'before_today' });

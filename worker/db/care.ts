@@ -467,24 +467,28 @@ function nextVisitOnRetract(db: Db, scope: PatientScope, userId: string, id: str
 
 /**
  * Retracts an entry (plan 5.3): it stays, marked, never deleted (3.1). Only its author: for
- * consultations and results the author column says who; a question is always the patient's own.
- * A visit's next visit moves in the same batch (nextVisitOnRetract). 404 if it isn't the caller's;
- * 409 if it's retracted already.
+ * consultations and results the author column says who; a question is always the patient's own,
+ * but only while it has no answer, since the answer is the health worker's entry (T15). A visit's
+ * next visit moves in the same batch (nextVisitOnRetract). 404 if it isn't the caller's; 409
+ * `already_retracted` if it's retracted already, or `already_answered` for an answered question.
  */
 export async function retract(db: Db, scope: PatientScope, userId: string, table: Retractable, id: string, now: number): Promise<void> {
   const before = table === 'consultations' ? [nextVisitOnRetract(db, scope, userId, id, now)] : [];
   const update =
     table === 'questions'
-      ? db.prepare('UPDATE questions SET retracted_at = ?3 WHERE id = ?2 AND patient_id = ?1 AND retracted_at IS NULL RETURNING id').bind(scope.patientId, id, now)
+      ? db.prepare('UPDATE questions SET retracted_at = ?3 WHERE id = ?2 AND patient_id = ?1 AND retracted_at IS NULL AND answer IS NULL RETURNING id').bind(scope.patientId, id, now)
       : db.prepare(`UPDATE ${table} SET retracted_at = ?3, retracted_by = ?4 WHERE id = ?2 AND patient_id = ?1 AND author_id = ?4 AND retracted_at IS NULL RETURNING id`).bind(scope.patientId, id, now, userId);
   const results = await db.batch([...before, update, touch(db, scope, now)]);
   if (returned(results, before.length).length > 0) return;
   const owner = table === 'questions' ? '' : ' AND author_id = ?3';
+  const answer = table === 'questions' ? 'answer' : 'NULL AS answer';
   const row = await db
-    .prepare(`SELECT retracted_at FROM ${table} WHERE id = ?1 AND patient_id = ?2${owner}`)
+    .prepare(`SELECT retracted_at, ${answer} FROM ${table} WHERE id = ?1 AND patient_id = ?2${owner}`)
     .bind(...(table === 'questions' ? [id, scope.patientId] : [id, scope.patientId, userId]))
-    .first<{ retracted_at: number | null }>();
-  throw row ? new HttpError(409, 'already_retracted') : new HttpError(404, 'not_found');
+    .first<{ retracted_at: number | null; answer: string | null }>();
+  if (!row) throw new HttpError(404, 'not_found');
+  if (row.retracted_at === null && row.answer !== null) throw new HttpError(409, 'already_answered');
+  throw new HttpError(409, 'already_retracted');
 }
 
 // --- The next visit, feelings, missed doses, weights, household ------------------------------
