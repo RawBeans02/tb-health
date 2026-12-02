@@ -50,6 +50,7 @@ The owner's picks on the last open items of the pre-alpha review of ca11f82 (1 D
 ### MC17. "Log out everywhere" on the account page
 - **Review TB-R13:** the account page gets "Log out everywhere". It asks for the PIN and ends every session of the account (`POST /auth/logout-all`).
 - **Not yet:** correcting an entry by retract and re-enter comes before the live site, with its wording in the owner's next wording batch.
+- **Since:** that wording is MC20 (2 Dec 2026), and correcting an entry is built (3 Dec 2026).
 - **W74, the button, also the sheet's confirm button:** "Log out everywhere" / "Mag-log out sa lahat ng device"
 - **W75, the sheet's title:** "Log out everywhere?" / "Mag-log out sa lahat ng device?"
 - **W76, the sheet's text:** "This logs you out on every phone and computer, this one too. Enter your PIN to confirm." / "Ila-log out ka nito sa bawat phone at computer, pati na sa isang ito. Ilagay ang iyong PIN para kumpirmahin."
