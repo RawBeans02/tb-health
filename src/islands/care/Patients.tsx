@@ -9,9 +9,10 @@
 // chosen patient lives here, never in the URL).
 //
 // The sheets (DR:147-197; D9, D11) are My care's FormSheet: Add a patient (my code as text, or
-// theirs scanned or typed), Add a note, Update stage, Log a check-in and Answer. A failed save
-// keeps the sheet open with what was typed (P:801); a saved one reloads the list and the record,
-// and a redeemed code opens the new patient's record (DB5).
+// theirs scanned or typed), Add a note, Update stage, Log a check-in and Answer, and the confirmation
+// before a health worker removes their own note (MC20). A failed save keeps the sheet open with
+// what was typed (P:801); a saved one reloads the list and the record, and a redeemed code opens
+// the new patient's record (DB5).
 import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { careChecked, careFeel, careKind, careStage, careWhy } from '../../content/mycare.ts';
@@ -21,7 +22,7 @@ import { api, type ApiAnswer } from '../../lib/care/api.ts';
 import { fmtDate, manilaDate, stripSteps } from '../../lib/care/format.ts';
 import { LIMITS } from '../../lib/care/limits.ts';
 import { lockedMinutes, unavailable } from '../../lib/care/login.ts';
-import { dot, groups, lastFollow, rowMeta, shown, whyLine, type Filter, type PatientList, type PatientRecord } from '../../lib/care/patients.ts';
+import { dot, groups, lastFollow, rowMeta, shown, whyLine, type Filter, type Group, type PatientList, type PatientRecord } from '../../lib/care/patients.ts';
 import type { Lang } from '../../lib/i18n.ts';
 import { Field, FormSheet, PickList } from './FormSheet.tsx';
 import { useIdle } from './idle.ts';
@@ -50,6 +51,9 @@ export interface PatientsProps {
   /** W1, a save that fails (W41), and W5, text too long with {max} (W42): My care's lines. */
   eSave: string;
   eTooLong: string;
+  /** Remove, the health worker's own note's control and its sheet's button, and W2, a removal that fails (MC20): My care's lines, as W1 is. */
+  remove: string;
+  eMark: string;
   /** W23, a patient code no good (W44), and W20, too many tries (W45): the account page's lines. */
   eCodeInvalid: string;
   eLocked: string;
@@ -67,8 +71,10 @@ const WIDE = '(min-width: 64em)';
 type View = { kind: 'loading' } | { kind: 'failed' } | { kind: 'gate' } | { kind: 'notAllowed' } | { kind: 'list'; list: PatientList };
 type Detail = { id: string; record: PatientRecord | null; failed: false | 'eOffline' | 'eUnavailable' } | null;
 
-/** The sheets (DR:147-197), one at a time. */
-type SheetKind = 'add' | 'note' | 'stage' | 'follow' | 'answer';
+/** The sheets (DR:147-197), one at a time, and the confirmation before a Remove (MC20). */
+type SheetKind = 'add' | 'note' | 'stage' | 'follow' | 'answer' | 'remove';
+/** The note a Remove sheet takes back, as its row showed it when the sheet opened. */
+type Removal = Group['items'][number] & { noteId: string };
 interface Sheet {
   kind: SheetKind;
   /** A new one for each opening, so a sheet opened as the last one closes starts fresh (P:805). */
@@ -101,12 +107,16 @@ export default function Patients(props: PatientsProps) {
   const [busy, setBusy] = useState(false);
   const [sheetError, setError] = useState({ text: '', n: 0 });
   const [myCode, setMyCode] = useState<MyCode>({ state: 'loading' });
+  // The note the Remove sheet is for, while it's open (MC20).
+  const [removal, setRemoval] = useState<Removal | null>(null);
   // A new number for each tap on "Scan their code": each tap starts the camera afresh (P:839).
   const [scanTap, setScanTap] = useState(0);
   const counter = useRef(0);
   const content = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const nameHeading = useRef<HTMLHeadingElement>(null);
+  // "Add a note": where focus goes once a Remove sheet has taken its note away.
+  const addNote = useRef<HTMLButtonElement>(null);
   // Set by the person's own action, so a fresh visit doesn't pull focus past the header.
   const moveFocus = useRef<'h1' | 'name' | null>(null);
   // After a save: once the sheet has gone and the reloaded record has landed, focus that was lost
@@ -182,6 +192,7 @@ export default function Patients(props: PatientsProps) {
     counter.current += 1;
     setSheet(null);
     setForm({});
+    setRemoval(null);
     setChosen('');
     setDetail(null);
     setFilter('all');
@@ -296,6 +307,45 @@ export default function Patients(props: PatientsProps) {
     setSheetError(refused(answer) || props.eSave);
   }
 
+  /** A note's Remove (MC20): the confirmation sheet, for that note as its row shows it now. */
+  function openRemove(item: Removal) {
+    setRemoval(item);
+    openSheet('remove', {});
+  }
+
+  /**
+   * The Remove sheet's Remove (MC20): the health worker takes back their own note, with no PIN.
+   * Taken back, or gone already (409), or the share stopped (SHARED's 404): the note leaves the
+   * record at once, so the sheet's opener has gone when the sheet does and focus goes to "Add a
+   * note" (fallbackFocus), and the list and the record reload. A 403 is send()'s (W36 after the
+   * reload). Anything else keeps the sheet open with W2: nothing was typed, so W1 doesn't fit.
+   */
+  async function confirmRemove(key: number, patient: string, note: string) {
+    setBusy(true);
+    setSheetError('');
+    const answer = await api('POST', `/worker/patients/${patient}/notes/${note}/retract`, {});
+    // Closed while the server answered: the answer changes nothing on screen but the data.
+    if (counter.current !== key) {
+      if (answer.ok) refresh();
+      return;
+    }
+    setBusy(false);
+    if (answer.ok || answer.status === 404 || answer.status === 409) {
+      setDetail((d) => (d?.id === patient && d.record ? { ...d, record: { ...d.record, consultations: d.record.consultations.filter((c) => c.id !== note) } } : d));
+      afterSave.current = true;
+      close();
+      refresh();
+      return;
+    }
+    if (answer.status === 401) return signedOut();
+    if (answer.status === 403) {
+      close();
+      void load();
+      return;
+    }
+    setSheetError(props.eMark);
+  }
+
   /** W20's line (W45), as the account page words it: eLocked1 for one minute, both filled (its Filipino has {minutes}). */
   function locked(retryAfter: number | undefined): string {
     const minutes = lockedMinutes(retryAfter);
@@ -333,6 +383,7 @@ export default function Patients(props: PatientsProps) {
       return void redeem(sheet.key, v('code'));
     }
     if (!selected) return close();
+    if (sheet.kind === 'remove') return removal ? void confirmRemove(sheet.key, selected, removal.noteId) : close();
     if (sheet.kind === 'note') {
       if (!v('notes')) return setSheetError(t.eNote);
       const body = { notes: v('notes'), ...(v('next') ? { next_visit_on: v('next') } : {}) };
@@ -370,6 +421,7 @@ export default function Patients(props: PatientsProps) {
       counter.current += 1;
       setSheet(null);
       setForm({});
+      setRemoval(null);
       setDetail(null);
       setView({ kind: 'loading' });
       void load();
@@ -561,14 +613,14 @@ export default function Patients(props: PatientsProps) {
   /** The open sheet (DR:147-197). Add a patient's first tab has no Save, and Close for Cancel. */
   function sheetView(open: Sheet) {
     const tab = form.tab === 'scan' ? 'scan' : 'mine';
-    const titles: Record<SheetKind, string> = { add: t.addPatient, note: t.noteH, stage: t.changeStage, follow: t.followBtn, answer: t.ansH };
+    const titles: Record<SheetKind, string> = { add: t.addPatient, note: t.noteH, stage: t.changeStage, follow: t.followBtn, answer: t.ansH, remove: t.removeH };
     const mine = open.kind === 'add' && tab === 'mine';
     return (
       <FormSheet
         key={open.key}
         title={titles[open.kind]}
         cancelLabel={mine ? t.close : t.cancel}
-        saveLabel={mine ? undefined : open.kind === 'add' ? t.add : t.save}
+        saveLabel={mine ? undefined : open.kind === 'add' ? t.add : open.kind === 'remove' ? props.remove : t.save}
         busy={busy}
         error={sheetError.text}
         errorKey={sheetError.n}
@@ -577,8 +629,20 @@ export default function Patients(props: PatientsProps) {
         onClose={close}
         onClosed={() => closed(open.key)}
         background={content}
-        fallbackFocus={selected ? nameHeading : heading}
+        // A removed note has gone with its Remove: focus goes to "Add a note".
+        fallbackFocus={open.kind === 'remove' ? addNote : selected ? nameHeading : heading}
       >
+        {open.kind === 'remove' && removal && (
+          // MC20: the note as its row shows it, then W81. No fields, so Remove is the one choice.
+          <>
+            <div class="c-entry">
+              {removal.meta && <span class="c-entry-meta">{removal.meta}</span>}
+              <span class="c-name c-wrap-any">{removal.title}</span>
+              {removal.body && <span class="c-body-17 c-wrap-any">{removal.body}</span>}
+            </div>
+            <p class="c-body">{t.removeText}</p>
+          </>
+        )}
         {open.kind === 'add' && (
           <>
             <div class="c-seg c-seg--2" role="group" aria-label={t.addPatient}>
@@ -738,11 +802,16 @@ export default function Patients(props: PatientsProps) {
             {group.items.length > 0 ? (
               <ul class="c-list">
                 {group.items.map((item, i) => (
-                  <li key={i}>
+                  // A note by its id: a removed one takes its row, and its Remove, with it.
+                  <li key={item.noteId ?? i}>
                     <div class="c-row c-row--top">
                       <div class="c-entry">
-                        {item.meta && <span class="c-entry-meta">{item.meta}</span>}
-                        <span class="c-name c-wrap-any" id={item.questionId ? `q-${item.questionId}` : undefined}>
+                        {item.meta && (
+                          <span class="c-entry-meta" id={item.noteId ? `note-${item.noteId}-meta` : undefined}>
+                            {item.meta}
+                          </span>
+                        )}
+                        <span class="c-name c-wrap-any" id={item.questionId ? `q-${item.questionId}` : item.noteId ? `note-${item.noteId}-title` : undefined}>
                           {item.title}
                         </span>
                         {item.body && <span class="c-body-17 c-wrap-any">{item.body}</span>}
@@ -751,6 +820,12 @@ export default function Patients(props: PatientsProps) {
                         // Which question each Answer is for, read with it (DR:130's act).
                         <button type="button" class="c-link" aria-describedby={`q-${item.questionId}`} onClick={() => openSheet('answer', { qid: item.questionId!, q: item.title, answer: '' })}>
                           {t.ansBtn}
+                        </button>
+                      )}
+                      {item.noteId && (
+                        // Only on the health worker's own note (T15), described by its date line and title.
+                        <button type="button" class="c-link" aria-describedby={`note-${item.noteId}-meta note-${item.noteId}-title`} onClick={() => openRemove(item as Removal)}>
+                          {props.remove}
                         </button>
                       )}
                     </div>
@@ -762,7 +837,7 @@ export default function Patients(props: PatientsProps) {
             )}
           </section>
         ))}
-        <button type="button" class="c-btn c-btn-sm c-start" onClick={() => openSheet('note', { notes: '', next: '' })}>
+        <button type="button" class="c-btn c-btn-sm c-start" ref={addNote} onClick={() => openSheet('note', { notes: '', next: '' })}>
           {t.noteH}
         </button>
       </>

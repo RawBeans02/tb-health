@@ -7,7 +7,7 @@ import { CHECK_IN_HOWS, COMPLAINT_DAYS, FLAG_DAYS, RULE_DAYS, STAGES } from '../
 import { days, dueOn, progress, stageOn, takenOn } from '../record.ts';
 import { needsCheckIn, type RuleAnswer, type RuleStatus } from '../rule.ts';
 import { audit, auditWhen, type AuditAction } from '../db/audit.ts';
-import { addCheckIn, addConsultation, addMedicine, answerQuestion, endMedicine, setStage, type Also } from '../db/care.ts';
+import { addCheckIn, addConsultation, addMedicine, answerQuestion, endMedicine, retract, setStage, type Also } from '../db/care.ts';
 import type { Stmt } from '../db/d1.ts';
 import { clearFailures, failRedeem, redeemPatientCode, stopShare } from '../db/sharing.ts';
 import { patientRecord, shareGuard, workerList } from '../db/worker-view.ts';
@@ -180,6 +180,23 @@ export async function postNote(ctx: Ctx): Promise<Response> {
   const entry = { seenOn: day, place: null, seenBy: worker.name, notes: notes as string, nextVisitOn: nextVisitOn ?? null };
   const id = await whileShared(ctx, () => addConsultation(ctx.env.DB, scoped(ctx), { userId: worker.userId, role: 'worker' }, entry, ctx.now, inShare(ctx, audited(ctx, 'note_added', 'consultations'))));
   return json(201, { id });
+}
+
+/**
+ * POST /worker/patients/{pid}/notes/{id}/retract: the health worker takes back their own note (T15),
+ * once; another health worker's note or the patient's own visit is 404. As the patient's retract: the
+ * note stays, marked (3.1), and a next visit it set moves (B7). Audited, on the retract's own condition.
+ */
+export async function postNoteRetract(ctx: Ctx): Promise<Response> {
+  new Fields(ctx.body, []).done();
+  const id = ctx.params['id'] ?? '';
+  const worker = signedIn(ctx).userId;
+  const scope = scoped(ctx);
+  const also: Also = (note) => [
+    auditWhen(ctx.env.DB, ctx.now, ctx.requestId, { actorId: worker, actorRole: 'worker', action: 'entry_retracted', patientId: scope.patientId, target: `consultations:${note}` }, 'EXISTS (SELECT 1 FROM consultations WHERE id = ?8 AND patient_id = ?4 AND author_id = ?2 AND retracted_at IS NULL)', note),
+  ];
+  await whileShared(ctx, () => retract(ctx.env.DB, scope, worker, 'consultations', id, ctx.now, inShare(ctx, also)));
+  return json(200, { id, retracted: true });
 }
 
 /** POST /worker/patients/{pid}/stage: from today, set by the worker (decision 4). */

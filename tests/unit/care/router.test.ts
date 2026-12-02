@@ -96,6 +96,7 @@ describe('the route table (5.5)', () => {
       'worker_patient_add POST /worker/patients WORKER',
       'worker_patient GET /worker/patients/{pid} SHARED',
       'worker_note POST /worker/patients/{pid}/notes SHARED',
+      'worker_note_retract POST /worker/patients/{pid}/notes/{id}/retract SHARED',
       'worker_stage POST /worker/patients/{pid}/stage SHARED',
       'worker_checkin POST /worker/patients/{pid}/check-ins SHARED',
       'worker_answer POST /worker/patients/{pid}/questions/{qid}/answer SHARED',

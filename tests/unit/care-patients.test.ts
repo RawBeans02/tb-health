@@ -99,7 +99,10 @@ describe("the record's groups (Doctor.dc.html:94-139, :349; DB20)", () => {
       ],
       medicines: [{ id: 'm1', name: 'Sample tablet', amount: '1 tablet', note: null, times: ['07:00', '19:30'] }],
       results: [{ id: 'r1', result_on: '2026-11-02', kind: 'xpert', text: 'Sample result' }],
-      consultations: [{ id: 'v1', seen_on: '2026-11-03', place: 'Sample health center', seen_by: null, notes: 'Sample notes.', next_visit_on: '2026-12-01' }],
+      consultations: [
+        { id: 'v1', seen_on: '2026-11-03', place: 'Sample health center', seen_by: null, notes: 'Sample notes.', next_visit_on: '2026-12-01', mine: false },
+        { id: 'v2', seen_on: '2026-11-02', place: null, seen_by: 'Sample nurse', notes: 'Sample note.', next_visit_on: null, mine: true },
+      ],
       weights: [{ weighed_on: '2026-11-20', kg: 52.5 }, { weighed_on: '2026-11-01', kg: 50 }],
       weight_first: { weighed_on: '2026-11-01', kg: 50 },
       household: { total: 4, under_5: 1, checked: 'some' },
@@ -115,7 +118,11 @@ describe("the record's groups (Doctor.dc.html:94-139, :349; DB20)", () => {
     ]);
     expect(items['Medicines']).toEqual([{ meta: '7:00 AM, 7:30 PM', title: 'Sample tablet', body: '1 tablet' }]);
     expect(items['Results']).toEqual([{ meta: 'Nov 2, 2026', title: 'Sputum test (Xpert)', body: 'Sample result' }]);
-    expect(items['Consultations']).toEqual([{ meta: 'Nov 3, 2026, Sample health center', title: 'Consultation', body: 'Sample notes. Next visit: Dec 1, 2026.' }]);
+    // The health worker's own note carries its id, for its Remove (T15; MC20); another's doesn't.
+    expect(items['Consultations']).toEqual([
+      { meta: 'Nov 3, 2026, Sample health center', title: 'Consultation', body: 'Sample notes. Next visit: Dec 1, 2026.' },
+      { meta: 'Nov 2, 2026', title: 'Sample nurse', body: 'Sample note.', noteId: 'v2' },
+    ]);
     expect(items['Weight']).toEqual([
       { meta: 'Nov 20, 2026', title: '52.5 kg', body: 'Up 2.5 kg since Nov 1, 2026' },
       { meta: 'Nov 1, 2026', title: '50.0 kg', body: '' },

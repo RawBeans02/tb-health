@@ -469,11 +469,12 @@ function nextVisitOnRetract(db: Db, scope: PatientScope, userId: string, id: str
  * Retracts an entry (plan 5.3): it stays, marked, never deleted (3.1). Only its author: for
  * consultations and results the author column says who; a question is always the patient's own,
  * but only while it has no answer, since the answer is the health worker's entry (T15). A visit's
- * next visit moves in the same batch (nextVisitOnRetract). 404 if it isn't the caller's; 409
- * `already_retracted` if it's retracted already, or `already_answered` for an answered question.
+ * next visit moves in the same batch (nextVisitOnRetract), a health worker's note's too. 404 if it
+ * isn't the caller's; 409 `already_retracted` if it's retracted already, or `already_answered` for
+ * an answered question. `also` (a health worker's share check and audit row) goes first in the batch.
  */
-export async function retract(db: Db, scope: PatientScope, userId: string, table: Retractable, id: string, now: number): Promise<void> {
-  const before = table === 'consultations' ? [nextVisitOnRetract(db, scope, userId, id, now)] : [];
+export async function retract(db: Db, scope: PatientScope, userId: string, table: Retractable, id: string, now: number, also: Also = none): Promise<void> {
+  const before = [...also(id), ...(table === 'consultations' ? [nextVisitOnRetract(db, scope, userId, id, now)] : [])];
   const update =
     table === 'questions'
       ? db.prepare('UPDATE questions SET retracted_at = ?3 WHERE id = ?2 AND patient_id = ?1 AND retracted_at IS NULL AND answer IS NULL RETURNING id').bind(scope.patientId, id, now)

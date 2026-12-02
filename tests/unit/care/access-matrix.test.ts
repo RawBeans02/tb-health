@@ -38,6 +38,8 @@ interface Ids {
   result: string;
   question: string;
   share: string;
+  /** A note by SW, the health worker with the shares: the one entry SW can take back (T15). */
+  note: string;
 }
 
 async function world() {
@@ -64,8 +66,9 @@ async function world() {
     raw.prepare("INSERT INTO consultations (id, patient_id, seen_on, notes, author_id, author_role, created_at) VALUES (?, ?, '2026-11-01', 'Sample record fixture', ?, 'patient', 0)").run(`madeUpConsultation${n}`, patient, patient);
     raw.prepare("INSERT INTO results (id, patient_id, result_on, kind, text, author_id, author_role, created_at) VALUES (?, ?, '2026-11-01', 'xpert', 'Sample record fixture', ?, 'patient', 0)").run(`madeUpResult${n}`, patient, patient);
     raw.prepare("INSERT INTO questions (id, patient_id, text, asked_at) VALUES (?, ?, 'Sample record fixture', 0)").run(`madeUpQuestion${n}`, patient);
+    raw.prepare("INSERT INTO consultations (id, patient_id, seen_on, notes, author_id, author_role, created_at) VALUES (?, ?, '2026-11-01', 'Sample record fixture', ?, 'worker', 0)").run(`madeUpNote${n}`, patient, ID.SW);
     const share = (raw.prepare('SELECT id FROM shares WHERE patient_id = ? AND worker_id = ? AND revoked_at IS NULL').get(patient, ID.SW) as { id: string }).id;
-    return { time: `madeUpTime${n}`, medicine, consultation: `madeUpConsultation${n}`, result: `madeUpResult${n}`, question: `madeUpQuestion${n}`, share };
+    return { time: `madeUpTime${n}`, medicine, consultation: `madeUpConsultation${n}`, result: `madeUpResult${n}`, question: `madeUpQuestion${n}`, share, note: `madeUpNote${n}` };
   };
   const a = ids(ID.A, 1);
   const b = ids(ID.B, 2);
@@ -123,6 +126,7 @@ const PATHS: Record<string, (a: Ids) => string> = {
   worker_patient_add: () => '/worker/patients',
   worker_patient: () => `/worker/patients/${ID.A}`,
   worker_note: () => `/worker/patients/${ID.A}/notes`,
+  worker_note_retract: (a) => `/worker/patients/${ID.A}/notes/${a.note}/retract`,
   worker_stage: () => `/worker/patients/${ID.A}/stage`,
   worker_checkin: () => `/worker/patients/${ID.A}/check-ins`,
   worker_answer: (a) => `/worker/patients/${ID.A}/questions/${a.question}/answer`,
@@ -143,8 +147,9 @@ const PATHS: Record<string, (a: Ids) => string> = {
 
 const REFUSALS = ['no_session', 'wrong_role', 'no_consent', 'not_verified', 'suspended', 'verified', 'no_rule'];
 
-/** The retracts: A's own entries, so A is let in and gets 200, not a 404 that would pass as let in. */
+/** The retracts: A's own entries, so A is let in and gets 200, not a 404 that would pass as let in; SW's own note, the same. */
 const RETRACTS = ['care_consultation_retract', 'care_result_retract', 'care_question_retract'];
+const WORKER_RETRACTS = ['worker_note_retract'];
 
 /** What a caller must get on a route with these rules: let in, or the router's refusal (5.2; DB1, DB2). */
 function expected(rules: readonly string[], who: Who): 'in' | [number, string] {
@@ -189,6 +194,7 @@ describe('the access matrix (8.3)', () => {
         if (want === 'in') {
           if (got.status >= 500 || (got.code !== undefined && REFUSALS.includes(got.code)) || (route.rules.includes('SHARED') && got.status === 404)) failures.push(`${where}, wanted in`);
           else if (who === 'A' && RETRACTS.includes(route.id) && got.status !== 200) failures.push(`${where}, wanted 200: the entry is A's own`);
+          else if (who === 'SW' && WORKER_RETRACTS.includes(route.id) && got.status !== 200) failures.push(`${where}, wanted 200: the note is SW's own`);
         } else if (got.status !== want[0] || got.code !== want[1]) failures.push(`${where}, wanted ${want.join(' ')}`);
       }
     }
@@ -200,10 +206,12 @@ describe('the access matrix (8.3)', () => {
     // SW shares with B too, so B's ids are real ones: only the mismatch with A's {pid} refuses them.
     expect(await call('SW', 'POST', `/worker/patients/${ID.A}/questions/${b.question}/answer`, { body: { answer: 'Sample record fixture' } })).toEqual({ status: 404, code: 'not_found' });
     expect(await call('SW', 'POST', `/worker/patients/${ID.A}/medicines/${b.medicine}/end`, { body: { ends_on: '2099-12-31' } })).toEqual({ status: 404, code: 'not_found' });
+    expect(await call('SW', 'POST', `/worker/patients/${ID.A}/notes/${b.note}/retract`)).toEqual({ status: 404, code: 'not_found' });
     expect(await call('SW', 'GET', `/worker/patients/${ID.C}`)).toEqual({ status: 404, code: 'not_found' });
     expect(await call('A', 'DELETE', `/care/shares/${b.share}`)).toEqual({ status: 404, code: 'not_found' });
     // The same calls with A's own ids get through.
     expect((await call('SW', 'POST', `/worker/patients/${ID.B}/questions/${b.question}/answer`, { body: { answer: 'Sample record fixture' } })).status).toBe(200);
+    expect((await call('SW', 'POST', `/worker/patients/${ID.B}/notes/${b.note}/retract`)).status).toBe(200);
   });
 
   it("answers production 404 on the alpha's own routes, the admin erase included, for every caller, as for an unknown path (5.3; review TB-R14)", async () => {

@@ -133,7 +133,7 @@ export interface PatientRecord {
   checkIns: { id: string; how: string; agreed: string; contacted_at: number; worker_name: string }[];
   questions: { id: string; text: string; asked_at: number; answer: string | null; answered_by_name: string | null; answered_at: number | null }[];
   results: { id: string; result_on: string; kind: ResultKind; text: string; author_role: string }[];
-  consultations: { id: string; seen_on: string; place: string | null; seen_by: string | null; notes: string; next_visit_on: string | null; author_role: string }[];
+  consultations: { id: string; seen_on: string; place: string | null; seen_by: string | null; notes: string; next_visit_on: string | null; author_role: string; mine: boolean }[];
   medicines: { id: string; name: string; amount: string | null; note: string | null; starts_on: string; ends_on: string | null; times: string[] }[];
   weights: { weighed_on: string; kg_tenths: number }[];
   weightFirst: { weighed_on: string; kg_tenths: number } | null;
@@ -173,8 +173,8 @@ export async function patientRecord(db: Db, scope: PatientScope, workerId: strin
     db.prepare('SELECT id, text, asked_at, answer, answered_by_name, answered_at FROM questions WHERE patient_id = ?1 AND retracted_at IS NULL ORDER BY asked_at DESC LIMIT ?2').bind(id, SHOWN.list),
     db.prepare('SELECT id, result_on, kind, text, author_role FROM results WHERE patient_id = ?1 AND retracted_at IS NULL ORDER BY result_on DESC, created_at DESC LIMIT ?2').bind(id, SHOWN.list),
     db
-      .prepare('SELECT id, seen_on, place, seen_by, notes, next_visit_on, author_role FROM consultations WHERE patient_id = ?1 AND retracted_at IS NULL ORDER BY seen_on DESC, created_at DESC LIMIT ?2')
-      .bind(id, SHOWN.list),
+      .prepare('SELECT id, seen_on, place, seen_by, notes, next_visit_on, author_role, author_id = ?3 AS mine FROM consultations WHERE patient_id = ?1 AND retracted_at IS NULL ORDER BY seen_on DESC, created_at DESC LIMIT ?2')
+      .bind(id, SHOWN.list, workerId),
     db
       .prepare(
         `SELECT m.id, m.name, m.amount, m.note, m.starts_on, m.ends_on, t.time_of_day FROM medicines m JOIN medicine_times t ON t.medicine_id = m.id
@@ -211,7 +211,8 @@ export async function patientRecord(db: Db, scope: PatientScope, workerId: strin
     checkIns: rowsOf(results, 7),
     questions: rowsOf(results, 8),
     results: rowsOf(results, 9),
-    consultations: rowsOf(results, 10),
+    // `mine`: this health worker's own note, the one entry they can take back (T15). Never who wrote it.
+    consultations: rowsOf<Omit<PatientRecord['consultations'][number], 'mine'> & { mine: number }>(results, 10).map((row) => ({ ...row, mine: row.mine === 1 })),
     medicines: [...medicines.values()],
     weights: rowsOf(results, 12),
     weightFirst: rowsOf<{ weighed_on: string; kg_tenths: number }>(results, 13)[0] ?? null,

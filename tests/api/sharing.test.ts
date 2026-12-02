@@ -4,7 +4,7 @@
 // can, so run.sh's T10 scan of the Worker's log covers them. The 429 tests use up the hour's
 // tries and then clear share_tries through write(), the one seam that changes D1 from outside.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { adminCookie, API_HEADERS, api, apiHeaders, freshCode, login, OTHER_PIN, patientCookie, phone, rows, sessionCookie, shownName, TEST_CODE, workerCookie, write } from './helpers.ts';
+import { adminCookie, API_HEADERS, api, apiHeaders, freshCode, login, OTHER_PIN, patientCookie, phone, PIN, rows, sessionCookie, shownName, TEST_CODE, workerCookie, write } from './helpers.ts';
 
 let admin = '';
 let patient = '';
@@ -125,6 +125,27 @@ describe("the health worker's writes (5.3; phase D's D6)", () => {
       'medicine_added',
       'medicine_ended',
     ]);
+  });
+
+  it("takes back the health worker's own note once on D1, audited; the patient's own visit is 404; the worker's download lists it (T15)", async () => {
+    const pid = rows<{ patient_id: string }>('SELECT patient_id FROM shares WHERE worker_id = ? AND revoked_at IS NULL', worker.id)[0]?.patient_id ?? '';
+    const P = `/worker/patients/${pid}`;
+    const note = (await api('POST', `${P}/notes`, { body: { notes: 'Sample record fixture note to take back' }, cookie: worker.cookie })).json.id;
+    const today = (await api('GET', '/care', { cookie: patient })).json.today;
+    const own = (await api('POST', '/care/consultations', { body: { seen_on: today, notes: 'Sample record fixture visit' }, cookie: patient })).json.id;
+    const listed = (await api('GET', P, { cookie: worker.cookie })).json.consultations as { id: string; mine: boolean }[];
+    expect([listed.find((c) => c.id === note)?.mine, listed.find((c) => c.id === own)?.mine]).toEqual([true, false]);
+    const back = await api('POST', `${P}/notes/${note}/retract`, { body: {}, cookie: worker.cookie });
+    expect([back.status, back.json]).toEqual([200, { id: note, retracted: true }]);
+    expect(apiHeaders(back)).toEqual(API_HEADERS);
+    expect((await api('POST', `${P}/notes/${note}/retract`, { body: {}, cookie: worker.cookie })).json).toEqual({ error: { code: 'already_retracted' } });
+    expect((await api('POST', `${P}/notes/${own}/retract`, { body: {}, cookie: worker.cookie })).json).toEqual({ error: { code: 'not_found' } });
+    expect(((await api('GET', P, { cookie: worker.cookie })).json.consultations as { id: string }[]).map((c) => c.id)).not.toContain(note);
+    expect(rows("SELECT target FROM audit_log WHERE actor_id = ? AND action = 'entry_retracted'", worker.id)).toEqual([{ target: `consultations:${note}` }]);
+    const file = await api('POST', '/me/export', { body: { pin: PIN }, cookie: worker.cookie });
+    expect(file.status).toBe(200);
+    expect((file.json.worker.entries as { id: string; kind: string }[]).filter((entry) => entry.id === note).map((entry) => entry.kind)).toEqual(['consultation', 'consultation_retracted']);
+    expect(file.text).not.toContain('Sample record fixture note to take back');
   });
 
   it('replaces the code: the old one names no one (T6); the admin sees one live share', async () => {

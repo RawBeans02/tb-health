@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PatientScope } from '../../../worker/access.ts';
 import { makeApp } from '../../../worker/app.ts';
 import { RECORD_CAPS } from '../../../worker/db/care.ts';
+import { exportWorker } from '../../../worker/db/export.ts';
 import { addPerson } from '../../../worker/db/people.ts';
 import { addShare } from '../../../worker/db/sharing.ts';
 import { ROUTES } from '../../../worker/routes/index.ts';
@@ -48,7 +49,7 @@ async function world() {
     return { status: response.status, json: text ? JSON.parse(text) : null };
   };
   const audit = () => raw.prepare("SELECT actor_id, actor_role, patient_id, action, target FROM audit_log WHERE actor_role = 'worker' AND action NOT IN ('record_viewed', 'signup', 'consent_agreed') ORDER BY id").all() as { action: string; target: string; patient_id: string }[];
-  return { db, raw, patient: as(A), worker: as(W), admin: as(ADMIN), audit };
+  return { db, raw, as, patient: as(A), worker: as(W), admin: as(ADMIN), audit };
 }
 
 beforeEach(() => {
@@ -121,6 +122,96 @@ describe("a health worker's notes, stage and medicines (5.3; DB11, DB21)", () =>
     expect([refused.status, refused.json.error.fields]).toEqual([422, { medicines: 'too_many' }]);
     expect((raw.prepare('SELECT count(*) AS n FROM medicines').get() as { n: number }).n).toBe(RECORD_CAPS.medicinesPerDay);
     expect(audit().filter((row) => row.action === 'medicine_added')).toHaveLength(RECORD_CAPS.medicinesPerDay);
+  });
+});
+
+describe("a health worker takes back their own note (T15; MC20)", () => {
+  const consultation = (raw: ReturnType<typeof sqlite>['raw'], id: string) =>
+    raw.prepare('SELECT retracted_at, retracted_by FROM consultations WHERE id = ?').get(id) as { retracted_at: number | null; retracted_by: string | null };
+
+  it("takes back their own note once, audited once: it leaves the record and the patient's Visits, and stays, marked; the record flags only their own as mine", async () => {
+    const { raw, patient, worker, audit } = await world();
+    const note = (await worker('POST', `${P}/notes`, { notes: 'Sample record fixture note' })).json.id;
+    const own = (await patient('POST', '/care/consultations', { seen_on: '2026-11-19', notes: 'Sample record fixture' })).json.id;
+    const before = (await worker('GET', P)).json.consultations;
+    expect(before.map((c: { id: string; mine: boolean }) => [c.id, c.mine])).toEqual([
+      [note, true],
+      [own, false],
+    ]);
+    // Who wrote it stays out of the answer: `mine` is all the page needs.
+    expect(JSON.stringify(before)).not.toContain(A);
+    expect(JSON.stringify(before)).not.toContain(W);
+    expect(await worker('POST', `${P}/notes/${note}/retract`)).toEqual({ status: 200, json: { id: note, retracted: true } });
+    expect(await worker('POST', `${P}/notes/${note}/retract`)).toEqual({ status: 409, json: { error: { code: 'already_retracted' } } });
+    expect((await worker('GET', P)).json.consultations.map((c: { id: string }) => c.id)).toEqual([own]);
+    expect((await patient('GET', '/care/records?kind=visits')).json.entries.map((c: { id: string }) => c.id)).toEqual([own]);
+    expect(consultation(raw, note)).toEqual({ retracted_at: NOW.getTime(), retracted_by: W });
+    expect(audit().map((row) => [row.action, row.target, row.patient_id])).toEqual([
+      ['note_added', `consultations:${note}`, A],
+      ['entry_retracted', `consultations:${note}`, A],
+    ]);
+  });
+
+  it("refuses another health worker's note, the patient's own visit and an unknown id as not theirs (404), with no audit row; each stays", async () => {
+    const { db, raw, as, patient, worker, audit } = await world();
+    const other = 'madeUpWorkerOther000000000000004';
+    raw.prepare('INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt) VALUES (?, ?, ?, 0, ?, ?)').run(other, 'account', `${other}@users.invalid`, 'x', 'x');
+    await addPerson(db, 0, 'r', { userId: other, role: 'worker', displayName: 'Sample midwife', lang: 'en', noticeVersion: 'care-draft-1', facilityId: 'sample-facility' });
+    raw.prepare('UPDATE workers SET verified_at = 1 WHERE user_id = ?').run(other);
+    await addShare(db, scope(A), other, 1, 'r');
+    const theirs = (await worker('POST', `${P}/notes`, { notes: 'Sample record fixture note' })).json.id;
+    const otherNote = (await as(other)('POST', `${P}/notes`, { notes: 'Sample record fixture other note' })).json.id;
+    const own = (await patient('POST', '/care/consultations', { seen_on: '2026-11-19', notes: 'Sample record fixture' })).json.id;
+    for (const id of [otherNote, own, 'madeUpConsultationUnknown0000001']) {
+      expect([id, await worker('POST', `${P}/notes/${id}/retract`)]).toEqual([id, { status: 404, json: { error: { code: 'not_found' } } }]);
+    }
+    expect((await worker('GET', P)).json.consultations.map((c: { id: string; mine: boolean }) => [c.id, c.mine]).sort()).toEqual(
+      [
+        [theirs, true],
+        [otherNote, false],
+        [own, false],
+      ].sort(),
+    );
+    expect(raw.prepare('SELECT count(*) AS n FROM consultations WHERE retracted_at IS NOT NULL').get()).toEqual({ n: 0 });
+    expect(audit().filter((row) => row.action === 'entry_retracted')).toEqual([]);
+  });
+
+  it("moves the next visit the note set, as the patient's own retract does (B7)", async () => {
+    const { patient, worker } = await world();
+    const note = (await worker('POST', `${P}/notes`, { notes: 'Sample record fixture note', next_visit_on: '2026-12-01' })).json.id;
+    expect((await patient('GET', '/care')).json.next_visit).toEqual({ on: '2026-12-01', place: null, place_id: null });
+    expect((await worker('POST', `${P}/notes/${note}/retract`)).status).toBe(200);
+    expect((await patient('GET', '/care')).json.next_visit).toBeNull();
+  });
+
+  it('is 404 once the patient has stopped sharing, before the router or inside the batch, and takes nothing back (review TB-R22)', async () => {
+    const { db, raw, patient, worker, audit } = await world();
+    const note = (await worker('POST', `${P}/notes`, { notes: 'Sample record fixture note' })).json.id;
+    // The race: "Stop sharing" lands after the router's check, just before the retract's batch.
+    const batch = db.batch.bind(db);
+    db.batch = async (statements) => {
+      if ((statements as unknown as { sql: string }[]).some((s) => s.sql.includes("json('share ended')"))) raw.prepare('UPDATE shares SET revoked_at = 1 WHERE patient_id = ?').run(A);
+      return batch(statements);
+    };
+    expect(await worker('POST', `${P}/notes/${note}/retract`)).toEqual({ status: 404, json: { error: { code: 'not_found' } } });
+    db.batch = batch;
+    // Stopped before the request: the router's own 404.
+    expect(await worker('POST', `${P}/notes/${note}/retract`)).toEqual({ status: 404, json: { error: { code: 'not_found' } } });
+    expect(consultation(raw, note)).toEqual({ retracted_at: null, retracted_by: null });
+    expect(audit().filter((row) => row.action === 'entry_retracted')).toEqual([]);
+    expect((await patient('GET', '/care/records?kind=visits')).json.entries.map((c: { id: string }) => c.id)).toEqual([note]);
+  });
+
+  it("lists the note they took back in the health worker's own export, as consultation_retracted", async () => {
+    const { db, worker } = await world();
+    const note = (await worker('POST', `${P}/notes`, { notes: 'Sample record fixture note' })).json.id;
+    expect((await worker('POST', `${P}/notes/${note}/retract`)).status).toBe(200);
+    const file = await exportWorker(db, W, NOW.getTime());
+    expect((file.worker?.entries ?? []).filter((row) => row['id'] === note).map((row) => [row['kind'], row['patient_id']])).toEqual([
+      ['consultation', A],
+      ['consultation_retracted', A],
+    ]);
+    expect(JSON.stringify(file)).not.toContain('Sample record fixture note');
   });
 });
 

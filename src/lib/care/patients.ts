@@ -58,7 +58,8 @@ export interface PatientRecord {
   check_ins: { id: string; how: string; agreed: string; contacted_at: string; worker_name: string }[];
   questions: { id: string; text: string; asked_at: string; answer: string | null; answered_by_name: string | null; answered_at: string | null }[];
   results: { id: string; result_on: string; kind: string; text: string }[];
-  consultations: { id: string; seen_on: string; place: string | null; seen_by: string | null; notes: string; next_visit_on: string | null }[];
+  /** `mine`: the health worker's own note, the one entry they can take back (T15). */
+  consultations: { id: string; seen_on: string; place: string | null; seen_by: string | null; notes: string; next_visit_on: string | null; mine?: boolean }[];
   medicines: { id: string; name: string; amount: string | null; note: string | null; times: string[] }[];
   weights: { weighed_on: string; kg: number }[];
   weight_first: { weighed_on: string; kg: number } | null;
@@ -151,7 +152,8 @@ export function lastFollow(record: PatientRecord, t: Words, labels: Labels, lang
 
 export interface Group {
   title: string;
-  items: { meta: string; title: string; body: string; questionId?: string }[];
+  /** `questionId` for an unanswered question's Answer; `noteId` for the health worker's own note's Remove (MC20). */
+  items: { meta: string; title: string; body: string; questionId?: string; noteId?: string }[];
 }
 
 /** The record's groups, in DR:349's order: how they feel, missed doses, check-ins, questions, medicines, results, consultations, weight, household. */
@@ -182,7 +184,12 @@ export function groups(record: PatientRecord, t: Words, labels: Labels, lang: La
     { title: t.gResults, items: record.results.map((r) => ({ meta: date(r.result_on), title: labels.kinds[r.kind] ?? r.kind, body: r.text })) },
     {
       title: t.gConsults,
-      items: record.consultations.map((c) => ({ meta: join([date(c.seen_on), c.place]), title: c.seen_by || t.consult, body: c.notes + (c.next_visit_on ? ` ${fill(t.nextLabel, { d: date(c.next_visit_on) })}` : '') })),
+      items: record.consultations.map((c) => ({
+        meta: join([date(c.seen_on), c.place]),
+        title: c.seen_by || t.consult,
+        body: c.notes + (c.next_visit_on ? ` ${fill(t.nextLabel, { d: date(c.next_visit_on) })}` : ''),
+        ...(c.mine ? { noteId: c.id } : {}),
+      })),
     },
     { title: t.gWeight, items: record.weights.map((w) => ({ meta: date(w.weighed_on), title: `${w.kg.toFixed(1)} kg`, body: delta(w) })) },
     { title: t.gHome, items: home ? [{ meta: '', title: fill(t.homeText, { n: String(home.total), k: String(home.under_5), c: labels.checked[home.checked] ?? '' }), body: '' }] : [] },
