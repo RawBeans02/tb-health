@@ -103,6 +103,9 @@ test.describe("a patient's Remove (MC20)", () => {
     await expect(dialog.getByText(en('removeText'))).toBeVisible();
     await expect(dialog.getByText(en('removeFix'))).toBeVisible();
     await expect(removeIn(dialog)).toBeVisible();
+    // Once it has finished coming in: mid-fade, axe measures the contrast of half-opaque text.
+    await expect(dialog).toHaveCSS('opacity', '1');
+    await expect(dialog).toHaveCSS('transform', 'none');
     expect(await axe(page)).toEqual([]);
     await dialog.getByRole('button', { name: en('cancel') }).click();
     await expect(sheet(page)).toHaveCount(0);
@@ -328,6 +331,7 @@ test.describe("a patient's Remove (MC20)", () => {
         const stub = await openRecord(page, lang === 'en' ? '/care' : '/fil/care');
         await removeIn(row(page, 'Sample notes.'), myCare.remove[lang]).click();
         const dialog = page.getByRole('dialog', { name: myCare.removeH[lang] });
+        await expect(dialog).toHaveCSS('opacity', '1');
         await expect(dialog).toHaveCSS('transform', 'none');
         await expect(dialog.getByText(myCare.removeText[lang])).toBeVisible();
         await expect(dialog.getByText(myCare.removeFix[lang])).toBeVisible();
@@ -366,6 +370,8 @@ test.describe("a patient's Remove (MC20)", () => {
     await expect(dialog.getByRole('button', { name: myCare.cancel.fil })).toBeVisible();
     await removeIn(dialog, myCare.remove.fil).click();
     await expect(dialog.getByRole('alert')).toHaveText(myCare.eMark.fil);
+    await expect(dialog).toHaveCSS('opacity', '1');
+    await expect(dialog).toHaveCSS('transform', 'none');
     expect(await axe(page)).toEqual([]);
   });
 });
@@ -415,6 +421,9 @@ test.describe("a health worker's Remove on their own note (MC20)", () => {
     await expect(dialog.locator('.c-entry')).toHaveText((await mine.locator('.c-entry').textContent())!);
     await expect(dialog.getByText(t('removeText'))).toBeVisible();
     await expect(removeIn(dialog)).toBeVisible();
+    // Once it has finished coming in: mid-fade, axe measures the contrast of half-opaque text.
+    await expect(dialog).toHaveCSS('opacity', '1');
+    await expect(dialog).toHaveCSS('transform', 'none');
     expect(await axe(page)).toEqual([]);
     await dialog.getByRole('button', { name: t('cancel') }).click();
     await expect(sheet(page)).toHaveCount(0);
@@ -506,6 +515,7 @@ test.describe("a health worker's Remove on their own note (MC20)", () => {
       const stub = await withNotes(page, lang === 'en' ? '/care/patients' : '/fil/care/patients', { width: 320, height: 568 });
       await removeIn(note(page, 'Sample worker note.'), myCare.remove[lang]).click();
       const dialog = page.getByRole('dialog', { name: myPatients.removeH[lang] });
+      await expect(dialog).toHaveCSS('opacity', '1');
       await expect(dialog).toHaveCSS('transform', 'none');
       await expect(dialog.getByText(myPatients.removeText[lang])).toBeVisible();
       await expect(dialog.getByRole('button', { name: myPatients.cancel[lang] })).toBeVisible();
