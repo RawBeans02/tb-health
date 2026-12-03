@@ -4,6 +4,54 @@ Decisions the owner made, recorded by the TB Health lead. Question numbers refer
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 3 December 2026 (owner, written to the lead)
+
+**Where these come from:** the owner's brief after an outside critical review of My care (3 Dec 2026). He confirmed in chat that they stand as written ("Yes, all six stand", 4 Dec 2026). The wording is his brief's, shortened. They're numbered 1 to 8 in his brief, and he refers to them by those numbers.
+
+### MC21. Positioning (his decision 1)
+- **What My care is:** a treatment continuity and care coordination platform, not a tracking app.
+- **Docs:** `docs/PLAN.md` and `docs/MY-CARE-PLAN.md` say so when next touched.
+
+### MC22. No outcome claims (his decision 2)
+- No page, string, film or document says or implies that My care improves adherence or treatment success. It may say what the app does.
+
+### MC23. Beside DOH, not instead of it (his decision 3)
+- **ITIS stays the official record.**
+- **No assumed interface:** nothing is built that assumes a DOH interface exists.
+- **Exchanges:** any exchange with ITIS or Care TB waits for DOH's written authorization.
+
+### MC24. No clinical number in code (his decision 4)
+- **Settings, not constants:** every time limit, threshold, list of urgent complaints and rule number is a named setting, with a version and the name of the person who approved it.
+- **Unset means blocked:** a clinical setting that is still unset blocks its feature for real records.
+
+### MC25. No fixed treatment length (his decision 5)
+- Nothing may assume six months.
+- The schedule follows the care plan a health worker enters.
+
+### MC26. Completion is the clinic's to record (his decision 6)
+- A patient's marks never produce "treatment complete" anywhere.
+- Only a health worker records it.
+
+### MC27. Rules before models (his decision 7)
+- **Ranking and flags:** any list that ranks or flags patients is worked out by fixed rules, and shows its reasons in words.
+- **The study's model** stays out of My care until it is validated. If it ever comes in, its output goes to health workers only, never to patients.
+
+### MC28. Two more gates for the first real record (his decision 8)
+- **Added to the eight gates** of his brief of 2 December:
+  - **gate 9, usability:** a test on made-up records with the pilot clinic's health workers and with a few people like the patients, older people and people who read little among them. What stops them gets fixed;
+  - **gate 10, rehearsal:** the clinic has run the urgent path with made-up reports, three times: in clinic hours, after hours, and with the first health worker away. Every clinic day from 15 December has a named health worker and a backup.
+- **Gate 1, privacy,** now includes the privacy officer's privacy impact assessment.
+- **Gate 3, clinical,** now also covers how long a flagged complaint may wait, who may close it, and what the patient reads while waiting and after hours.
+
+### What these change in earlier records
+- **MC26 narrows the build plan's decision 4,** taken with its recommended default (V36), under which a patient may change their own stage (MY-CARE-PLAN 13.16, C19). Under MC26 a patient can't set "Treatment completed".
+- **MC25 goes against two provisional defaults:**
+  - treatment progress counted against a planned 6 months (C16);
+  - the stage names "Treatment: first 2 months" and "Treatment: months 3 to 6" (decision 3, C6).
+
+  Both already wait for the doctor. MC25 adds that they can't assume a length.
+- **MC24 applies to the check-in rule's numbers:** two missed days in seven, and a flag counted for three days (section 4, C4, C8 and C10), and to the two flagged complaints (decision 8). They are [REVIEW] constants in the code today, and they become versioned settings.
+
 ## 2 December 2026 (owner, in chat with the lead)
 
 ### MC20. Correcting an entry: Remove, with a confirmation
