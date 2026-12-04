@@ -85,9 +85,10 @@ const ENTRIES: Record<string, unknown[]> = {
 /** The rule's reasons, every kind at once. */
 const REASONS = {
   missed: ['2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22'],
+  missed_open: true,
   flags: [
-    { item: 'yellow', on: TODAY, at: '2026-11-23T01:00:00.000Z' },
-    { item: 'vision', on: TODAY, at: '2026-11-23T01:00:00.000Z' },
+    { item: 'yellow', on: TODAY, at: '2026-11-23T01:00:00.000Z', open: true },
+    { item: 'vision', on: TODAY, at: '2026-11-23T01:00:00.000Z', open: true },
   ],
   complaints: FEELINGS,
   last_check_in: '2026-11-21T02:00:00.000Z',

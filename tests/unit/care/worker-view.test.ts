@@ -97,7 +97,7 @@ describe('the list (GET /worker/patients; 5.3, DB18, DB19)', () => {
     const bea = answer.json.patients[0];
     // Choosing a treatment stage starts the treatment's clock (phase C), so Bea is in month 1.
     expect(bea).toMatchObject({ stage: 'continuation', month: { month: 1, months: 6 }, days: ['none', 'none', 'none', 'none', 'none', 'none', 'none'], complete: 0, counted: 0, open: true });
-    expect(bea.reasons).toEqual({ missed: [], flags: [{ item: 'yellow', on: TODAY, at: manila(TODAY).toISOString() }], complaints: ['yellow'], last_check_in: null });
+    expect(bea.reasons).toEqual({ missed: [], missed_open: false, flags: [{ item: 'yellow', on: TODAY, at: manila(TODAY).toISOString(), open: true }], complaints: ['yellow'], last_check_in: null });
     // A check-in after the complaint clears it (4.3); one before it doesn't (example A).
     raw.prepare("INSERT INTO check_ins (id, patient_id, worker_id, worker_name, how, agreed, contacted_at, logged_at) VALUES ('ci1', ?, ?, 'Sample worker 1', 'call', 'Sample record fixture', ?, ?)").run(a, W, manila(TODAY, '09:00').getTime(), manila(TODAY, '09:00').getTime());
     expect((await as(W)('GET', '/worker/patients')).json.patients[0].status).toBe('check');

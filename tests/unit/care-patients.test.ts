@@ -9,7 +9,7 @@ import { dot, groups, lastFollow, rowMeta, shown, whyLine, type ListPatient, typ
 
 const t = pick(myPatients, 'en');
 const labels = { stages: pick(careStage, 'en'), kinds: pick(careKind, 'en'), feel: pick(careFeel, 'en'), why: pick(careWhy, 'en'), checked: pick(careChecked, 'en'), how: pick(careHow, 'en') };
-const reasons = (over: Partial<ListPatient['reasons']> = {}): ListPatient['reasons'] => ({ missed: [], flags: [], complaints: [], last_check_in: null, ...over });
+const reasons = (over: Partial<ListPatient['reasons']> = {}): ListPatient['reasons'] => ({ missed: [], missed_open: false, flags: [], complaints: [], last_check_in: null, ...over });
 const row = (over: Partial<ListPatient> = {}): ListPatient => ({
   id: 'p1',
   display_name: 'Sample patient',
@@ -38,10 +38,28 @@ describe('a row of the list (Doctor.dc.html:78-86, :307, :313)', () => {
 
 describe('the why line (Doctor.dc.html:304; DB16)', () => {
   it("follows the API's open, whatever the status, joining missed days and flagged complaints", () => {
-    const why = reasons({ missed: ['2026-11-18', '2026-11-19'], flags: [{ item: 'yellow', on: '2026-11-20', at: null }, { item: 'vision', on: '2026-11-20', at: null }, { item: 'yellow', on: '2026-11-19', at: null }] });
+    const why = reasons({
+      missed: ['2026-11-18', '2026-11-19'],
+      missed_open: true,
+      flags: [
+        { item: 'yellow', on: '2026-11-20', at: null, open: true },
+        { item: 'vision', on: '2026-11-20', at: null, open: true },
+        { item: 'yellow', on: '2026-11-19', at: null, open: true },
+      ],
+    });
     expect(whyLine(true, why, t, labels)).toBe('Missed 2 of the last 7 days. Reported: Yellow eyes or skin, Blurred vision');
     expect(whyLine(false, why, t, labels)).toBe('');
-    expect(whyLine(true, reasons({ missed: ['2026-11-18'] , flags: [{ item: 'vision', on: '2026-11-20', at: null }] }), t, labels)).toBe('Reported: Blurred vision');
+    expect(whyLine(true, reasons({ missed: ['2026-11-18'], flags: [{ item: 'vision', on: '2026-11-20', at: null, open: true }] }), t, labels)).toBe('Reported: Blurred vision');
+  });
+
+  it("words only the reasons the rule still holds open: it keeps no count of its own, and names no complaint a check-in answered (G2-9)", () => {
+    expect(whyLine(true, reasons({ missed: ['2026-11-18'], missed_open: true }), t, labels)).toBe('Missed 1 of the last 7 days');
+    expect(whyLine(true, reasons({ missed: ['2026-11-18', '2026-11-19'], flags: [{ item: 'vision', on: '2026-11-20', at: null, open: true }] }), t, labels)).toBe('Reported: Blurred vision');
+    const answered = [
+      { item: 'yellow', on: '2026-11-17', at: null, open: false },
+      { item: 'vision', on: '2026-11-20', at: null, open: true },
+    ];
+    expect(whyLine(true, reasons({ missed: ['2026-11-18', '2026-11-19'], missed_open: true, flags: answered }), t, labels)).toBe('Missed 2 of the last 7 days. Reported: Blurred vision');
   });
 });
 

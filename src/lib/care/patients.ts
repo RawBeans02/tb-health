@@ -14,7 +14,10 @@ export type DayState = 'taken' | 'missed' | 'today' | 'none';
 /** The rule's reasons as the API sends them (worker/routes/patients.ts reasonsOf). */
 export interface Reasons {
   missed: string[];
-  flags: { item: string; on: string; at: string | null }[];
+  /** Whether the missed days hold the rule open (G2-9). */
+  missed_open: boolean;
+  /** Each flagged complaint that counts; `open` while no check-in came after it (G2-9). */
+  flags: { item: string; on: string; at: string | null; open: boolean }[];
   complaints: string[];
   last_check_in: string | null;
 }
@@ -120,14 +123,15 @@ export function rowMeta(patient: ListPatient, t: Words, labels: Labels): { stage
 
 /**
  * Why a patient needs a check-in (DR:304), whenever the API says it's open, whatever the status
- * (DB16): the missed days in the rule's window when there are 2 or more, then the flagged
- * complaints, joined with ". ". Empty when it isn't open.
+ * (DB16): only the reasons the rule holds open (G2-9). The missed days in the rule's window when
+ * they hold it open (`missed_open`), counting every one in the window, then the flagged complaints
+ * no check-in has answered, joined with ". ". Empty when it isn't open.
  */
 export function whyLine(open: boolean, reasons: Reasons, t: Words, labels: Labels): string {
   if (!open) return '';
-  const flagged = [...new Set(reasons.flags.map((flag) => flag.item))];
+  const flagged = [...new Set(reasons.flags.filter((flag) => flag.open).map((flag) => flag.item))];
   return [
-    reasons.missed.length >= 2 ? fill(t.whyMissed, { n: String(reasons.missed.length) }) : '',
+    reasons.missed_open ? fill(t.whyMissed, { n: String(reasons.missed.length) }) : '',
     flagged.length ? fill(t.whyFeel, { x: flagged.map((item) => labels.feel[item] ?? item).join(', ') }) : '',
   ]
     .filter(Boolean)

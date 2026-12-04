@@ -40,7 +40,7 @@ describe('the worked examples (plan 4.4)', () => {
     const h = history('2026-11-17', { lastCheckIn: at('2026-11-17', 9), feelings: [feel('2026-11-17', at('2026-11-17', 15), ['yellow'])] });
     const answer = needsCheckIn(h, at('2026-11-17', 18));
     expect(answer.status).toBe('check');
-    expect(answer.reasons.flags).toEqual([{ item: 'yellow', on: '2026-11-17', at: at('2026-11-17', 15) }]);
+    expect(answer.reasons.flags).toEqual([{ item: 'yellow', on: '2026-11-17', at: at('2026-11-17', 15), open: true }]);
   });
 
   it('B: across midnight, a check-in after the complaint clears it; reversed, it does not', () => {
@@ -72,7 +72,7 @@ describe('the worked examples (plan 4.4)', () => {
     const noteOnly = history('2026-11-17', { lastCheckIn: at('2026-11-17', 10), feelings: [first, feel('2026-11-17', at('2026-11-17', 12), ['yellow'])] });
     const answer = needsCheckIn(noteOnly, at('2026-11-17', 13));
     expect(answer.status).toBe('ok');
-    expect(answer.reasons.flags).toEqual([{ item: 'yellow', on: '2026-11-17', at: at('2026-11-17', 8) }]);
+    expect(answer.reasons.flags).toEqual([{ item: 'yellow', on: '2026-11-17', at: at('2026-11-17', 8), open: false }]);
     const added = history('2026-11-17', { lastCheckIn: at('2026-11-17', 10), feelings: [first, feel('2026-11-17', at('2026-11-17', 12), ['yellow', 'vision'])] });
     expect(needsCheckIn(added, at('2026-11-17', 13)).status).toBe('check');
   });
@@ -97,6 +97,25 @@ describe('the worked examples (plan 4.4)', () => {
   });
 });
 
+describe('which reasons a check-in has answered (plan 4.3; G2-9)', () => {
+  it('(a) missed days before a check-in and a flag after it: the missed days are answered, the flag is open', () => {
+    const h = history('2026-11-18', { missed: ['2026-11-14', '2026-11-15'], lastCheckIn: at('2026-11-16', 10), feelings: [feel('2026-11-17', at('2026-11-17', 15), ['yellow'])] });
+    const answer = needsCheckIn(h, at('2026-11-18', 9));
+    expect([answer.status, answer.open]).toEqual(['check', true]);
+    expect(answer.reasons.missed).toEqual(['2026-11-14', '2026-11-15']);
+    expect(answer.reasons.missedOpen).toBe(false);
+    expect(answer.reasons.flags).toEqual([{ item: 'yellow', on: '2026-11-17', at: at('2026-11-17', 15), open: true }]);
+  });
+
+  it('(b) a flag at 09:00, a check-in at 10:00, then two missed days: the missed days are open, the flag is answered', () => {
+    const h = history('2026-11-19', { missed: ['2026-11-17', '2026-11-18'], lastCheckIn: at('2026-11-17', 10), feelings: [feel('2026-11-17', at('2026-11-17', 9), ['yellow'])] });
+    const answer = needsCheckIn(h, at('2026-11-19', 8));
+    expect([answer.status, answer.open]).toEqual(['check', true]);
+    expect(answer.reasons.missedOpen).toBe(true);
+    expect(answer.reasons.flags).toEqual([{ item: 'yellow', on: '2026-11-17', at: at('2026-11-17', 9), open: false }]);
+  });
+});
+
 describe('the flag walk (plan 4.3; C11)', () => {
   const today = '2026-11-17';
 
@@ -106,7 +125,7 @@ describe('the flag walk (plan 4.3; C11)', () => {
       feelings: [feel(today, at(today, 8), ['yellow'], at(today, 9)), feel(today, at(today, 9), ['nausea'], at(today, 11)), feel(today, at(today, 11), ['yellow'])],
     });
     const answer = needsCheckIn(h, at(today, 12));
-    expect(answer.reasons.flags).toEqual([{ item: 'yellow', on: today, at: at(today, 11) }]);
+    expect(answer.reasons.flags).toEqual([{ item: 'yellow', on: today, at: at(today, 11), open: true }]);
     expect(answer.status).toBe('check');
   });
 

@@ -44,8 +44,13 @@ export interface RuleAnswer {
   reasons: {
     /** The missed days in W, oldest first: their count is "Missed {n} of the last 7 days". */
     missed: string[];
-    /** Each flagged complaint that counts, by day: the instant it was first saved and stayed. */
-    flags: { item: Feeling; on: string; at: number }[];
+    /** Whether the missed days hold the rule open: enough of them, the last after the last check-in (G2-9). */
+    missedOpen: boolean;
+    /**
+     * Each flagged complaint that counts, by day: the instant it was first saved and stayed, and
+     * whether it holds the rule open, with no check-in after it (G2-9).
+     */
+    flags: { item: Feeling; on: string; at: number; open: boolean }[];
     /** Every complaint but "I feel fine" in the current entries of the last COMPLAINT_DAYS days, in FEELINGS order ("Reported a problem"). */
     complaints: Feeling[];
     lastCheckIn: number | null;
@@ -97,7 +102,7 @@ export function needsCheckIn(history: RuleHistory, now: number): RuleAnswer {
     const saves = daySaves(history.feelings, date);
     for (const item of FLAGGED) {
       const at = flaggedAt(saves, item);
-      if (at !== null) flags.push({ item, on: date, at });
+      if (at !== null) flags.push({ item, on: date, at, open: !clearedAfter(at) });
     }
   }
   const flagAt = flags.length ? Math.max(...flags.map((flag) => flag.at)) : null;
@@ -116,5 +121,5 @@ export function needsCheckIn(history: RuleHistory, now: number): RuleAnswer {
   // treatment is completed. With no stage yet (D3), it is applied, as the prototype does (DB16).
   const stage = stageOn(history.stages, today);
   const status: RuleStatus = stage === 'done' ? 'done' : stage === 'screening' || stage === 'testing' ? 'new' : open ? 'check' : 'ok';
-  return { status, open, reasons: { missed, flags, complaints, lastCheckIn } };
+  return { status, open, reasons: { missed, missedOpen, flags, complaints, lastCheckIn } };
 }

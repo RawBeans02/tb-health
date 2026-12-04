@@ -32,7 +32,8 @@ const ORDER: Record<RuleStatus, number> = { check: 0, ok: 1, new: 2, done: 3 };
 
 const reasonsOf = (reasons: RuleAnswer['reasons']) => ({
   missed: reasons.missed,
-  flags: reasons.flags.map((flag) => ({ item: flag.item, on: flag.on, at: iso(flag.at) })),
+  missed_open: reasons.missedOpen,
+  flags: reasons.flags.map((flag) => ({ item: flag.item, on: flag.on, at: iso(flag.at), open: flag.open })),
   complaints: reasons.complaints,
   last_check_in: iso(reasons.lastCheckIn),
 });

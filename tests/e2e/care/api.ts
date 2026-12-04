@@ -59,7 +59,7 @@ export const SHARE_WORKER = { display_name: 'Sample Midwife', facility_id: 'bang
 
 /** A health worker's list (GET /worker/patients): three made-up patients, as the Worker orders them. */
 export function sampleList() {
-  const reasons = (over: Record<string, unknown> = {}) => ({ missed: [], flags: [], complaints: [], last_check_in: null, ...over });
+  const reasons = (over: Record<string, unknown> = {}) => ({ missed: [], missed_open: false, flags: [], complaints: [], last_check_in: null, ...over });
   return {
     today: TODAY,
     counts: { all: 3, check: 1, feel: 2, ok: 1 },
@@ -74,7 +74,7 @@ export function sampleList() {
         counted: 6,
         status: 'check',
         open: true,
-        reasons: reasons({ missed: ['2026-11-19', '2026-11-22'], flags: [{ item: 'yellow', on: TODAY, at: '2026-11-23T01:00:00.000Z' }], complaints: ['yellow'] }),
+        reasons: reasons({ missed: ['2026-11-19', '2026-11-22'], missed_open: true, flags: [{ item: 'yellow', on: TODAY, at: '2026-11-23T01:00:00.000Z', open: true }], complaints: ['yellow'] }),
       },
       { id: 'synthetic-patient-b', display_name: 'Sample Ben', stage: 'intensive', month: { month: 1, months: 6 }, days: ['taken', 'taken', 'taken', 'taken', 'taken', 'taken', 'today'], complete: 6, counted: 6, status: 'ok', open: false, reasons: reasons() },
       { id: 'synthetic-patient-c', display_name: 'Sample Cora', stage: 'testing', month: null, days: ['none', 'none', 'none', 'none', 'none', 'none', 'none'], complete: 0, counted: 0, status: 'new', open: false, reasons: reasons({ complaints: ['nausea'] }) },
@@ -87,7 +87,7 @@ export const WORKER_CODE = 'TBPH-7KXM-4RPW';
 export const PATIENT_CODE = 'TBPH-H3NQ-8VZD';
 
 /** The patient PATIENT_CODE adds to the list (POST /worker/patients). */
-export const NEW_PATIENT = { id: 'synthetic-patient-d', display_name: 'Sample Dina', stage: 'screening', month: null, days: ['none', 'none', 'none', 'none', 'none', 'none', 'none'], complete: 0, counted: 0, status: 'new', open: false, reasons: { missed: [] as string[], flags: [] as { item: string; on: string; at: string }[], complaints: [] as string[], last_check_in: null } };
+export const NEW_PATIENT = { id: 'synthetic-patient-d', display_name: 'Sample Dina', stage: 'screening', month: null, days: ['none', 'none', 'none', 'none', 'none', 'none', 'none'], complete: 0, counted: 0, status: 'new', open: false, reasons: { missed: [] as string[], missed_open: false, flags: [] as { item: string; on: string; at: string; open: boolean }[], complaints: [] as string[], last_check_in: null } };
 
 /** One patient's record (GET /worker/patients/{pid}), as the Worker answers it. */
 export function samplePatient(id: string) {

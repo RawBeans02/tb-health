@@ -592,7 +592,7 @@ Per RA 10173's rule of collecting only what's needed (build plan section 6):
   - `done` if the current stage is `done`;
   - `new` if it is `screening` or `testing` (the rule isn't applied: C12);
   - otherwise `check` if it needs a check-in, else `ok`.
-- **Reasons returned:** the number of missed days in `W` and their dates; each flagged complaint with its instant; the complaints in the last 7 days (for the "Reported a problem" filter); and the last check-in.
+- **Reasons returned:** the number of missed days in `W` and their dates, and whether they hold the rule open (`missed_open`); each flagged complaint with its instant, and whether it holds the rule open, with no check-in after it (`open`); the complaints in the last 7 days (for the "Reported a problem" filter); and the last check-in. My patients' why line words only the reasons held open (G2-9): it keeps no count of its own, and names no complaint a check-in answered.
 
 ### 4.4 Worked examples
 
