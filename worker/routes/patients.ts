@@ -196,7 +196,7 @@ export async function postNoteRetract(ctx: Ctx): Promise<Response> {
   const also: Also = (note) => [
     auditWhen(ctx.env.DB, ctx.now, ctx.requestId, { actorId: worker, actorRole: 'worker', action: 'entry_retracted', patientId: scope.patientId, target: `consultations:${note}` }, 'EXISTS (SELECT 1 FROM consultations WHERE id = ?8 AND patient_id = ?4 AND author_id = ?2 AND retracted_at IS NULL)', note),
   ];
-  await whileShared(ctx, () => retract(ctx.env.DB, scope, worker, 'consultations', id, ctx.now, inShare(ctx, also)));
+  await whileShared(ctx, () => retract(ctx.env.DB, scope, { userId: worker, role: 'worker' }, 'consultations', id, ctx.now, inShare(ctx, also)));
   return json(200, { id, retracted: true });
 }
 

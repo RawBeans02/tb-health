@@ -222,7 +222,7 @@ const retractOf =
   (table: Retractable) =>
   async (ctx: Ctx): Promise<Response> => {
     new Fields(ctx.body, []).done();
-    await retract(ctx.env.DB, scoped(ctx), signedIn(ctx).userId, table, param(ctx, 'id'), ctx.now);
+    await retract(ctx.env.DB, scoped(ctx), by(ctx), table, param(ctx, 'id'), ctx.now);
     return json(200, { id: param(ctx, 'id'), retracted: true });
   };
 export const postConsultationRetract = retractOf('consultations');

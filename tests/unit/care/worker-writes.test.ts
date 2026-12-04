@@ -270,3 +270,33 @@ describe('ending a share, a new code, and the admin count (5.3; T6; DB12)', () =
     expect(JSON.stringify(raw.prepare('SELECT * FROM audit_log').all())).not.toContain(made.json.share_code.replace(/-/g, '').slice(4));
   });
 });
+
+describe('"Last updated" on the record: the patient\'s own writes only (G2-13)', () => {
+  it("stays through a health worker's note, stage, medicine, check-in, answer and note taken back; the patient's own writes move it", async () => {
+    const { raw, patient, worker } = await world();
+    const updated = () => (raw.prepare('SELECT updated_at FROM patients WHERE user_id = ?').get(A) as { updated_at: number }).updated_at;
+    const at = (minutes: number) => vi.setSystemTime(new Date(NOW.getTime() + minutes * 60_000));
+    const asked = (await patient('POST', '/care/questions', { text: 'Sample record fixture' })).json.id;
+    const mine = (await patient('POST', '/care/medicines', { name: 'Sample tablet', times: ['07:00'] })).json.id;
+    const visit = (await patient('POST', '/care/consultations', { seen_on: TODAY, notes: 'Sample record fixture' })).json.id;
+    expect(updated()).toBe(NOW.getTime());
+    at(1);
+    const note = (await worker('POST', `${P}/notes`, { notes: 'Sample record fixture' })).json.id;
+    expect((await worker('POST', `${P}/stage`, { stage: 'intensive' })).status).toBe(201);
+    expect((await worker('POST', `${P}/medicines`, { name: 'Sample capsule', times: ['19:00'] })).status).toBe(201);
+    expect((await worker('POST', `${P}/medicines/${mine}/end`, { ends_on: TODAY })).status).toBe(200);
+    expect((await worker('POST', `${P}/check-ins`, { how: 'call', agreed: 'Sample record fixture' })).status).toBe(201);
+    expect((await worker('POST', `${P}/questions/${asked}/answer`, { answer: 'Sample record fixture' })).status).toBe(200);
+    expect((await worker('POST', `${P}/notes/${note}/retract`)).status).toBe(200);
+    expect(updated()).toBe(NOW.getTime());
+    at(2);
+    expect((await patient('POST', '/care/feelings', { items: ['fine'] })).status).toBe(201);
+    expect(updated()).toBe(NOW.getTime() + 2 * 60_000);
+    at(3);
+    expect((await patient('POST', '/care/stage', { stage: 'continuation' })).status).toBe(201);
+    expect(updated()).toBe(NOW.getTime() + 3 * 60_000);
+    at(4);
+    expect((await patient('POST', `/care/consultations/${visit}/retract`)).status).toBe(200);
+    expect(updated()).toBe(NOW.getTime() + 4 * 60_000);
+  });
+});

@@ -3,8 +3,9 @@
 // every query by a child id is also matched with the patient's own id, so another patient's
 // id finds nothing (5.5, T4). Entries are never edited in place: a change adds a row and marks
 // the old one superseded, ended, undone or retracted (3.1). A patient's own writes aren't
-// audited (3.2). Each write also makes sure the patient's row exists and bumps its updated_at,
-// which a health worker's list shows (B1, B10).
+// audited (3.2). Each write also makes sure the patient's row exists. Each of the patient's own
+// writes bumps its updated_at, which a health worker's record shows as "Last updated" (B1, B10); a
+// health worker's writes leave it, so it says when the patient last wrote (G2-13).
 import type { PatientScope } from '../access.ts';
 import { randomId } from '../crypto.ts';
 import { HttpError } from '../http.ts';
@@ -28,6 +29,8 @@ const none: Also = () => [];
 const ensure = (db: Db, scope: PatientScope, now: number): Stmt =>
   db.prepare('INSERT INTO patients (user_id, updated_at) VALUES (?1, ?2) ON CONFLICT (user_id) DO NOTHING').bind(scope.patientId, now);
 const touch = (db: Db, scope: PatientScope, now: number): Stmt => db.prepare('UPDATE patients SET updated_at = ?2 WHERE user_id = ?1').bind(scope.patientId, now);
+/** In a writer both the patient and a health worker call: the touch, for the patient's own write only (G2-13). */
+const touchBy = (db: Db, scope: PatientScope, by: { role: Role }, now: number): Stmt[] => (by.role === 'patient' ? [touch(db, scope, now)] : []);
 /** A batch's RETURNING rows for one statement. */
 const returned = (results: { results: unknown[] }[], i: number): unknown[] => results[i]?.results ?? [];
 
@@ -295,7 +298,7 @@ export async function addMedicine(db: Db, scope: PatientScope, by: { userId: str
     ...medicine.times.map((time) => db.prepare(`INSERT INTO medicine_times (id, medicine_id, time_of_day) SELECT ?2, ?1, ?3 WHERE ${added}`).bind(id, randomId(), time)),
     ...also(id),
     db.prepare(`UPDATE patients SET treatment_start_on = coalesce(treatment_start_on, ?2) WHERE user_id = ?3 AND ${added}`).bind(id, today, scope.patientId),
-    db.prepare(`UPDATE patients SET updated_at = ?2 WHERE user_id = ?3 AND ${added}`).bind(id, now, scope.patientId),
+    ...(by.role === 'patient' ? [db.prepare(`UPDATE patients SET updated_at = ?2 WHERE user_id = ?3 AND ${added}`).bind(id, now, scope.patientId)] : []),
   ]);
   if (returned(results, 1).length === 0) throw new HttpError(422, 'validation', { medicines: 'too_many' });
   return id;
@@ -317,7 +320,7 @@ export async function endMedicine(db: Db, scope: PatientScope, by: { userId: str
          RETURNING id`,
       )
       .bind(scope.patientId, id, endsOn, by.userId, now, by.role),
-    touch(db, scope, now),
+    ...touchBy(db, scope, by, now),
   ]);
   if (returned(results, before.length).length > 0) return;
   const row = await db.prepare('SELECT starts_on, ended_at, entered_by_role FROM medicines WHERE id = ?1 AND patient_id = ?2').bind(id, scope.patientId).first<{ starts_on: string; ended_at: number | null; entered_by_role: Role }>();
@@ -334,7 +337,7 @@ export async function setStage(db: Db, scope: PatientScope, by: { userId: string
     db.prepare('INSERT INTO stage_changes (id, patient_id, stage, effective_on, set_by, set_by_role, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(id, scope.patientId, stage, today, by.userId, by.role, now),
     ...also(id),
     ...(stage === 'intensive' || stage === 'continuation' ? [startTreatment(db, scope, today)] : []),
-    touch(db, scope, now),
+    ...touchBy(db, scope, by, now),
   ]);
 }
 
@@ -373,7 +376,7 @@ export async function addConsultation(db: Db, scope: PatientScope, by: { userId:
             .bind(scope.patientId, entry.nextVisitOn, entry.place, manilaDate(now), id, entry.seenOn),
         ]
       : []),
-    touch(db, scope, now),
+    ...touchBy(db, scope, by, now),
   ]);
   return id;
 }
@@ -392,7 +395,6 @@ export async function addCheckIn(db: Db, scope: PatientScope, worker: { userId: 
       .prepare('INSERT INTO check_ins (id, patient_id, worker_id, worker_name, how, agreed, contacted_at, logged_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)')
       .bind(id, scope.patientId, worker.userId, worker.name, entry.how, entry.agreed, now),
     ...also(id),
-    touch(db, scope, now),
   ]);
   return id;
 }
@@ -409,10 +411,7 @@ export async function answerQuestion(db: Db, scope: PatientScope, worker: { user
       .prepare('UPDATE questions SET answer = ?3, answered_by = ?4, answered_by_name = ?5, answered_at = ?6 WHERE id = ?2 AND patient_id = ?1 AND retracted_at IS NULL AND answer IS NULL RETURNING id')
       .bind(scope.patientId, id, answer, worker.userId, worker.name, now),
   ]);
-  if (returned(results, before.length).length > 0) {
-    await touch(db, scope, now).run();
-    return;
-  }
+  if (returned(results, before.length).length > 0) return;
   const row = await db.prepare('SELECT answer, retracted_at FROM questions WHERE id = ?1 AND patient_id = ?2').bind(id, scope.patientId).first<{ answer: string | null; retracted_at: number | null }>();
   if (!row || row.retracted_at !== null) throw new HttpError(404, 'not_found');
   throw new HttpError(409, 'already_answered');
@@ -472,14 +471,16 @@ function nextVisitOnRetract(db: Db, scope: PatientScope, userId: string, id: str
  * next visit moves in the same batch (nextVisitOnRetract), a health worker's note's too. 404 if it
  * isn't the caller's; 409 `already_retracted` if it's retracted already, or `already_answered` for
  * an answered question. `also` (a health worker's share check and audit row) goes first in the batch.
+ * `by`'s role says whether it moves "Last updated": only the patient's own retract does (G2-13).
  */
-export async function retract(db: Db, scope: PatientScope, userId: string, table: Retractable, id: string, now: number, also: Also = none): Promise<void> {
+export async function retract(db: Db, scope: PatientScope, by: { userId: string; role: Role }, table: Retractable, id: string, now: number, also: Also = none): Promise<void> {
+  const { userId } = by;
   const before = [...also(id), ...(table === 'consultations' ? [nextVisitOnRetract(db, scope, userId, id, now)] : [])];
   const update =
     table === 'questions'
       ? db.prepare('UPDATE questions SET retracted_at = ?3 WHERE id = ?2 AND patient_id = ?1 AND retracted_at IS NULL AND answer IS NULL RETURNING id').bind(scope.patientId, id, now)
       : db.prepare(`UPDATE ${table} SET retracted_at = ?3, retracted_by = ?4 WHERE id = ?2 AND patient_id = ?1 AND author_id = ?4 AND retracted_at IS NULL RETURNING id`).bind(scope.patientId, id, now, userId);
-  const results = await db.batch([...before, update, touch(db, scope, now)]);
+  const results = await db.batch([...before, update, ...touchBy(db, scope, by, now)]);
   if (returned(results, before.length).length > 0) return;
   const owner = table === 'questions' ? '' : ' AND author_id = ?3';
   const answer = table === 'questions' ? 'answer' : 'NULL AS answer';
