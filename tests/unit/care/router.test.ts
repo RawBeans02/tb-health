@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SESSION_LIMITS, sessionLive } from '../../../worker/sessions.ts';
 import { makeApp } from '../../../worker/app.ts';
 import { HttpError, json } from '../../../worker/http.ts';
-import { compile, makeRouter, perClient, RETRY_AFTER_S, type Route } from '../../../worker/router.ts';
+import { clientKey, compile, makeRouter, perClient, RETRY_AFTER_S, type Route } from '../../../worker/router.ts';
 import { ROUTES } from '../../../worker/routes/index.ts';
 import type { Ctx } from '../../../worker/router.ts';
 import { addPerson } from '../../../worker/db/people.ts';
@@ -316,6 +316,29 @@ describe("the public auth routes' per-client limit (review TB-R4; decision MC11)
     const response = await handle(call('/auth/open', { method: 'POST', headers: { 'CF-Connecting-IP': '203.0.113.8' } }), fakeEnv({ AUTH_LIMIT }), fakeAccounts(null));
     expect(response.status).toBe(200);
     expect(keys).toEqual(['203.0.113.8']);
+  });
+
+  it('counts an IPv6 client by its /64, and an IPv4-mapped address as its IPv4 address (G1-2)', () => {
+    const block = clientKey('2001:db8:1:2::1');
+    expect(block).toBe('2001:db8:1:2::/64');
+    expect(clientKey('2001:DB8:1:2:ffff::9')).toBe(block);
+    expect(clientKey('2001:0db8:0001:0002:0:0:0:9')).toBe(block);
+    expect(clientKey('2001:db8:1:3::1')).toBe('2001:db8:1:3::/64');
+    expect(clientKey('fe80::1%eth0')).toBe('fe80:0:0:0::/64');
+    expect(clientKey('203.0.113.7')).toBe('203.0.113.7');
+    expect(clientKey('::ffff:203.0.113.7')).toBe('203.0.113.7');
+    expect(clientKey(null)).toBe('unknown');
+    expect(clientKey('')).toBe('unknown');
+    // Anything that doesn't parse keys as it comes, as before.
+    for (const odd of ['not-an-address', '2001:db8::1::2', '2001:db8:1:2:3:4:5:6:7', '1:2:3:4:5:6:7:8::', '2001:db8:1:2:x::1', ':1:2:3:4:5:6:7']) expect(clientKey(odd)).toBe(odd);
+  });
+
+  it('gives two addresses of one IPv6 /64 one key, and another /64 its own (G1-2)', async () => {
+    const { keys, AUTH_LIMIT } = limiter(true);
+    for (const address of ['2001:db8:1:2::1', '2001:db8:1:2:ffff::9', '2001:db8:1:3::1']) {
+      expect((await handle(call('/auth/open', { method: 'POST', headers: { 'CF-Connecting-IP': address } }), fakeEnv({ AUTH_LIMIT }), fakeAccounts(null))).status).toBe(200);
+    }
+    expect(keys).toEqual(['2001:db8:1:2::/64', '2001:db8:1:2::/64', '2001:db8:1:3::/64']);
   });
 
   it('counts nothing on signed-in or other routes, a refused origin, or with the kill switch on', async () => {

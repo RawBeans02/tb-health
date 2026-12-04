@@ -103,7 +103,7 @@ Only after the owner's approval, and after the code is on a reviewed branch.
    - the pages and files come from `dist/`, with its `_headers`;
    - the alpha's settings and the retention job's daily cron are set;
    - Workers Logs are off;
-   - the public auth routes take 60 requests a minute per connecting address (`AUTH_LIMIT`; review TB-R4, decision MC11).
+   - the public auth routes take 60 requests a minute per connecting address, an IPv6 address counting by its /64 (`AUTH_LIMIT`; review TB-R4, decision MC11; G1-2).
 
    The limit needs nothing in the dashboard: the deploy creates it. The free plan accepts it: the alpha's deploy of 5d30ac7 on 30 November 2026 included it. If the limiter itself fails, requests go on under the per-number limits (MY-CARE-PLAN 5.4), and while Workers Logs are off nothing shows it.
 

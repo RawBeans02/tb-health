@@ -115,14 +115,44 @@ export const perClient = (route: Route): boolean => route.method === 'POST' && r
 export const RETRY_AFTER_S = 60;
 
 /**
+ * The key the per-client limit counts by (G1-2). An IPv6 address counts by its /64, the block one
+ * client is usually given, so a client can't take a fresh bucket with each address in it:
+ * `2001:db8:1:2::/64`. One with a dotted-quad tail (an IPv4-mapped `::ffff:203.0.113.7`) counts as
+ * that IPv4 address. An IPv4 address, or anything that doesn't parse, counts as it comes; no
+ * address at all as 'unknown'.
+ */
+export function clientKey(header: string | null): string {
+  if (!header) return 'unknown';
+  if (!header.includes(':')) return header;
+  const address = header.split('%')[0] ?? '';
+  const mapped = /^[0-9a-f:]*:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(address);
+  if (mapped?.[1]) return mapped[1];
+  const halves = address.split('::');
+  if (halves.length > 2) return header;
+  const groups = (part: string) => (part === '' ? [] : part.split(':'));
+  const head = groups(halves[0] ?? '');
+  const tail = halves.length === 2 ? groups(halves[1] ?? '') : [];
+  // `::` stands for one zero group or more.
+  const zeros = halves.length === 2 ? 8 - head.length - tail.length : 0;
+  if (halves.length === 2 && zeros < 1) return header;
+  const all = [...head, ...Array<string>(zeros).fill('0'), ...tail];
+  if (all.length !== 8 || !all.every((group) => /^[0-9a-f]{1,4}$/i.test(group))) return header;
+  return `${all
+    .slice(0, 4)
+    .map((group) => group.toLowerCase().replace(/^0+(?=.)/, ''))
+    .join(':')}::/64`;
+}
+
+/**
  * The per-client limit (review TB-R4; plan 5.4's outer layer): Cloudflare's binding counts each
- * connecting address's requests, approximately and per location. The address goes to the
- * binding only; nothing here stores or logs it. If the binding itself fails, the request goes
- * on under the per-number limits (guard.ts, codes.ts), and one line is logged (T10).
+ * client's requests, approximately and per location, by clientKey: the connecting address, or
+ * its /64 for IPv6 (G1-2). The key goes to the binding only; nothing here stores or logs it. If
+ * the binding itself fails, the request goes on under the per-number limits (guard.ts, codes.ts),
+ * and one line is logged (T10).
  */
 async function underLimit(env: Env, request: Request, routeId: string, requestId: string): Promise<boolean> {
   try {
-    const { success } = await env.AUTH_LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'unknown' });
+    const { success } = await env.AUTH_LIMIT.limit({ key: clientKey(request.headers.get('CF-Connecting-IP')) });
     return success;
   } catch {
     logError(routeId, 500, 'rate_limit', requestId);
