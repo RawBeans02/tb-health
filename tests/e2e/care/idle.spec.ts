@@ -8,6 +8,7 @@ import type { Page } from '@playwright/test';
 import { account } from '../../../src/content/account.ts';
 import { myCare } from '../../../src/content/mycare.ts';
 import { myPatients } from '../../../src/content/patients.ts';
+import { fmtLong } from '../../../src/lib/care/format.ts';
 import { SESSION_IDLE_MS, SESSION_REFRESH_MS } from '../../../src/lib/care/limits.ts';
 import { expect, test } from './fixtures.ts';
 import { ADMIN, PATIENT, PATIENT_CODES, PIN, sampleList, stubApi, WORKER } from './api.ts';
@@ -45,10 +46,14 @@ async function jump(page: Page, ms: number) {
 /** A moment for anything the page would send to go, before checking that nothing went. */
 const settle = (page: Page) => page.waitForTimeout(500);
 
-/** My care as the sample patient, once the record, the name, the month and the records have all landed. */
-async function openCare(page: Page) {
+/**
+ * My care as the sample patient, once the record, the name, the month and the records have all
+ * landed. The page's clock starts at `time`: by default 10:00 in Manila, far from its midnight, so
+ * a jump can't turn the page's day (G2-10).
+ */
+async function openCare(page: Page, time = '2026-11-23T02:00:00Z') {
   const stub = await stubApi(page.context(), PATIENT);
-  await page.clock.install();
+  await page.clock.install({ time: new Date(time) });
   await page.goto('/care');
   await expect(page.getByText('Hello, Sample Patient')).toBeVisible();
   await expect(page.getByText('Sample tablet').first()).toBeVisible();
@@ -249,5 +254,96 @@ test.describe('My QR code while the page is out of view (DB8; review TB-R18)', (
     await settle(page);
     expect(stub.codes).toBe(1);
     expect(sent).toEqual([]);
+  });
+});
+
+test.describe('My care on a new Manila day: it loads again before it shows or marks anything (G2-10)', () => {
+  // A refused or failed request is logged by the browser as a failed load.
+  test.use({ expectedErrors: [/^Failed to load resource: the server responded with a status of (409|503)/] });
+
+  /** The date beside "Today's medicines". */
+  const shownDay = (page: Page) => page.locator('.c-hero .c-head .c-muted');
+  const MONDAY = fmtLong('2026-11-23', 'en');
+  const TUESDAY = fmtLong('2026-11-24', 'en');
+  const records = (sent: string[]) => sent.filter((request) => request === 'GET /api/v1/care').length;
+
+  test('opened at 21:00, back into view at 00:10 the next day: it asks for the record again and shows the new day', async ({ page }) => {
+    const stub = await openCare(page, '2026-11-23T13:00:00Z');
+    await expect(shownDay(page)).toHaveText(MONDAY);
+    await setVisible(page, false);
+    const sent = apiRequests(page);
+    await jump(page, (3 * 60 + 10) * MINUTE);
+    stub.record.today = '2026-11-24';
+    await setVisible(page, true);
+    await expect(shownDay(page)).toHaveText(TUESDAY);
+    expect(records(sent)).toBe(1);
+  });
+
+  test('left in view overnight, it asks nothing until the window takes focus, then loads the new day', async ({ page }) => {
+    const stub = await openCare(page, '2026-11-23T13:00:00Z');
+    const sent = apiRequests(page);
+    stub.record.today = '2026-11-24';
+    await page.clock.fastForward('11:00:00');
+    await settle(page);
+    // No timer asks: a request with nobody there would keep the session alive (T12).
+    expect(sent).toEqual([]);
+    await expect(shownDay(page)).toHaveText(MONDAY);
+    await page.evaluate(() => dispatchEvent(new Event('focus')));
+    await expect(shownDay(page)).toHaveText(TUESDAY);
+    expect(records(sent)).toBe(1);
+  });
+
+  test('Mark pressed after midnight with no return in between sends no mark: the page loads the new day first', async ({ page }) => {
+    const stub = await openCare(page, '2026-11-23T15:50:00Z');
+    const sent = apiRequests(page);
+    await page.clock.fastForward('20:00');
+    stub.record.today = '2026-11-24';
+    // The press alone, no return event: the window doesn't take focus as it's pressed.
+    await page.evaluate(() => {
+      (window as unknown as { returns: number }).returns = 0;
+      const count = () => (window as unknown as { returns: number }).returns++;
+      addEventListener('focus', count);
+      document.addEventListener('visibilitychange', count);
+    });
+    await page.getByRole('button', { name: myCare.take.en }).click();
+    await expect(shownDay(page)).toHaveText(TUESDAY);
+    expect(await page.evaluate(() => (window as unknown as { returns: number }).returns)).toBe(0);
+    expect(stub.writes).toEqual([]);
+    expect(sent.filter((request) => !request.startsWith('GET '))).toEqual([]);
+    // Focus goes to the dose's control as the new day shows it.
+    await expect(page.getByRole('button', { name: myCare.take.en })).toBeFocused();
+  });
+
+  test("a phone clock behind the server's: Mark carries the page's day, the server refuses it (409 day_changed), and the page loads again", async ({ page }) => {
+    const stub = await openCare(page, '2026-11-23T13:00:00Z');
+    // The server's day has turned; the device's hasn't.
+    stub.record.today = '2026-11-24';
+    await page.getByRole('button', { name: myCare.take.en }).click();
+    await expect(shownDay(page)).toHaveText(TUESDAY);
+    expect(stub.writes).toEqual([{ method: 'PUT', path: '/care/doses/synthetic-time-1', body: { dose_on: '2026-11-23' } }]);
+    expect(stub.record.doses[0]!.taken_at).toBeNull();
+    await expect(page.getByRole('button', { name: myCare.take.en })).toBeFocused();
+  });
+
+  test('an open sheet on a weak signal keeps its text when the new day fails to load; once it closes, the page loads again', async ({ page }) => {
+    const stub = await openCare(page, '2026-11-23T15:58:00Z');
+    await page.getByRole('button', { name: myCare.qAdd.en }).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.locator('textarea').fill('Sample question fixture?');
+    await setVisible(page, false);
+    await jump(page, 5 * MINUTE);
+    stub.record.today = '2026-11-24';
+    stub.fail.set('/care', 503);
+    const sent = apiRequests(page);
+    await setVisible(page, true);
+    await expect.poll(() => records(sent)).toBe(1);
+    await settle(page);
+    await expect(sheet.locator('textarea')).toHaveValue('Sample question fixture?');
+    await expect(page.getByRole('button', { name: myCare.retry.en })).toHaveCount(0);
+    await sheet.getByRole('button', { name: myCare.cancel.en }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole('button', { name: myCare.retry.en })).toBeVisible();
+    expect(records(sent)).toBe(2);
+    expect(stub.writes).toEqual([]);
   });
 });

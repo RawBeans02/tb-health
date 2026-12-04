@@ -4,7 +4,9 @@
 // moves the time on. Once the role's limit has passed since the last such answer, `clear` runs: the
 // page's own signed-out state, as on a 401. The check runs
 // on a timer set for that moment, when the page comes back into view, when it takes focus, and
-// first in the page's pageshow handler (check()). None of them sends a request.
+// first in the page's pageshow handler (check()). None of them sends a request. Only once the check
+// has left the page signed in may a return ask the server: My care's, on a new Manila day (G2-10).
+// A return on the same day still asks nothing.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { watchAnswers } from '../../lib/care/api.ts';
 import { clearsAt, refreshes, timerFor, type Role } from '../../lib/care/idle.ts';
@@ -29,10 +31,12 @@ export interface Idle {
 /**
  * `clear` shows the page's signed-out state. `onVisible` runs when the page comes back into view
  * and the check has left it signed in: My care's QR code is renewed then, never while out of view.
+ * `onFocus` runs when the window takes focus and the check has left it signed in, apart from
+ * `onVisible`, so a focus alone renews no code (G2-10).
  */
-export function useIdle(clear: () => void, onVisible?: () => void): Idle {
-  const latest = useRef({ clear, onVisible });
-  latest.current = { clear, onVisible };
+export function useIdle(clear: () => void, onVisible?: () => void, onFocus?: () => void): Idle {
+  const latest = useRef({ clear, onVisible, onFocus });
+  latest.current = { clear, onVisible, onFocus };
   const [idle] = useState(() => {
     let role: Role | null = null;
     let answeredAt = 0;
@@ -87,7 +91,9 @@ export function useIdle(clear: () => void, onVisible?: () => void): Idle {
     const onVisibility = () => {
       if (document.visibilityState === 'visible' && !idle.check()) latest.current.onVisible?.();
     };
-    const onFocus = () => void idle.check();
+    const onFocus = () => {
+      if (!idle.check()) latest.current.onFocus?.();
+    };
     document.addEventListener('visibilitychange', onVisibility);
     addEventListener('focus', onFocus);
     return () => {

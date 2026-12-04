@@ -79,7 +79,10 @@ test.describe('the record', () => {
     await expect(undo).toHaveAccessibleDescription('Taken at 6:05 AM');
     await undo.click();
     await expect(page.getByRole('button', { name: en('take') })).toBeFocused();
-    expect(stub.writes.map((w) => `${w.method} ${w.path} ${JSON.stringify(w.body)}`)).toEqual(['PUT /care/doses/synthetic-time-1 {}', 'DELETE /care/doses/synthetic-time-1 {}']);
+    expect(stub.writes.map((w) => `${w.method} ${w.path} ${JSON.stringify(w.body)}`)).toEqual([
+      'PUT /care/doses/synthetic-time-1 {"dose_on":"2026-11-23"}',
+      'DELETE /care/doses/synthetic-time-1 {"dose_on":"2026-11-23"}',
+    ]);
   });
 
   test("Remove ends a medicine today; a failure shows W2's line, and focus then goes to Add (review)", async ({ page }) => {

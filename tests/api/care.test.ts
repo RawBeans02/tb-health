@@ -40,6 +40,18 @@ describe('the record on workerd (5.3, 4.2)', () => {
     expect(after.taken_at).toBeNull();
   });
 
+  it("marks and undoes with the day the page shows; another day is 409 day_changed, with nothing written (G2-10)", async () => {
+    const name = `${FIXTURE} tablet ${Date.now()}`;
+    await api('POST', '/care/medicines', { body: { name, times: ['07:00'] }, cookie: patient });
+    const dose = (await api('GET', '/care', { cookie: patient })).json.doses.find((d: { name: string }) => d.name === name);
+    const yesterday = new Date(Date.parse(`${manilaToday()}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+    expect((await api('PUT', `/care/doses/${dose.time_id}`, { body: { dose_on: yesterday }, cookie: patient })).json).toEqual({ error: { code: 'day_changed' } });
+    expect((await api('GET', '/care', { cookie: patient })).json.doses.find((d: { name: string }) => d.name === name).taken_at).toBeNull();
+    expect((await api('PUT', `/care/doses/${dose.time_id}`, { body: { dose_on: manilaToday() }, cookie: patient })).status).toBe(200);
+    expect((await api('DELETE', `/care/doses/${dose.time_id}`, { body: { dose_on: yesterday }, cookie: patient })).status).toBe(409);
+    expect((await api('DELETE', `/care/doses/${dose.time_id}`, { body: { dose_on: manilaToday() }, cookie: patient })).status).toBe(204);
+  });
+
   it('refuses a write from another origin, or with none (T8)', async () => {
     expect((await api('POST', '/care/questions', { body: { text: `${FIXTURE}?` }, cookie: patient, origin: 'https://example.org' })).status).toBe(403);
     expect((await api('POST', '/care/questions', { body: { text: `${FIXTURE}?` }, cookie: patient, origin: null })).status).toBe(403);

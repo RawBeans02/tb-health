@@ -309,6 +309,8 @@ export async function stubApi(context: BrowserContext, me: Me | null = PATIENT, 
     if (path === '/care/records') return json(route, 200, { kind: url.searchParams.get('kind'), entries: stub.entries[url.searchParams.get('kind') ?? ''] ?? [], next: null });
     const dose = /^\/care\/doses\/([\w-]+)$/.exec(path);
     if (dose) {
+      // A day that isn't the record's today is refused, and nothing is marked (worker/routes/care.ts doseDay; G2-10).
+      if (body?.dose_on !== undefined && body.dose_on !== r.today) return error(route, 409, 'day_changed');
       const d = r.doses.find((x) => x.time_id === dose[1]);
       if (!d) return error(route, 404, 'not_found');
       d.taken_at = method === 'PUT' ? '2026-11-22T22:05:00.000Z' : null;

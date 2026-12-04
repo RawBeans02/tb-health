@@ -7,9 +7,12 @@
 //
 // The page asks the server nothing to find out: the library refreshes a session on any request
 // once SESSION_REFRESH_MS has passed since the last refresh, so a check that asked could keep an
-// idle session alive. The same refresh interval sets the margin: the library's last refresh can
-// be up to SESSION_REFRESH_MS before the page's last answer, so the page clears that much before
-// the role's limit, and never later than the server ends the session.
+// idle session alive. A return before the limit asks nothing either, but on a new Manila day: then
+// My care loads the record again, since a person is there (G2-10).
+//
+// The same refresh interval sets the margin: the library's last refresh can be up to
+// SESSION_REFRESH_MS before the page's last answer, so the page clears that much before the role's
+// limit, and never later than the server ends the session.
 //
 // The absolute limit (maxMs) counts from the session's start, which a page knows only when it saw
 // it: the account page, after its own log-in or sign-up. There the page clears by that limit too,

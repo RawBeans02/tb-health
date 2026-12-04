@@ -102,6 +102,26 @@ describe("the patient's day: medicines, doses and the stage (5.3)", () => {
     expect(next.json.doses[0].taken_at).toBeNull();
   });
 
+  it("refuses a mark or an undo for a day that isn't today: 409 day_changed, nothing written (G2-10)", async () => {
+    const { a, raw } = await world();
+    await a('POST', '/care/medicines', { name: 'Sample tablet', times: ['07:00'] });
+    const timeId = (await a('GET', '/care')).json.doses[0].time_id;
+    const marks = () => raw.prepare('SELECT dose_on, undone_at FROM doses ORDER BY taken_at').all();
+    // 00:10 in Manila: the page still shows yesterday.
+    vi.setSystemTime(manila('2026-11-21', '00:10'));
+    expect(await a('PUT', `/care/doses/${timeId}`, { dose_on: '2026-11-20' })).toEqual({ status: 409, json: { error: { code: 'day_changed' } } });
+    expect(marks()).toEqual([]);
+    expect((await a('PUT', `/care/doses/${timeId}`, { dose_on: 'not-a-date' })).json).toEqual({ error: { code: 'validation', fields: { dose_on: 'invalid' } } });
+    expect((await a('PUT', `/care/doses/${timeId}`, { dose_on: '2026-11-21' })).status).toBe(200);
+    expect(marks()).toEqual([{ dose_on: '2026-11-21', undone_at: null }]);
+    expect(await a('DELETE', `/care/doses/${timeId}`, { dose_on: '2026-11-20' })).toEqual({ status: 409, json: { error: { code: 'day_changed' } } });
+    expect(marks()).toEqual([{ dose_on: '2026-11-21', undone_at: null }]);
+    expect((await a('DELETE', `/care/doses/${timeId}`, { dose_on: '2026-11-21' })).status).toBe(204);
+    expect((await a('GET', '/care')).json.doses[0].taken_at).toBeNull();
+    // With no day, as an older page sends: the server's today, as before.
+    expect((await a('PUT', `/care/doses/${timeId}`, {})).status).toBe(200);
+  });
+
   it('refuses dates before today where they change what was due (3.2)', async () => {
     const { a } = await world();
     expect((await a('POST', '/care/medicines', { name: 'Sample tablet', times: ['07:00'], starts_on: '2026-11-19' })).json).toEqual({ error: { code: 'validation', fields: { starts_on: 'before_today' } } });

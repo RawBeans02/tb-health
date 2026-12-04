@@ -194,9 +194,24 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
   const addRecord = useRef<HTMLButtonElement>(null);
   const addQuestion = useRef<HTMLButtonElement>(null);
   const counter = useRef(0);
+  // The device's Manila date when the record on show was asked for. Once the device's date has
+  // moved past it, the page loads the record again before it shows or marks a dose (G2-10). It is
+  // never compared with the record's today, which a phone's clock can be behind or ahead of.
+  const loadedOn = useRef('');
+  // Record loads on their way: a check for a new day waits for them, as a later load would drop their answers.
+  const loading = useRef(0);
+  const newDay = () => loadedOn.current !== '' && manilaDate(new Date().toISOString()) !== loadedOn.current;
   // Past the role's idle limit with no answer from the API, the page signs out as on a 401, asking
-  // the server nothing; back in view and still signed in, a QR code that is due renews (T12; review TB-R18).
-  const idle = useIdle(signedOut, renewIfDue);
+  // the server nothing. Back in view and still signed in, a QR code that is due renews; back in view
+  // or in focus on a new Manila day, the record loads again (T12; review TB-R18; G2-10).
+  const idle = useIdle(
+    signedOut,
+    () => {
+      renewIfDue();
+      dayCheck();
+    },
+    dayCheck,
+  );
 
   const record = view.kind === 'patient' ? view.record : null;
 
@@ -221,12 +236,21 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     else setView(next);
   }
 
-  async function load(): Promise<CareRecord | null> {
+  /**
+   * The record. `keep`: a sheet is open, so a record that doesn't come (no answer, a 5xx) leaves
+   * the page and the sheet as they were, with what was typed; a 401 still signs out, and a 403
+   * still shows its view (G2-10).
+   */
+  async function load(keep = false): Promise<CareRecord | null> {
     const current = ticket('record');
+    const on = manilaDate(new Date().toISOString());
+    loading.current += 1;
     const answer = await api<CareRecord>('GET', '/care');
+    loading.current -= 1;
     if (!current()) return null;
     if (answer.ok && answer.data && Array.isArray(answer.data.doses)) {
       idle.signedIn('patient');
+      loadedOn.current = on;
       setView({ kind: 'patient', record: answer.data });
       return answer.data;
     }
@@ -234,6 +258,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
       signedOut();
       return null;
     }
+    if (keep && (answer.ok || answer.status !== 403)) return null;
     const next = answer.ok ? ({ kind: 'failed' } as const) : await notRecord(answer);
     if (current()) showRefused(next);
     return null;
@@ -277,6 +302,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
   function signedOut() {
     idle.signedOut();
     session.current += 1;
+    loadedOn.current = '';
     pressed.current = null;
     setShareError(false);
     setSheet(null);
@@ -312,6 +338,19 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     if (!loaded) return;
     if (shown.current.ym === loaded.today.slice(0, 7)) void loadMonth(shown.current.ym);
     void loadRecords(shown.current.tab);
+  }
+
+  /** On a new Manila day: the record again, and the month and the records on show, whichever month it is, as their days moved on (G2-10). */
+  async function reloadDay() {
+    const loaded = await load(sheet !== null);
+    if (!loaded) return;
+    if (shown.current.ym) void loadMonth(shown.current.ym);
+    void loadRecords(shown.current.tab);
+  }
+
+  /** Back into view or in focus, or a sheet closed: on a new Manila day, the record again, unless one is on its way (G2-10). */
+  function dayCheck() {
+    if (view.kind === 'patient' && loading.current === 0 && newDay()) void reloadDay();
   }
 
   /** Remove a medicine: it ends today (D2), so today's doses still show, and it leaves the list. */
@@ -368,12 +407,24 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
   // ---------- Doses (MC:88-104): Mark and Undo; a 409 or 404 means the record moved on (B21) ----------
 
   async function mark(dose: Dose) {
+    if (!record) return;
     setMarkError('');
-    const answer = dose.taken_at ? await api('DELETE', `/care/doses/${dose.time_id}`) : await api('PUT', `/care/doses/${dose.time_id}`);
+    // Past the device's Manila midnight since the record loaded, the dose on show may be
+    // yesterday's: the new day loads, and nothing is marked (G2-10).
+    if (newDay()) {
+      focusNext.current = `${dose.time_id}:shown`;
+      await reloadDay();
+      return;
+    }
+    // The day on show goes with it: the server refuses another as day_changed (G2-10).
+    const body = { dose_on: record.today };
+    const answer = dose.taken_at ? await api('DELETE', `/care/doses/${dose.time_id}`, body) : await api('PUT', `/care/doses/${dose.time_id}`, body);
     if (answer.ok || answer.status === 409 || answer.status === 404) {
-      // Focus goes to the control that now shows for this dose (Undo after Mark, Mark after Undo).
-      focusNext.current = `${dose.time_id}:${dose.taken_at ? 'take' : 'undo'}`;
-      await refresh();
+      // Focus goes to the control that now shows for this dose (Undo after Mark, Mark after Undo);
+      // after day_changed, to the one the new day shows.
+      const dayChanged = !answer.ok && answer.error.code === 'day_changed';
+      focusNext.current = `${dose.time_id}:${dayChanged ? 'shown' : dose.taken_at ? 'take' : 'undo'}`;
+      await (dayChanged ? reloadDay() : refresh());
       return;
     }
     if (answer.status === 401) {
@@ -409,6 +460,10 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     }
   }, [sheet?.kind, sheet?.closing]);
   useEffect(() => () => clearTimeout(renew.current), []);
+  // A new day that came while a sheet was open: the record loads once it has closed (G2-10).
+  useEffect(() => {
+    if (!sheet) dayCheck();
+  }, [sheet === null]);
   const set = (name: string) => (event: Event) => setForm((f) => ({ ...f, [name]: (event.currentTarget as HTMLInputElement).value }));
 
   /** Sends a sheet's change; on success closes it and reloads, on failure keeps it open with what was typed (P:801). */
@@ -711,8 +766,14 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
       if (lost) heading.current?.focus();
       return;
     }
-    const selector = target === 'add-record' || target === 'add-question' || target === 'share-code' ? `[data-act="${target}"]` : `[data-dose="${target.split(':')[0]}"][data-act="${target.split(':')[1]}"]`;
-    const element = content.current?.querySelector<HTMLElement>(selector);
+    const [dose, act] = target.split(':');
+    const element =
+      act === 'shown'
+        ? // Whichever of the dose's controls shows, Mark or Undo: the other is inert (G2-10).
+          [...(content.current?.querySelectorAll<HTMLElement>(`[data-dose="${dose}"]`) ?? [])].find((e) => !e.closest('[inert]'))
+        : content.current?.querySelector<HTMLElement>(
+            target === 'add-record' || target === 'add-question' || target === 'share-code' ? `[data-act="${target}"]` : `[data-dose="${dose}"][data-act="${act}"]`,
+          );
     if (element) element.focus();
     else if (lost) heading.current?.focus();
   }, [view]);

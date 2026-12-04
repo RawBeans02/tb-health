@@ -115,17 +115,32 @@ export async function getRecords(ctx: Ctx): Promise<Response> {
   });
 }
 
-/** PUT /care/doses/{timeId}: marks today's dose (plan 5.3). 409 if it's marked; 404 if it isn't the caller's or due today. */
+/**
+ * The day a mark or an undo is for: today. The page sends the day it shows as `dose_on`, and one
+ * that isn't the server's today (a page left open past Manila's midnight, or a phone's clock that's
+ * off) is refused with 409 `day_changed`, writing nothing (G2-10): the page reloads, and never marks
+ * a day the patient didn't see. With no `dose_on`, as a page from before it sends, today.
+ */
+function doseDay(ctx: Ctx): string {
+  const fields = new Fields(ctx.body, ['dose_on']);
+  const doseOn = fields.date('dose_on', { optional: true });
+  fields.done();
+  const day = today(ctx);
+  if (doseOn !== undefined && doseOn !== day) throw new HttpError(409, 'day_changed');
+  return day;
+}
+
+/** PUT /care/doses/{timeId}: marks today's dose (plan 5.3). 409 if it's marked, or for another day; 404 if it isn't the caller's or due today. */
 export async function putDose(ctx: Ctx): Promise<Response> {
-  new Fields(ctx.body, []).done();
-  const takenAt = await takeDose(ctx.env.DB, scoped(ctx), param(ctx, 'timeId'), today(ctx), ctx.now);
+  const day = doseDay(ctx);
+  const takenAt = await takeDose(ctx.env.DB, scoped(ctx), param(ctx, 'timeId'), day, ctx.now);
   return json(200, { taken_at: iso(takenAt) });
 }
 
-/** DELETE /care/doses/{timeId}: undoes today's mark (plan 5.3). */
+/** DELETE /care/doses/{timeId}: undoes today's mark (plan 5.3); 409 for another day, as PUT. */
 export async function deleteDose(ctx: Ctx): Promise<Response> {
-  new Fields(ctx.body, []).done();
-  await undoDose(ctx.env.DB, scoped(ctx), param(ctx, 'timeId'), today(ctx), ctx.now);
+  const day = doseDay(ctx);
+  await undoDose(ctx.env.DB, scoped(ctx), param(ctx, 'timeId'), day, ctx.now);
   return empty(204);
 }
 
