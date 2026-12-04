@@ -71,11 +71,32 @@ describe('people (db/people.ts against the schema)', () => {
     expect(await openInvitation(db, hash, P(3), NOW)).toEqual({ id: made.id, facilityId: 'sample-facility' });
     expect(await useInvitation(db, made.id, 'u3', NOW)).toBe(true);
     expect(await useInvitation(db, made.id, 'u3', NOW)).toBe(false);
+    // Spent by an account that made its profile: closed (a sign-up that didn't is below, G1-3).
+    await addPerson(db, NOW, 'r', { userId: 'u3', role: 'patient', displayName: 'Sample patient', lang: 'en', noticeVersion: 'care-draft-1' });
     expect(await openInvitation(db, hash, P(3), NOW)).toBeNull();
     await reopenInvitation(db, made.id, 'someone-else');
     expect(await openInvitation(db, hash, P(3), NOW)).toBeNull();
     await reopenInvitation(db, made.id, 'u3');
     expect(await openInvitation(db, hash, P(3), NOW)).not.toBeNull();
+  });
+
+  it("counts an invitation as open for the retry of a sign-up for its number that spent it and never made a profile; never one another number's account spent (G1-3)", async () => {
+    const { db, raw } = sqlite();
+    user(raw, 'admin', P(9));
+    user(raw, 'u3', P(3));
+    user(raw, 'u4', P(4));
+    const key = 'made-up-unit-test-code-key-0000000003';
+    const made = await issueInvitation({ db, now: NOW, requestId: 'r', actorId: 'admin' }, key, { phone: P(3), facilityId: 'sample-facility' });
+    const hash = await hmac(key, 'invite', made.code);
+    expect(await useInvitation(db, made.id, 'u3', NOW)).toBe(true);
+    expect(await openInvitation(db, hash, P(3), NOW)).toEqual({ id: made.id, facilityId: 'sample-facility' });
+    expect(await openInvitation(db, hash, P(4), NOW)).toBeNull();
+    expect(await openInvitation(db, hash, P(3), made.expiresAt)).toBeNull();
+    raw.prepare('UPDATE invitations SET used_by = ? WHERE id = ?').run('u4', made.id);
+    expect(await openInvitation(db, hash, P(3), NOW)).toBeNull();
+    raw.prepare('UPDATE invitations SET used_by = ? WHERE id = ?').run('u3', made.id);
+    await addPerson(db, NOW, 'r', { userId: 'u3', role: 'patient', displayName: 'Sample patient', lang: 'en', noticeVersion: 'care-draft-1' });
+    expect(await openInvitation(db, hash, P(3), NOW)).toBeNull();
   });
 
   it('adds a worker with a code; a reset clears the verification, and an admin can verify again (T1)', async () => {

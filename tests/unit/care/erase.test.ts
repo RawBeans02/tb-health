@@ -189,14 +189,17 @@ describe('deleting an account (db/erase.ts against every table; T15)', () => {
     expect(tableNames(raw).filter((table) => rowsWith(raw, table, marks(p)).length > 0).sort()).toEqual(Object.keys(KEPT).sort());
   });
 
-  it("keeps the number's open invitation when the sign-up's own retry erases a sign-up that never made a profile; one it spent goes (G1-3)", async () => {
+  it("keeps the number's open invitation when the sign-up's own retry erases a sign-up that never made a profile, and opens again one it spent (G1-3)", async () => {
     const { db, raw, p } = seeded();
     raw.prepare('DELETE FROM profiles WHERE user_id = ?').run(p.userId);
     raw
       .prepare('INSERT INTO invitations (id, code_hash, phone_e164, facility_id, created_at, expires_at, used_by, used_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?5)')
       .run(`${p.mark}-spent`, `${p.mark}-spent-hmac`, p.phone, 'sample-facility', NOW, NOW + 1, p.userId);
     expect(await erase(db, p, null, { by: 'system', only: { when: 'unfinished' }, signupRetry: true })).toBe(true);
-    expect(raw.prepare('SELECT id, used_by, used_at FROM invitations WHERE phone_e164 = ? ORDER BY id').all(p.phone)).toEqual([{ id: `${p.mark}-invitation`, used_by: null, used_at: null }]);
+    expect(raw.prepare('SELECT id, used_by, used_at FROM invitations WHERE phone_e164 = ? ORDER BY id').all(p.phone)).toEqual([
+      { id: `${p.mark}-invitation`, used_by: null, used_at: null },
+      { id: `${p.mark}-spent`, used_by: null, used_at: null },
+    ]);
     expect(rowsWith(raw, 'codes', marks(p))).toEqual([]);
   });
 

@@ -111,7 +111,8 @@ export async function postSignup(ctx: Ctx): Promise<Response> {
     if (await loadCaller(env.DB, existing.userId)) throw new HttpError(409, 'phone_taken');
     // Removed only if it still has no profile, checked inside the deletion's own batch (review
     // TB-R11): a sign-up for the same number that finished a moment ago keeps its account. The
-    // number's invitation stays, so a health worker's retry can still use it (G1-3).
+    // number's invitation stays, or opens again if this user spent it, so a health worker's retry
+    // can still use it (G1-3).
     const unfinished = { userId: existing.userId, role: null, phone: phone as string, phoneKey: await phoneKey(env, phone as string), by: 'system', only: { when: 'unfinished' }, signupRetry: true } as const;
     if (!(await eraseAccount(env.DB, ctx.now, ctx.requestId, unfinished))) throw new HttpError(409, 'phone_taken');
   }

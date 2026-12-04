@@ -100,10 +100,18 @@ export async function markSeen(db: Db, userId: string, now: number): Promise<voi
     .run();
 }
 
-/** A health worker's open invitation for this code and number, or null (T5). */
+/**
+ * A health worker's open invitation for this code and number, or null (T5). One spent by a sign-up
+ * for this number that died before its profile counts as open too: that sign-up's retry erases it
+ * and opens the invitation again before using it (routes/auth.ts, db/erase.ts signupRetry; G1-3).
+ * One spent by an account that made its profile never does.
+ */
 export async function openInvitation(db: Db, codeHash: string, phone: string, now: number): Promise<{ id: string; facilityId: string } | null> {
   const row = await db
-    .prepare('SELECT id, facility_id FROM invitations WHERE code_hash = ?1 AND phone_e164 = ?2 AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ?3')
+    .prepare(
+      `SELECT id, facility_id FROM invitations i WHERE code_hash = ?1 AND phone_e164 = ?2 AND revoked_at IS NULL AND expires_at > ?3
+       AND (used_at IS NULL OR EXISTS (SELECT 1 FROM "user" u WHERE u.id = i.used_by AND u.phoneNumber = ?2 AND NOT EXISTS (SELECT 1 FROM profiles p WHERE p.user_id = u.id)))`,
+    )
     .bind(codeHash, phone, now)
     .first<{ id: string; facility_id: string }>();
   return row ? { id: row.id, facilityId: row.facility_id } : null;

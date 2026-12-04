@@ -15,8 +15,8 @@
 // What the phone number keys goes in the same batch:
 // - its codes and its sign-in guard;
 // - the library's verification rows, which it names after the number;
-// - any invitation for it, but on the sign-up's own retry (signupRetry): then only an invitation
-//   the half-made sign-up spent goes, and the number's open one stays for the retry (G1-3).
+// - any invitation for it, but on the sign-up's own retry (signupRetry): then the number's
+//   invitations stay, and one the half-made sign-up spent opens again, for the retry (G1-3).
 //
 // Two things stay:
 // - code_sends: a hash of the number and a time, kept for the SMS caps until the retention job
@@ -50,8 +50,8 @@ export interface Erase {
   /**
    * The sign-up's own retry, clearing the half-made user before it signs up again (routes/auth.ts
    * postSignup; G1-3): the number's invitations stay, so a health worker's open one still works,
-   * and only an invitation this user spent goes. The retention job, an admin's erase and a
-   * person's own deletion never pass it.
+   * and one this user spent opens again (people.ts openInvitation lets the retry find it). The
+   * retention job, an admin's erase and a person's own deletion never pass it.
    */
   signupRetry?: true;
 }
@@ -116,7 +116,9 @@ export async function eraseAccount(db: Db, now: number, requestId: string | null
     // phone-number-reset-<number> (better-auth 1.7.18, plugins/phone-number). An admin's unused
     // setup secret is admin-setup-<number> (scripts/care-seed-admin.mjs; review TB-R3).
     guarded(`DELETE FROM "verification" WHERE "identifier" IN (?1, 'phone-number-otp-' || ?1, 'phone-number-reset-' || ?1, 'admin-setup-' || ?1)`, who.phone),
-    who.signupRetry ? guarded('DELETE FROM invitations WHERE used_by = ?1', who.userId) : guarded('DELETE FROM invitations WHERE (phone_e164 = ?1 OR used_by = ?2)', who.phone, who.userId),
+    who.signupRetry
+      ? guarded('UPDATE invitations SET used_by = NULL, used_at = NULL WHERE used_by = ?1', who.userId)
+      : guarded('DELETE FROM invitations WHERE (phone_e164 = ?1 OR used_by = ?2)', who.phone, who.userId),
     // Last, so every condition above still saw the account. RETURNING says whether it went.
     db
       .prepare(`DELETE FROM "user" WHERE id = ?1 AND ${condition(who, 1).sql} RETURNING 1`)
