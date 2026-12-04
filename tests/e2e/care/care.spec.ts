@@ -147,14 +147,32 @@ test.describe('the record', () => {
     await expect(records(page).getByRole('button', { name: en('remove') })).toHaveCount(1);
   });
 
-  test('shows the failed state, and Try again loads it', async ({ page }) => {
-    const stub = await stubApi(page.context());
-    stub.fail.set('/care', 503);
-    await page.goto('/care');
-    await expect(page.getByRole('alert')).toContainText(en('errText'));
-    stub.fail.delete('/care');
-    await page.getByRole('button', { name: en('retry') }).click();
-    await expect(page.locator('.c-hero')).toBeVisible();
+  for (const lang of ['en', 'fil'] as const) {
+    test(`shows the failed state, and Try again loads it: a server failure gives W30's line, not the connection's (${lang})`, async ({ page }) => {
+      const stub = await stubApi(page.context());
+      stub.fail.set('/care', 503);
+      await page.goto(lang === 'en' ? '/care' : '/fil/care');
+      await expect(page.getByRole('alert')).toContainText(account.eUnavailable[lang]);
+      await expect(page.getByRole('alert')).not.toContainText(myCare.errText[lang]);
+      stub.fail.delete('/care');
+      await page.getByRole('button', { name: myCare.retry[lang] }).click();
+      await expect(page.locator('.c-hero')).toBeVisible();
+    });
+  }
+
+  test.describe('with no answer at all', () => {
+    // An aborted request is logged by the browser as a failed load.
+    test.use({ expectedErrors: [/^Failed to load resource/] });
+
+    for (const lang of ['en', 'fil'] as const) {
+      test(`keeps "check your connection" (${lang})`, async ({ page }) => {
+        await stubApi(page.context());
+        await page.route('**/api/v1/care', (route) => route.abort('internetdisconnected'));
+        await page.goto(lang === 'en' ? '/care' : '/fil/care');
+        await expect(page.getByRole('alert')).toContainText(myCare.errText[lang]);
+        await expect(page.getByRole('alert')).not.toContainText(account.eUnavailable[lang]);
+      });
+    }
   });
 });
 

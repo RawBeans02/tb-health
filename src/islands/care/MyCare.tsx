@@ -2,9 +2,10 @@
 // is the server's: GET /care on load, and again after every change, so what shows is what the
 // server worked out (due, taken, missed, progress). One language's strings (B14).
 //
-// States (MC:42-75): loading, failed (errText, Try again), signed out, a health worker (docLede,
-// with goDoctor to My patients), and the patient's record. A signed-in account that can't open
-// My care (an admin, no consent, an unverified or suspended worker) gets W4 (wrongRole).
+// States (MC:42-75): loading, failed (errText with no answer, W30's line for a failure; Try
+// again), signed out, a health worker (docLede, with goDoctor to My patients), and the patient's
+// record. A signed-in account that can't open My care (an admin, no consent, an unverified or
+// suspended worker) gets W4 (wrongRole).
 //
 // Sharing (phase D): the record's card lists who can see it, with Stop sharing, and the code
 // sheet checks a health worker's code before sharing (DQ2: their name and facility, then Share).
@@ -81,7 +82,8 @@ interface Month {
   days: { date: string; state: DayState }[];
 }
 
-type View = { kind: 'loading' } | { kind: 'failed' } | { kind: 'out' } | { kind: 'worker' } | { kind: 'other' } | { kind: 'patient'; record: CareRecord };
+/** `failed` keeps the status the record failed with: 0, no answer at all (B3). */
+type View = { kind: 'loading' } | { kind: 'failed'; status: number } | { kind: 'out' } | { kind: 'worker' } | { kind: 'other' } | { kind: 'patient'; record: CareRecord };
 
 /** The sheets (MC:247-290), one at a time, and the confirmation before a Remove (MC20). */
 type SheetKind = 'medicine' | 'stage' | 'consultation' | 'result' | 'feel' | 'why' | 'weight' | 'question' | 'household' | 'code' | 'qr' | 'remove';
@@ -119,6 +121,8 @@ export interface Props {
   eCodeInvalid: string;
   eLocked: string;
   eLocked1: string;
+  /** W30's line for an answer that is a failure, the account page's, as My patients shows it (MC11). */
+  eUnavailable: string;
   accountHref: string;
   /** My patients, a health worker's page (phase D): docLede's goDoctor (MyCare.dc.html:73). */
   patientsHref: string;
@@ -135,7 +139,7 @@ const TABS = [
   ['medicines', 'tabM', 'addM'],
 ] as const;
 
-export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked, eLogout, eCodeInvalid, eLocked, eLocked1, accountHref, patientsHref }: Props) {
+export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked, eLogout, eCodeInvalid, eLocked, eLocked1, eUnavailable, accountHref, patientsHref }: Props) {
   const [view, setView] = useState<View>({ kind: 'loading' });
   const [month, setMonth] = useState<{ ym: string; data: Month | null; failed: boolean } | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
@@ -226,8 +230,9 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
       if (me.ok && me.data?.role === 'worker' && me.data.verified && !me.data.suspended) return { kind: 'worker' };
       if (me.ok) return { kind: 'other' };
       if (me.status === 401) return { kind: 'out' };
+      return { kind: 'failed', status: me.status };
     }
-    return { kind: 'failed' };
+    return { kind: 'failed', status: answer.status };
   }
 
   /** notRecord's view on screen: signed out (a 403 whose GET /me answers 401) as on any 401, so no sheet stays (T12). */
@@ -259,7 +264,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
       return null;
     }
     if (keep && (answer.ok || answer.status !== 403)) return null;
-    const next = answer.ok ? ({ kind: 'failed' } as const) : await notRecord(answer);
+    const next: View = answer.ok ? { kind: 'failed', status: answer.status } : await notRecord(answer);
     if (current()) showRefused(next);
     return null;
   }
@@ -811,7 +816,8 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
         <h1 class="c-h1" ref={heading} tabindex={-1}>
           {t.h1}
         </h1>
-        <p class="c-lede">{t.errText}</p>
+        {/* No answer: the connection's line; an answer that is a failure (a 5xx, the kill switch's 503): W30's (B3). */}
+        <p class="c-lede">{view.status === 0 ? t.errText : eUnavailable}</p>
         <button type="button" class="c-cap" onClick={retry}>
           {t.retry}
         </button>
