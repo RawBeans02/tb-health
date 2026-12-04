@@ -27,6 +27,8 @@ function offsetY(el: HTMLElement): number {
 
 /** The title's id: one sheet shows at a time. */
 export const SHEET_TITLE_ID = 'care-sheet-title';
+/** The description's id, read with the title: the page behind is inert, so it must be in the sheet. */
+const SHEET_DESCRIPTION_ID = 'care-sheet-description';
 
 // The control last clicked or tapped, noted before its own handler runs. Safari doesn't focus a
 // button it clicks, and iOS doesn't on a tap, so there the focused element can't say what opened a
@@ -52,6 +54,8 @@ function openerNow(): Element | null {
 
 export interface FormSheetProps {
   title: string;
+  /** Data the sheet is about, such as the patient a health worker's sheet writes to (G2-6): its body's first line, read with the title. */
+  description?: string;
   cancelLabel: string;
   /** Save's label. A sheet without one has no Save (the design's sheetHasSave). */
   saveLabel?: string;
@@ -267,7 +271,7 @@ export function FormSheet(props: FormSheetProps) {
   return (
     <div ref={root} class={`tb-sheet-root${state}`}>
       <div class="tb-scrim" aria-hidden="true" onClick={dismiss} />
-      <div ref={sheet} class="tb-sheet" role="dialog" aria-modal="true" aria-labelledby={SHEET_TITLE_ID} onKeyDown={onKeyDown}>
+      <div ref={sheet} class="tb-sheet" role="dialog" aria-modal="true" aria-labelledby={SHEET_TITLE_ID} aria-describedby={props.description ? SHEET_DESCRIPTION_ID : undefined} onKeyDown={onKeyDown}>
         <form class="tb-sheet-form" noValidate aria-busy={props.busy ? 'true' : undefined} onSubmit={onSubmit}>
           <div class="tb-sheet-head" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchCancel}>
             <button type="button" class="tb-sheet-act" onClick={dismiss}>
@@ -285,6 +289,11 @@ export function FormSheet(props: FormSheetProps) {
             )}
           </div>
           <div class="tb-sheet-body">
+            {props.description && (
+              <p id={SHEET_DESCRIPTION_ID} class="c-muted c-wrap-any">
+                {props.description}
+              </p>
+            )}
             {props.children}
             {props.error ? (
               <p class="c-err" role="alert" key={props.errorKey} ref={alert}>

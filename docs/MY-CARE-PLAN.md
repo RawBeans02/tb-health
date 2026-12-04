@@ -826,6 +826,10 @@ The first admin isn't made through sign-up. A one-time seed command, run by the 
 - **States:** loading (skeleton), failed (message and Try again) and empty are real states, as designed. The preview's `view` switch isn't shipped.
 - **On every signed-in page:** the banner "Test version: don't enter real health information." (in the alpha) and the emergency line. The banner's copy is in HANDOFF; the line is the preview's `safety` string. A browser test checks both on every page.
 - **`noindex` on every `/care` page,** in all builds.
+- **My patients keeps the record and each sheet on their patient (G2-6):**
+  - On a wide screen, the record the page opened by itself stays open, by the patient's id, while that patient is in the list, whatever a reload, a re-sort or a chip does. Only once they've left the list (DB22) does the first row open. A phone still opens on the list.
+  - Each record sheet (a note, the stage, a check-in, an answer, a note's Remove) is bound to the patient it was opened for, and shows their name as its first line, with no label, read with the sheet's title.
+  - Its write goes to that patient only. If they've left the list, nothing is sent and the sheet closes, as SHARED's 404 closes it: refused, never redirected to another patient.
 - **Correcting an entry (MC20):**
   - In My care, Remove shows on the patient's own visits and results (`author_role` patient) and on each unanswered question; in My patients, on the health worker's own notes (`mine`). Each is described by its row's date line and title.
   - It opens a confirmation sheet, with no PIN: W77 (W80 for a note) as the title, the entry as its row shows it, W78 and W79 (W81), then Cancel and Remove.

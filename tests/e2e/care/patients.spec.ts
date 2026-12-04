@@ -468,6 +468,131 @@ test.describe("My patients' sheets (Doctor.dc.html:147-197; D9)", () => {
   }
 });
 
+/** The list as the Worker sorts it once Ana's treatment is completed: needs a check-in, on track, new, done (worker/routes/patients.ts ORDER). */
+function resorted() {
+  const list = sampleList();
+  const [ana, ...rest] = list.patients;
+  return { ...list, counts: { all: 3, check: 0, feel: 2, ok: 1 }, patients: [...rest, { ...ana!, status: 'done', open: false }] };
+}
+
+/** The list once Ana's share has stopped (DB22). */
+const withoutAna = () => ({ ...sampleList(), counts: { all: 2, check: 0, feel: 1, ok: 1 }, patients: sampleList().patients.filter((p) => p.id !== 'synthetic-patient-a') });
+
+/** The next GET of the list, or of one record, as the page receives it. */
+const loads = (page: Page, path = '/worker/patients') => page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname === `/api/v1${path}`);
+
+test.describe('the record and its sheets keep their patient (G2-6)', () => {
+  /** Update stage to "Treatment completed" on Ana's record, and Save. */
+  async function completeAna(page: Page) {
+    await page.getByRole('button', { name: t('changeStage') }).click();
+    const sheet = page.getByRole('dialog', { name: t('changeStage') });
+    await sheet.getByRole('radio', { name: careStage.done.en }).click();
+    await sheet.getByRole('button', { name: t('save') }).click();
+    await expect(sheet).toHaveCount(0);
+  }
+
+  test('a save that re-sorts the list leaves the record on its patient, and the next check-in goes to them', async ({ page }) => {
+    const stub = await withAna(page);
+    stub.patients = resorted();
+    await completeAna(page);
+    await expect(page.locator('.c-prow .c-pname')).toHaveText(['Sample Ben', 'Sample Cora', 'Sample Ana']);
+    await expect(page.locator('.c-rhead h2')).toHaveText('Sample Ana');
+    await expect(row(page, 'Sample Ana')).toHaveAttribute('aria-current', 'true');
+    await expect(row(page, 'Sample Ben')).toHaveAttribute('aria-current', 'false');
+    await page.getByRole('button', { name: t('followBtn') }).click();
+    const sheet = page.getByRole('dialog', { name: t('followBtn') });
+    await sheet.getByLabel(t('fFollowNote')).fill('Sample agreement fixture');
+    await sheet.getByRole('button', { name: t('save') }).click();
+    await expect(sheet).toHaveCount(0);
+    expect(stub.writes.at(-1)).toEqual({ method: 'POST', path: `${ANA}/check-ins`, body: { how: 'call', agreed: 'Sample agreement fixture' } });
+  });
+
+  test('a check-in opened before a slow reload lands, re-sorted behind it, still goes to its patient', async ({ page }) => {
+    const stub = await withAna(page);
+    stub.delay.set('GET /worker/patients', 3_000);
+    stub.patients = resorted();
+    await completeAna(page);
+    await page.getByRole('button', { name: t('followBtn') }).click();
+    const sheet = page.getByRole('dialog', { name: t('followBtn') });
+    await sheet.getByLabel(t('fFollowNote')).fill('Sample agreement fixture');
+    await expect(page.locator('.c-prow .c-pname')).toHaveText(['Sample Ben', 'Sample Cora', 'Sample Ana'], { timeout: 6_000 });
+    const relisted = loads(page);
+    await sheet.getByRole('button', { name: t('save') }).click();
+    await expect(sheet).toHaveCount(0);
+    expect(stub.writes.at(-1)).toEqual({ method: 'POST', path: `${ANA}/check-ins`, body: { how: 'call', agreed: 'Sample agreement fixture' } });
+    expect(stub.writes.filter((w) => w.path.startsWith('/worker/patients/synthetic-patient-b'))).toEqual([]);
+    await relisted;
+  });
+
+  test("a sheet whose patient has left the list while it was open sends nothing, and closes; the list shows without them (DB22)", async ({ page }) => {
+    const stub = await withAna(page);
+    stub.delay.set('GET /worker/patients', 3_000);
+    const reopened = loads(page, ANA);
+    await completeAna(page);
+    await reopened;
+    // Her share stops while the list's reload is on its way.
+    stub.patients = withoutAna();
+    await page.getByRole('button', { name: t('followBtn') }).click();
+    const sheet = page.getByRole('dialog', { name: t('followBtn') });
+    await sheet.getByLabel(t('fFollowNote')).fill('Sample agreement fixture');
+    await expect(row(page, 'Sample Ana')).toHaveCount(0, { timeout: 6_000 });
+    const written = stub.writes.length;
+    const relisted = loads(page);
+    await sheet.getByRole('button', { name: t('save') }).click();
+    await expect(sheet).toHaveCount(0);
+    await relisted;
+    expect(stub.writes.length).toBe(written);
+    await expect(page.locator('.c-prow .c-pname')).toHaveText(['Sample Ben', 'Sample Cora']);
+  });
+
+  test('a share that stops mid-sheet: Save writes to that patient only, and the sheet closes (DB22)', async ({ page }) => {
+    const stub = await withAna(page);
+    await page.getByRole('button', { name: t('noteH') }).click();
+    const sheet = page.getByRole('dialog', { name: t('noteH') });
+    await sheet.getByLabel(t('fNotes')).fill('Sample note fixture');
+    stub.patients = withoutAna();
+    await sheet.getByRole('button', { name: t('save') }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(row(page, 'Sample Ana')).toHaveCount(0);
+    expect(stub.writes).toEqual([{ method: 'POST', path: `${ANA}/notes`, body: { notes: 'Sample note fixture' } }]);
+  });
+
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 640 },
+  ]) {
+    test(`at ${size.width}px each record sheet shows its patient's name first, and Add a patient shows none`, async ({ page }) => {
+      const stub = await stubApi(page.context(), WORKER);
+      stub.patients = sampleList();
+      stub.notes = [{ id: 'synthetic-note-1', seen_on: '2026-11-22', place: null, seen_by: 'Sample Worker', notes: 'Sample worker note.', next_visit_on: null, mine: true }];
+      await page.setViewportSize(size);
+      await page.goto('/care/patients');
+      if (size.width < 1024) await row(page, 'Sample Ana').click();
+      await expect(page.getByRole('heading', { level: 2, name: 'Sample Ana' })).toBeVisible();
+      for (const [opener, title] of [
+        [page.getByRole('button', { name: t('noteH') }), t('noteH')],
+        [page.getByRole('button', { name: t('changeStage') }), t('changeStage')],
+        [page.getByRole('button', { name: t('followBtn') }), t('followBtn')],
+        [page.getByRole('button', { name: t('ansBtn') }), t('ansH')],
+        [page.locator('.c-detail').getByRole('button', { name: myCare.remove.en, exact: true }), t('removeH')],
+      ] as const) {
+        await opener.click();
+        const sheet = page.getByRole('dialog', { name: title });
+        await expect(sheet.locator('.tb-sheet-body > :first-child')).toHaveText('Sample Ana');
+        await expect(sheet).toHaveAccessibleDescription('Sample Ana');
+        await sheet.getByRole('button', { name: t('cancel') }).click();
+        await expect(sheet).toHaveCount(0);
+      }
+      if (size.width < 1024) await page.getByRole('button', { name: t('h1') }).click();
+      await page.getByRole('button', { name: t('addPatient') }).click();
+      const add = page.getByRole('dialog', { name: t('addPatient') });
+      await expect(add.getByRole('button', { name: t('tabMine') })).toBeVisible();
+      await expect(add).toHaveAccessibleDescription('');
+      await expect(add.getByText('Sample Ana')).toHaveCount(0);
+    });
+  }
+});
+
 /** Tab until `target` has focus (a sheet keeps Tab inside it), or fail. WebKit, as Safari does,
     moves to buttons and links with Option+Tab (bars.spec.ts). */
 async function tabTo(page: Page, target: Locator, max = 80) {

@@ -12,7 +12,9 @@
 // theirs scanned or typed), Add a note, Update stage, Log a check-in and Answer, and the confirmation
 // before a health worker removes their own note (MC20). A failed save keeps the sheet open with
 // what was typed (P:801); a saved one reloads the list and the record, and a redeemed code opens
-// the new patient's record (DB5).
+// the new patient's record (DB5). Each record sheet is bound to the patient it was opened for, and
+// names them first (G2-6): its write goes to that patient only, and if they've left the list, it
+// sends nothing and closes, as SHARED's 404 does (DB22). Nothing is ever redirected to another.
 import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { careChecked, careFeel, careKind, careStage, careWhy } from '../../content/mycare.ts';
@@ -80,6 +82,8 @@ interface Sheet {
   /** A new one for each opening, so a sheet opened as the last one closes starts fresh (P:805). */
   key: number;
   closing: boolean;
+  /** The patient a record sheet was opened for, by id, with the name it shows (G2-6); none for Add a patient. */
+  patient: { id: string; name: string } | null;
 }
 /** The worker's own code in Add a patient's first tab: loading, shown, or failed (W30's line). */
 type MyCode = { state: 'loading' } | { state: 'shown'; code: string } | { state: 'failed'; key: 'eOffline' | 'eUnavailable' };
@@ -99,6 +103,10 @@ export default function Patients(props: PatientsProps) {
   const [view, setView] = useState<View>({ kind: 'loading' });
   const [filter, setFilter] = useState<Filter>('all');
   const [chosen, setChosen] = useState('');
+  // The patient a wide screen opened by itself (DR:309), kept by id apart from `chosen`, so a page
+  // that narrows still opens on the list: while they're in the list, a reload, a re-sort or a chip
+  // leaves their record open (G2-6).
+  const opened = useRef('');
   const [detail, setDetail] = useState<Detail>(null);
   const [wide, setWide] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
@@ -172,6 +180,7 @@ export default function Patients(props: PatientsProps) {
     // once (DB22). Focus goes to the list's heading if the person had picked them.
     if (!answer.ok && (answer.status === 404 || answer.status === 403)) {
       if (id === chosen) moveFocus.current = 'h1';
+      if (id === opened.current) opened.current = '';
       setChosen('');
       setDetail(null);
       setView((v) => (v.kind === 'list' ? { kind: 'list', list: { ...v.list, patients: v.list.patients.filter((p) => p.id !== id) } } : v));
@@ -198,6 +207,7 @@ export default function Patients(props: PatientsProps) {
     setForm({});
     setRemoval(null);
     setChosen('');
+    opened.current = '';
     setDetail(null);
     setFilter('all');
     setView({ kind: 'gate' });
@@ -247,7 +257,9 @@ export default function Patients(props: PatientsProps) {
     setForm(values);
     setSheetError('');
     setBusy(false);
-    setSheet({ kind, key: counter.current, closing: false });
+    // A record sheet takes the patient on show now: its name from the list, as their row shows it.
+    const name = list?.patients.find((p) => p.id === selected)?.display_name ?? record?.display_name ?? '';
+    setSheet({ kind, key: counter.current, closing: false, patient: kind === 'add' || !selected ? null : { id: selected, name } });
     if (kind === 'add') void loadMyCode(counter.current);
   }
 
@@ -301,16 +313,17 @@ export default function Patients(props: PatientsProps) {
       void load();
       return;
     }
-    // SHARED answers 404 for a share that stopped, or a worker no longer verified (DB1, DB22):
-    // the sheet closes and the list comes back without them.
-    if (answer.status === 404 && sheet?.kind !== 'add') {
-      afterSave.current = true;
-      removedFrom.current = '';
-      close();
-      refresh();
-      return;
-    }
+    // SHARED answers 404 for a share that stopped, or a worker no longer verified (DB1, DB22).
+    if (answer.status === 404 && sheet?.kind !== 'add') return gone();
     setSheetError(refused(answer) || props.eSave);
+  }
+
+  /** The sheet's patient has gone from the list (DB22): the sheet closes, and the list comes back without them. */
+  function gone() {
+    afterSave.current = true;
+    removedFrom.current = '';
+    close();
+    refresh();
   }
 
   /** A note's Remove (MC20): the confirmation sheet, for that note as its row shows it now. */
@@ -386,13 +399,17 @@ export default function Patients(props: PatientsProps) {
   function save() {
     if (!sheet || busy) return;
     const v = (name: string) => (form[name] ?? '').trim();
-    const path = `/worker/patients/${selected}`;
     if (sheet.kind === 'add') {
       if (!v('code')) return setSheetError(t.eScan);
       return void redeem(sheet.key, v('code'));
     }
-    if (!selected) return close();
-    if (sheet.kind === 'remove') return removal ? void confirmRemove(sheet.key, selected, removal.noteId) : close();
+    // Only ever the patient the sheet was opened for (G2-6). Refused, never redirected: once they've
+    // left the list, nothing is sent, and the sheet closes as SHARED's 404 closes it.
+    const patient = sheet.patient;
+    if (!patient) return close();
+    if (!list?.patients.some((p) => p.id === patient.id)) return gone();
+    const path = `/worker/patients/${patient.id}`;
+    if (sheet.kind === 'remove') return removal ? void confirmRemove(sheet.key, patient.id, removal.noteId) : close();
     if (sheet.kind === 'note') {
       if (!v('notes')) return setSheetError(t.eNote);
       const body = { notes: v('notes'), ...(v('next') ? { next_visit_on: v('next') } : {}) };
@@ -401,7 +418,7 @@ export default function Patients(props: PatientsProps) {
     if (sheet.kind === 'stage') {
       const stage = form.stage;
       // Nothing chosen, or the stage it was: nothing to send.
-      if (!stage || stage === record?.stage) return close();
+      if (!stage || stage === (detail?.id === patient.id ? detail.record?.stage : undefined)) return close();
       return void send(sheet.key, api('POST', `${path}/stage`, { stage }), () => '');
     }
     if (sheet.kind === 'follow') {
@@ -444,8 +461,12 @@ export default function Patients(props: PatientsProps) {
 
   const list = view.kind === 'list' ? view.list : null;
   const rows = list ? shown(list.patients, filter) : [];
-  // On a wide screen a record is always open: the one chosen, or the first in the list (DR:309).
-  const selected = list && list.patients.some((p) => p.id === chosen) ? chosen : wide && rows[0] ? rows[0].id : '';
+  const inList = (id: string) => id !== '' && !!list?.patients.some((p) => p.id === id);
+  // On a wide screen a record is always open (DR:309): the one chosen, or else the one the screen
+  // opened by itself, kept by id while that patient is in the list (G2-6). Only once they've left
+  // it does the first row open (DB22).
+  if (wide && list && !inList(chosen) && !inList(opened.current)) opened.current = rows[0]?.id ?? '';
+  const selected = inList(chosen) ? chosen : wide && inList(opened.current) ? opened.current : '';
   const record = detail?.id === selected ? detail.record : null;
   selectedNow.current = selected;
 
@@ -630,6 +651,8 @@ export default function Patients(props: PatientsProps) {
       <FormSheet
         key={open.key}
         title={titles[open.kind]}
+        // The patient the sheet writes to, as plain data, with no label (G2-6).
+        description={open.patient?.name || undefined}
         cancelLabel={mine ? t.close : t.cancel}
         saveLabel={mine ? undefined : open.kind === 'add' ? t.add : open.kind === 'remove' ? props.remove : t.save}
         busy={busy}
