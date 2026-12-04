@@ -129,6 +129,8 @@ export interface Props {
 }
 
 const STAGES = ['screening', 'testing', 'intensive', 'continuation', 'done'] as const satisfies readonly Stage[];
+/** The stage sheet's choices: all but Treatment completed, which only a health worker records (MC26). */
+const PATIENT_STAGES = STAGES.filter((stage) => stage !== 'done');
 const FEELINGS = ['fine', 'nausea', 'appetite', 'joint', 'rash', 'tingling', 'dizzy', 'yellow', 'vision', 'other'] as const satisfies readonly Feeling[];
 const REASONS = ['forgot', 'unwell', 'ranout', 'away', 'other'] as const satisfies readonly Reason[];
 const KINDS = ['xpert', 'smear', 'xray', 'other'] as const satisfies readonly Kind[];
@@ -1078,7 +1080,8 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
               <span class="c-muted">{fill(t.dayOf, { d: String(r.progress.day), t: String(r.progress.total) })}</span>
             </div>
           )}
-          <button type="button" class="c-cap c-start" onClick={() => open('stage', { stage: r.stage ?? '' })}>
+          {/* At "done", set by a health worker, the sheet opens with nothing chosen (MC26). */}
+          <button type="button" class="c-cap c-start" onClick={() => open('stage', { stage: r.stage && r.stage !== 'done' ? r.stage : '' })}>
             {t.changeStage}
           </button>
         </section>
@@ -1519,7 +1522,7 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
           {sheet.kind === 'stage' && (
             <PickList
               multiple={false}
-              choices={STAGES.map((stage) => ({ key: stage, label: stages[stage] }))}
+              choices={PATIENT_STAGES.map((stage) => ({ key: stage, label: stages[stage] }))}
               chosen={form.stage ? [form.stage as Stage] : []}
               onPick={(stage) => setForm({ stage })}
             />

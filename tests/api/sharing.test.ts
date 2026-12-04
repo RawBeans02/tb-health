@@ -127,6 +127,15 @@ describe("the health worker's writes (5.3; phase D's D6)", () => {
     ]);
   });
 
+  it('sets Treatment completed, which only a health worker records (MC26)', async () => {
+    const pid = rows<{ patient_id: string }>('SELECT patient_id FROM shares WHERE worker_id = ? AND revoked_at IS NULL', worker.id)[0]?.patient_id ?? '';
+    const P = `/worker/patients/${pid}`;
+    expect((await api('POST', `${P}/stage`, { body: { stage: 'done' }, cookie: worker.cookie })).status).toBe(201);
+    expect((await api('GET', '/care', { cookie: patient })).json.stage).toBe('done');
+    // Back, as other files mark this patient's doses.
+    expect((await api('POST', `${P}/stage`, { body: { stage: 'intensive' }, cookie: worker.cookie })).status).toBe(201);
+  });
+
   it("takes back the health worker's own note once on D1, audited; the patient's own visit is 404; the worker's download lists it (T15)", async () => {
     const pid = rows<{ patient_id: string }>('SELECT patient_id FROM shares WHERE worker_id = ? AND revoked_at IS NULL', worker.id)[0]?.patient_id ?? '';
     const P = `/worker/patients/${pid}`;

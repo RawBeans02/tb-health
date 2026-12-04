@@ -142,13 +142,16 @@ describe("the patient's day: medicines, doses and the stage (5.3)", () => {
     expect((await a('GET', '/care')).json.doses).toHaveLength(0);
   });
 
-  it('changes the stage from today (decision 4); completed treatment has nothing due', async () => {
-    const { a } = await world();
+  it("changes the stage from today (decision 4), but never to Treatment completed, which only a health worker sets (MC26); completed treatment has nothing due", async () => {
+    const { db, a, worker } = await world();
     await a('POST', '/care/medicines', { name: 'Sample tablet', times: ['07:00'] });
     expect((await a('POST', '/care/stage', { stage: 'intensive' })).status).toBe(201);
     expect((await a('GET', '/care')).json.stage).toBe('intensive');
     expect((await a('POST', '/care/stage', { stage: 'cured' })).status).toBe(422);
-    await a('POST', '/care/stage', { stage: 'done' });
+    expect(await a('POST', '/care/stage', { stage: 'done' })).toEqual({ status: 422, json: { error: { code: 'validation', fields: { stage: 'invalid' } } } });
+    expect((await a('GET', '/care')).json.stage).toBe('intensive');
+    await addShare(db, { patientId: A } as unknown as PatientScope, W, 1, 'r');
+    expect((await worker('POST', `/worker/patients/${A}/stage`, { stage: 'done' })).status).toBe(201);
     const care = await a('GET', '/care');
     expect(care.json.stage).toBe('done');
     expect(care.json.doses).toEqual([]);

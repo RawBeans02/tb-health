@@ -183,10 +183,17 @@ export function endFields(ctx: Ctx, day: string): string {
   return endsOn as string;
 }
 
-/** POST /care/stage: from today (plan 5.3; decision 4, D4: patients may change their own). */
+/** The stages a patient may set: all but Treatment completed, which only a health worker records (MC26). */
+const PATIENT_STAGES = STAGES.filter((stage) => stage !== 'done');
+
+/**
+ * POST /care/stage: from today (plan 5.3; decision 4, D4: patients may change their own). A
+ * patient's "done" is refused as a stage they can't choose, 422 `stage: invalid` (MC26); a health
+ * worker sets it through POST /worker/patients/{pid}/stage.
+ */
 export async function postStage(ctx: Ctx): Promise<Response> {
   const fields = new Fields(ctx.body, ['stage']);
-  const stage = fields.oneOf('stage', STAGES);
+  const stage = fields.oneOf('stage', PATIENT_STAGES);
   fields.done();
   const day = today(ctx);
   await setStage(ctx.env.DB, scoped(ctx), by(ctx), stage as (typeof STAGES)[number], day, ctx.now);

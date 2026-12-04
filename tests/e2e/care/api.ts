@@ -333,6 +333,8 @@ export async function stubApi(context: BrowserContext, me: Me | null = PATIENT, 
       return json(route, 200, body);
     }
     if (path === '/care/stage') {
+      // Treatment completed is a health worker's to set (worker/routes/care.ts postStage; MC26).
+      if (body?.stage === 'done') return json(route, 422, { error: { code: 'validation', fields: { stage: 'invalid' } } });
       r.stage = body.stage;
       return json(route, 201, { id: 'synthetic-stage-1' });
     }

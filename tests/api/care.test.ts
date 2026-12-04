@@ -52,6 +52,12 @@ describe('the record on workerd (5.3, 4.2)', () => {
     expect((await api('DELETE', `/care/doses/${dose.time_id}`, { body: { dose_on: manilaToday() }, cookie: patient })).status).toBe(204);
   });
 
+  it('refuses Treatment completed from the patient, which only a health worker sets (MC26), and leaves the stage as it was', async () => {
+    const before = (await api('GET', '/care', { cookie: patient })).json.stage;
+    expect(await api('POST', '/care/stage', { body: { stage: 'done' }, cookie: patient })).toMatchObject({ status: 422, json: { error: { code: 'validation', fields: { stage: 'invalid' } } } });
+    expect((await api('GET', '/care', { cookie: patient })).json.stage).toBe(before);
+  });
+
   it('refuses a write from another origin, or with none (T8)', async () => {
     expect((await api('POST', '/care/questions', { body: { text: `${FIXTURE}?` }, cookie: patient, origin: 'https://example.org' })).status).toBe(403);
     expect((await api('POST', '/care/questions', { body: { text: `${FIXTURE}?` }, cookie: patient, origin: null })).status).toBe(403);

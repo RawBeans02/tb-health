@@ -4,7 +4,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { account } from '../../../src/content/account.ts';
-import { careFeel, myCare } from '../../../src/content/mycare.ts';
+import { careFeel, careStage, myCare } from '../../../src/content/mycare.ts';
 import { offline } from '../../../src/content/offline.ts';
 import { expect, test } from './fixtures.ts';
 import { ADMIN, PATIENT, PATIENT_CODES, PIN, stubApi, WORKER } from './api.ts';
@@ -389,12 +389,39 @@ test.describe('sheets', () => {
     await openRecord(page);
     await page.getByRole('button', { name: en('changeStage') }).click();
     const radios = sheet(page).getByRole('radio');
-    await expect(radios).toHaveCount(5);
+    await expect(radios).toHaveCount(4);
     await expect(sheet(page).getByRole('radio', { checked: true })).toHaveAttribute('tabindex', '0');
     await sheet(page).getByRole('radio', { checked: true }).focus();
     await page.keyboard.press('ArrowDown');
     await expect(sheet(page).getByRole('radio', { checked: true })).toBeFocused();
     await expect(sheet(page).locator('[role="radio"][tabindex="0"]')).toHaveCount(1);
+  });
+
+  test.describe("the stage sheet offers four stages: Treatment completed is a health worker's to record (MC26)", () => {
+    for (const lang of ['en', 'fil'] as const) {
+      test(`lists the four a patient can choose (${lang})`, async ({ page }) => {
+        await openRecord(page, lang === 'en' ? '/care' : '/fil/care');
+        await page.getByRole('button', { name: myCare.changeStage[lang] }).click();
+        const four = (['screening', 'testing', 'intensive', 'continuation'] as const).map((stage) => careStage[stage][lang]);
+        const radios = sheet(page).getByRole('radio');
+        await expect(radios).toHaveCount(4);
+        for (const [i, label] of four.entries()) await expect(radios.nth(i)).toHaveAccessibleName(label);
+        await expect(sheet(page).getByRole('radio', { name: careStage.done[lang] })).toHaveCount(0);
+      });
+    }
+
+    test('at Treatment completed, set by a health worker, it opens with nothing chosen, and Save sends nothing', async ({ page }) => {
+      const stub = await stubApi(page.context());
+      stub.record.stage = 'done';
+      await page.goto('/care');
+      await expect(page.locator('.c-hero')).toBeVisible();
+      await page.getByRole('button', { name: en('changeStage') }).click();
+      await expect(sheet(page).getByRole('radio')).toHaveCount(4);
+      await expect(sheet(page).getByRole('radio', { checked: true })).toHaveCount(0);
+      await sheet(page).getByRole('button', { name: en('save') }).click();
+      await expect(sheet(page)).toHaveCount(0);
+      expect(stub.writes.filter((w) => w.path === '/care/stage')).toEqual([]);
+    });
   });
 });
 
