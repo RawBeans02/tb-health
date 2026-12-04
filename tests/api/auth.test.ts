@@ -148,6 +148,23 @@ describe('sign-up (5.3, T1, T2, T18, decision 6)', () => {
     expect(rows('SELECT actor_role, action FROM audit_log WHERE target = ?', `user:${halfMade}`)).toEqual([{ actor_role: 'system', action: 'account_deleted' }]);
     expect(rows('SELECT p.role FROM profiles p JOIN "user" u ON u.id = p.user_id WHERE u.phoneNumber = ?', number)).toEqual([{ role: 'patient' }]);
   });
+
+  it("keeps a health worker's open invitation when their sign-up is retried after one that died half-way (G1-3)", async () => {
+    const number = '+639000000713';
+    const halfMade = 'madeUpHalfMadeSignup000000000002';
+    const invite = await api('POST', '/admin/invitations', { body: { phone: number, facility_id: 'sample-health-center-quezon-city' }, cookie: admin });
+    expect(invite.status).toBe(201);
+    await allowList(admin, number);
+    write('INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt, phoneNumber, phoneNumberVerified) VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5, 1)', halfMade, 'account', `${halfMade}@users.invalid`, new Date().toISOString(), number);
+    await freshCode(number, 'signup');
+    const made = await api('POST', '/auth/signup', { body: signupBody(number, { role: 'worker', invite_code: invite.json.code, display_name: 'Sample record fixture worker' }) });
+    expect([made.status, made.json?.role]).toEqual([201, 'worker']);
+    const user = rows<{ id: string }>('SELECT id FROM "user" WHERE phoneNumber = ?', number);
+    expect(user.length).toBe(1);
+    expect(rows('SELECT used_by FROM invitations WHERE phone_e164 = ?', number)).toEqual([{ used_by: user[0]?.id }]);
+    expect(rows('SELECT count(*) AS n FROM "user" WHERE id = ?', halfMade)).toEqual([{ n: 0 }]);
+    expect(rows('SELECT actor_role, action FROM audit_log WHERE target = ?', `user:${halfMade}`)).toEqual([{ actor_role: 'system', action: 'account_deleted' }]);
+  });
 });
 
 describe('log-in (5.3, T2, T20, T24)', () => {
