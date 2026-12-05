@@ -1,7 +1,8 @@
 // The dot story's canvas (DotStory.dc.html): draws the field and moves it between beats.
 // Layout and targets are pure (src/lib/dotstory.ts); this owns the canvas, the clock and the
-// colours, which come from the design tokens, so dark mode swaps them (V7: the canvas, ink, dot,
-// muted, separator and TB red tokens' dark values are DotStory.dc.html's applyScheme palette).
+// colours, which come from the design tokens, so dark mode swaps them (V7). The canvas, ink, dot,
+// muted, separator and TB red tokens hold the calm colours (V38), no longer DotStory.dc.html's
+// applyScheme palette.
 import type { DotStageStrings } from '../content/dotstory.ts';
 import { computeLayout, ease, hexRgb, overlays, progress, seedDots, target, type Kind, type Layout, type Look, type Palette, type StoryData } from '../lib/dotstory.ts';
 

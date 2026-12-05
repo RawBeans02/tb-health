@@ -85,7 +85,8 @@
 .privacy-row svg {
   justify-self: center;
   /* Check.dc.html draws the lock with stroke="#1E6B70", which theme.css paints in the accent in
-     dark mode: --teal, 3.1:1 on the dark surface, enough for an icon (WCAG 1.4.11). */
+     dark mode: --teal, 3.31:1 on the dark surface with the calm colours (V38), enough for an
+     icon (WCAG 1.4.11). */
   stroke: var(--teal);
 }
 

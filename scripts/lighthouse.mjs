@@ -58,7 +58,8 @@ export function reportName(page, { desktop = false, dark = false } = {}) {
 
 /**
  * The scheme a screenshot shows, from its mean luminance (0 to 255): the pages' light canvas
- * is #F1F3F4 (about 242) and the dark one #0E1417 (about 19); in between, neither.
+ * is #F5F5F7 (about 245) and the dark one #0B0B0C (about 11), the calm colours (V38); in
+ * between, neither.
  */
 export function schemeOf(meanLuminance) {
   if (meanLuminance >= 160) return 'light';
