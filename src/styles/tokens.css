@@ -3,9 +3,10 @@
    the calm palette: each colour token takes the calm value, light and dark, of the design token
    it was ported from (the calm blocks of the owner's design chat's theme.css of 5 Dec 2026, in
    place of design/v8/theme.css's v1), with V38's three adjustments (the dark primary hover, the
-   selected segments' light fill in dark, the grey dots in light). Tokens with no design token
-   keep their values. Values are copied as specced; don't change one here without recording the
-   decision in docs/. tests/unit/tokens.test.ts pins the values. */
+   selected segments' light fill in dark, the grey dots in light) and the lead's answers of 6 Dec
+   2026 (the control edge in light). Tokens with no design token keep their values. Values are
+   copied as specced; don't change one here without recording the decision in docs/.
+   tests/unit/tokens.test.ts pins the values. */
 
 :root {
   /* Color */
@@ -15,7 +16,7 @@
   --ink-fill: #1D1D1F;        /* Ink as a fill: info disc, selected segment and language, skip link (V7: its own dark value) */
   --secondary: #424245;       /* secondary body text, distances, location note */
   --muted: #636366;           /* captions, hours, footnotes, placeholder, icons */
-  --control-edge: #86868B;    /* input border, unselected radio ring/glyph */
+  --control-edge: #838388;    /* input border, unselected radio ring/glyph. Calm's #86868B is 2.89:1 on the separator: the smallest step to 3:1 (V38) */
   --separator: #E5E5EA;       /* 1px row separators inside groups */
   --track: #D1D1D6;           /* undrawn route track; non-glass sheet edge */
   --link-underline: #AEAEB2;  /* underline on facility-name links */
@@ -50,7 +51,7 @@
   --paper-2: #E8E4DA;
   --on-film: #FFFFFF;         /* text on Film (urgent screen); the "Call 911" button */
   /* The urgent screen keeps its colours in dark mode (V7), so these have no dark value. V38: it
-     keeps its own colours (the hover was the old Canvas; open for the lead). */
+     keeps its own colours, the hover too (a copy of the old Canvas). */
   --call-911-text: #C42032;   /* TB red on the white "Call 911" button */
   --call-911-hover: #F1F3F4;  /* its hover */
   --film-soft: rgba(255, 255, 255, 0.16);       /* Back and Start over on Film */
@@ -61,12 +62,11 @@
   --map-popup-link: #0B5552;
   --map-popup-text: #1D1D1F;
 
-  /* v3 colors still used in places the README names (toggle text, solid-fallback edges).
-     --rule keeps its value for now: open for the lead (V38; theme.css's --tb-rule is calm
-     #D1D1D6, dark #38383A). */
+  /* v3 colors still used in places the README names (toggle text, solid-fallback edges). --rule
+     pairs with theme.css's --tb-rule, so it takes calm's values (V38). */
   --paper: #F2F0EA;
   --field: #FBFAF6;
-  --rule: #D9D5CB;
+  --rule: #D1D1D6;
 
   /* Glass (navigation and the Home planner sheet only) */
   --glass-blur: blur(24px) saturate(1.5);
@@ -151,8 +151,8 @@
   --canvas-bg: linear-gradient(180deg, #FFFFFF 0px, #F5F5F7 560px);
   --map-bg: radial-gradient(680px 560px at 78% 330px, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0) 68%), linear-gradient(172deg, #E2E7E6 0%, #E8ECEB 44%, #F2F3F3 100%);
   /* The browser bar's colour: the theme-color metas (BaseLayout, src/lib/manifest.ts) take it.
-     V38 keeps the manifest's colours and the theme-color as they are, so it keeps its value for
-     now: open for the lead (calm's --tb-chrome is #F5F5F7, dark #0B0B0C). */
+     V38 keeps the manifest's colours and the theme-color as they are for now, so it keeps its
+     value, with src/lib/manifest.ts (calm's --tb-chrome is #F5F5F7, dark #0B0B0C). */
   --chrome: #DCE6E5;
   /* Depth: a hairline (Ink at 8%, so it follows the scheme), the white groups' card shadow and
      the floating layer's shadow. */
@@ -212,7 +212,7 @@
     --brand: #6CC7C3;
     --map-ground: #16201F;
     --dot: #8E8E93;
-    --rule: #36424A;
+    --rule: #38383A;
 
     /* Glass */
     --header-glass-bg: rgba(28, 28, 30, 0.76);
