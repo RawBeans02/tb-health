@@ -257,7 +257,7 @@ describe('phone feel (step 15.3, mobile-native "Never ship")', () => {
     expect(read('src/layouts/BaseLayout.astro')).toMatch(/name="viewport" content="[^"]*viewport-fit=cover/);
   });
 
-  it('one theme-color per colour scheme: the top of the page, --chrome (design v3, step 17)', () => {
+  it('one theme-color per colour scheme: --chrome (design v3, step 17), which V38 keeps', () => {
     const layout = read('src/layouts/BaseLayout.astro');
     expect(layout).toMatch(/name="theme-color" content=\{CHROME\} media="\(prefers-color-scheme: light\)"/);
     expect(layout).toMatch(/name="theme-color" content=\{CHROME_DARK\} media="\(prefers-color-scheme: dark\)"/);

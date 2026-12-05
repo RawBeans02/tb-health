@@ -114,7 +114,7 @@ test.describe('Data', () => {
 });
 
 test.describe('Dot story', () => {
-  test("its opening line, Data's title, is design v3's medium display (DotStory.dc.html:31): Atkinson 500 in TB red, 40px at 320px and 68px at 1440px", async ({ page }) => {
+  test("its opening line, Data's title, is design v3's medium display (DotStory.dc.html:31): Atkinson 500 in --title (V38), 40px at 320px and 68px at 1440px", async ({ page }) => {
     for (const [width, size] of [[320, 40], [1440, 68]] as const) {
       for (const path of ['/data', '/fil/data']) {
         await page.setViewportSize({ width, height: 900 });
@@ -122,7 +122,7 @@ test.describe('Dot story', () => {
         const h1 = page.locator('#beat-1 h1');
         await expect(h1).toHaveCSS('font-size', `${size}px`);
         await expect(h1).toHaveCSS('font-weight', '500');
-        await expect(h1).toHaveCSS('color', 'rgb(196, 32, 50)');
+        await expect(h1).toHaveCSS('color', 'rgb(29, 29, 31)'); // --title (V38)
         // Line height 1.02 (WebKit reports 40.799999px).
         expect(await h1.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight))).toBeCloseTo(size * 1.02, 2);
       }
@@ -158,7 +158,7 @@ test.describe('Dot story', () => {
     await page.goto('/data');
     const h1 = page.locator('main h1');
     await expect(h1).toHaveText('In 2024, about 724,000 Filipinos fell ill with TB.');
-    await expect(h1).toHaveCSS('color', 'rgb(196, 32, 50)');
+    await expect(h1).toHaveCSS('color', 'rgb(29, 29, 31)'); // --title (V38)
     await expect(canvas(page)).toHaveAttribute('role', 'img');
     await expect(canvas(page)).toHaveAttribute('aria-label', 'A field of 724 dots. Each dot is 1,000 people who fell ill with TB in 2024.');
     await expect(legend(page)).toHaveText(['Fell ill', '1 dot = 1,000 people']);
@@ -360,7 +360,7 @@ test("the Methods chevron has the contents chevron's style (audit B34)", async (
   await page.goto('/data');
   const chevron = page.locator('#methods .toc-chevron');
   await expect(chevron).toHaveCSS('font-size', '26px');
-  await expect(chevron).toHaveCSS('color', 'rgb(138, 148, 154)');
+  await expect(chevron).toHaveCSS('color', 'rgb(134, 134, 139)'); // --chevron, calm's (V38)
   await page.goto('/learn');
   await expect(page.locator('.toc-narrow .toc-chevron')).toHaveCSS('font-size', '26px');
 });

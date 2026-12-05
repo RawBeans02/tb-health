@@ -35,7 +35,7 @@ function contrastOver(text: string, fill: string, under: string) {
 }
 
 test.describe('flow', () => {
-  test('intro, then one question per screen with focus on each title (TB red, Q10)', async ({ page }) => {
+  test('intro, then one question per screen with focus on each title (--title since V38; Q10 had TB red)', async ({ page }) => {
     await page.goto('/check');
     await expect(h1(page)).toHaveText('Check your symptoms');
     // The v8 pack's intro: a full stop where the em dash was (V8).
@@ -44,7 +44,7 @@ test.describe('flow', () => {
     await page.getByRole('button', { name: 'Start' }).click();
     await expect(h1(page)).toHaveText('Who are you checking for?');
     await expect(h1(page)).toBeFocused();
-    await expect(h1(page)).toHaveCSS('color', 'rgb(196, 32, 50)');
+    await expect(h1(page)).toHaveCSS('color', 'rgb(29, 29, 31)'); // --title (V38; Q10 had TB red)
     await expect(page.locator('.progress-label')).toHaveText('Step 1 of 6');
     await expect(page.locator('.question-hint')).toHaveText('Choose one answer.');
 
@@ -105,14 +105,15 @@ test.describe('flow', () => {
     const bar = page.locator('.tab-bar');
     await page.setViewportSize({ width: 390, height: 844 });
     await start(page);
-    await expect(bar).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.72)');
+    await expect(bar).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.78)');
     await answer(page, 'Myself');
     await answer(page, 'Severe difficulty breathing');
     await expect(h1(page)).toHaveText('Get emergency care now.');
     await expect(bar).toBeVisible();
     for (const [scheme, surface, rule, ink] of [
-      ['light', 'rgb(255, 255, 255)', 'rgb(217, 213, 203)', 'rgb(20, 33, 43)'],
-      ['dark', 'rgb(24, 33, 38)', 'rgb(54, 66, 74)', 'rgb(231, 236, 239)'],
+      // Surface, Rule and Ink: the calm colours (V38).
+      ['light', 'rgb(255, 255, 255)', 'rgb(209, 209, 214)', 'rgb(29, 29, 31)'],
+      ['dark', 'rgb(28, 28, 30)', 'rgb(56, 56, 58)', 'rgb(245, 245, 247)'],
     ] as const) {
       await page.emulateMedia({ colorScheme: scheme, contrast: 'no-preference' });
       for (const [element, edge] of [[glass, 'border-bottom-color'], [bar, 'border-top-color']] as const) {
@@ -130,7 +131,7 @@ test.describe('flow', () => {
     await page.emulateMedia({ colorScheme: 'light', contrast: 'no-preference' });
     await page.getByRole('button', { name: 'Back' }).click();
     await expect(h1(page)).toHaveText('Right now, is there any of these?');
-    await expect(bar).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.72)');
+    await expect(bar).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.78)');
     await expect(bar).not.toHaveCSS('backdrop-filter', 'none');
   });
 

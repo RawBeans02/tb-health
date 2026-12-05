@@ -30,7 +30,7 @@ test.describe('About', () => {
   test('has every section in order, under its H2', async ({ page }) => {
     await page.goto('/about');
     await expect(page.locator('main h1')).toHaveText('About');
-    await expect(page.locator('main h1')).toHaveCSS('color', 'rgb(196, 32, 50)');
+    await expect(page.locator('main h1')).toHaveCSS('color', 'rgb(29, 29, 31)'); // --title (V38)
     await expect(page.locator('main h2')).toHaveText([
       // No "Our partners" or "Medical review" at launch (A1).
       'Disclaimer',
@@ -72,7 +72,7 @@ test.describe('About', () => {
     for (const tel of await tels.all()) expect((await tel.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     const note = rows.nth(1).locator('.number-note');
     await expect(note).toHaveText('Press 2 for the National Patient Navigation and Referral Center.');
-    await expect(note).toHaveCSS('color', 'rgb(86, 98, 106)');
+    await expect(note).toHaveCSS('color', 'rgb(99, 99, 102)'); // Muted, calm's (V38)
   });
 
   test('the footer’s Accessibility link lands on its section', async ({ page }) => {

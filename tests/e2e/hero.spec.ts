@@ -210,7 +210,7 @@ test.describe('the headline and the lede (Home.dc.html:56–65)', () => {
     expect(asked).toHaveLength(1);
   });
 
-  test('the headline is display size: Atkinson 500 in TB red, 40px at 320px and 88px at 1440px; the lede Ink', async ({ page }) => {
+  test('the headline is display size: Atkinson 500 in --title (V38), 40px at 320px and 88px at 1440px; the lede Ink', async ({ page }) => {
     for (const [width, size] of [[320, '40px'], [1440, '88px']] as const) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/');
@@ -218,9 +218,9 @@ test.describe('the headline and the lede (Home.dc.html:56–65)', () => {
       await expect(h1).toHaveText('Find your way to TB care.');
       await expect(h1).toHaveCSS('font-size', size);
       await expect(h1).toHaveCSS('font-weight', '500');
-      await expect(h1).toHaveCSS('color', 'rgb(196, 32, 50)');
+      await expect(h1).toHaveCSS('color', 'rgb(29, 29, 31)'); // --title (V38)
       expect(await h1.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^"?Atkinson Hyperlegible Next-[0-9a-f]+"?,/);
-      await expect(page.locator('.hero-lede')).toHaveCSS('color', 'rgb(20, 33, 43)');
+      await expect(page.locator('.hero-lede')).toHaveCSS('color', 'rgb(29, 29, 31)');
     }
   });
 
@@ -240,7 +240,7 @@ test.describe('the headline and the lede (Home.dc.html:56–65)', () => {
 });
 
 test.describe("the backdrop (Home.dc.html:42–53)", () => {
-  test('is hidden from assistive technology, with the route, three stops and the lungs (four layers, shown from 768px), and no red dot (V26), which stays on "Use my location" and the route\'s start', async ({ page }) => {
+  test('is hidden from assistive technology, with the route, three stops and the lungs (four layers, shown from 768px), and no "you are here" dot (V26), which stays on "Use my location" and the route\'s start', async ({ page }) => {
     await page.goto('/');
     const map = page.locator('.planner-map');
     await expect(map).toHaveAttribute('aria-hidden', 'true');
@@ -248,26 +248,30 @@ test.describe("the backdrop (Home.dc.html:42–53)", () => {
     await expect(map.locator('.map-dot')).toHaveCount(3);
     await expect(map.locator('.hero-lungs > i')).toHaveCount(4);
     await expect(page.locator('#planner img')).toHaveCount(0);
+    // Neither TB red nor, since V38, the "you are here" colour (--here).
     const red = await page.evaluate(() => {
       const probe = document.createElement('span');
-      probe.style.color = 'var(--tb-red)';
       document.body.append(probe);
-      const tbRed = getComputedStyle(probe).color;
+      const colours = ['var(--tb-red)', 'var(--here)'].map((value) => {
+        probe.style.color = value;
+        return getComputedStyle(probe).color;
+      });
       probe.remove();
       return [...document.querySelectorAll('.planner-map, .planner-map *')]
         .filter((el) => {
           const s = getComputedStyle(el);
-          return [s.backgroundColor, s.borderTopColor, s.fill, s.stroke].includes(tbRed) || s.boxShadow.includes(tbRed);
+          return colours.some((c) => [s.backgroundColor, s.borderTopColor, s.fill, s.stroke].includes(c) || s.boxShadow.includes(c));
         })
         .map((el) => el.className.toString());
     });
     expect(red).toEqual([]);
-    // V26: the red dot is on "Use my location", and starts the route.
+    // V26: the "you are here" dot is on "Use my location", and starts the route; in --here, calm's
+    // blue, since V38 (it was TB red).
     await expect(page.locator('#planner .locate .locate-dot')).toBeVisible();
-    await expect(page.locator('#planner .locate .locate-dot')).toHaveCSS('background-color', 'rgb(196, 32, 50)');
+    await expect(page.locator('#planner .locate .locate-dot')).toHaveCSS('background-color', 'rgb(10, 108, 214)');
     await page.locator('#from').fill('Quezon City');
     await page.locator('#planner button[type="submit"]').click();
-    await expect(page.locator('.route-step--origin .you-dot')).toHaveCSS('background-color', 'rgb(196, 32, 50)');
+    await expect(page.locator('.route-step--origin .you-dot')).toHaveCSS('background-color', 'rgb(10, 108, 214)');
   });
 
   // On phones the headline is the largest paint (V32 took the lungs off them). From 768px the lungs
