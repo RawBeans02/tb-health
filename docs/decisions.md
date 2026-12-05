@@ -4,6 +4,98 @@ Decisions the owner made, recorded by the TB Health lead. Question numbers refer
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 4 December 2026, later (owner, in chat with the lead)
+
+### MC33. My Care V3 is built after the pilot's freeze
+- **The question** (the lead, 4 Dec 2026, closing the My Care V3 intake of that day): "When should V3 building start?", with the answers "After the freeze" and "Alongside the pilot".
+- **What the lead recommended,** in the intake and in the message with the question: after the freeze, on its own branch, with nothing of V3 on the pilot's alpha until the owner says.
+- **His answer:** "After the freeze" (4 Dec 2026, by 22:24).
+- **What it means:**
+  - V3 building starts once the pilot's build is frozen, about Wed 9 Dec, as the pilot plan of 4 Dec sets it;
+  - V3 is built on its own branch;
+  - nothing of V3 reaches the pilot's alpha until the owner says.
+- **What it doesn't decide:**
+  - the intake's other calls: colours and dark mode, which spec governs My care, the demo clinic's name, the name and logo, and notifications. MC34 answers the spec, and MC35 the colours for My care;
+  - the build order after E1 and E2;
+  - when, and on which site, anyone outside the build sees V3.
+
+### MC34. Step 2 is the build spec for My Care V3
+- **The question** (the lead, 4 Dec 2026, at 22:32): "Is Step 2 the build spec for My Care V3, with the old README kept for the public site?", with the answers "Yes, Step 2" and "Discuss first".
+- **What the lead said with it:**
+  - a yes doesn't cancel earlier decisions in one go. Each one V3 reverses, such as not keeping a log of patients' own changes, comes to the owner by name in the brief;
+  - a yes means a line in the project's CLAUDE.md, so the builder follows Step 2.
+- **His answer:** "Yes, Step 2" (4 Dec 2026, by 22:38).
+- **What it means, with the handoff's own rules** (its section 2 and the last line of its section 3):
+  - for My Care V3, Step 2, the handoff's specification, says what to build. It is the source of truth;
+  - the handoff's design files (`design/html/` with `app.css`) give the exact words, layout, colours and sizes. Nothing is inferred from the pictures or the films;
+  - the handoff's section 4 adds the owner's decisions after 3 December (MC30 to MC32). Where the handoff and Step 2 differ on a requirement, Step 2 wins;
+  - the design README (`design/design_handoff_tb_ph/README.md`) stays the build spec for the public site;
+  - where any part of the V3 handoff (Step 2, the design files or the handoff itself) goes against an earlier decision in this file, an owner-approved line, or `docs/MY-CARE-PLAN.md`, the earlier one holds until the owner decides that point by name. The lead's briefs name each one.
+- **What it doesn't decide:**
+  - colours and dark mode (MC31 against V25 and V7). MC35 answers the colours for My care;
+  - whose record it is (the gap analysis's decision 5). Step 2 leaves the official record source to the facility and the privacy officer;
+  - the demo clinic's name, the name and logo, and notifications;
+  - whether, when and in what form any of the handoff's files go into the repository.
+
+### MC35. V3's colours: My care takes them; the public site waits
+- **The question** (the lead, 4 Dec 2026, at 22:44): "In the V3 build, should V3's colours cover My care only, leaving the public site's as they are?", with the answers "My care only" and "Whole site too". The lead recommended My care only.
+- **His answers:** "Whole site too" (by 22:54), then, before the lead had replied: "but before change the website lets discuss first with my agent" (by 22:55).
+- **The lead's reading,** given to the owner to correct: both answers give My care V3's colours, so that part is decided. The public site's colours wait until he has discussed them with his agent.
+- **What it means:**
+  - in the V3 build, My care takes V3's colours from the handoff's `app.css`;
+  - the public site keeps today's colours (V25) until the owner says otherwise. His answer leans to the whole site;
+  - dark mode stays (V7), with dark values worked out from V3's colours and checked for contrast;
+  - the live site and the pilot's alpha keep today's colours until V3 is released there, which waits for the owner (MC33).
+- **What it doesn't decide:** the public site's colours; whether the public pages take any more of V3's look (V24 holds, MC34); the app's name and logo.
+
+### What these change in earlier records
+- **MC31's palette, against V25:** MC35 answers it for My care. The public site keeps V25 until the owner says.
+- **The V3 handoff's section 6, step 4,** ends each batch with "the push by exact commit, then the alpha redeploy". For V3's batches, the alpha redeploy waits until the owner says (MC33). A push of the V3 branch still needs his own yes, as before.
+- **The pilot plan's freeze stands,** and the pilot of 15 December runs version 1 on made-up records (MC29).
+- **The project's CLAUDE.md** names the design README as the build spec (MC34). It gets a line for My Care V3 on V3's branch, after the freeze.
+
+## 4 December 2026 (owner, in the My Care V3 handoff sent to the lead)
+
+**Where these come from:** the My Care V3 handoff, its section 4 ("Decided since Step 2"), which the owner sent to the lead on 4 Dec 2026 with no words of his own. The handoff says it was written by "the owner's design and video chat" and that section 4 is "what the owner decided after 3 December". The entries below quote the handoff, not the owner. "My Care V3" is this handoff; "Design v3" (V24) is the public site's design of 18 November, a different thing.
+
+### MC30. Health workers get a phone app beside the desk
+- **The handoff** (section 4, item 1): "Health workers get a phone app, H01 to H09, beside the desk portal (W01 to W08). The same rules hold on both."
+- **The rules it lists for both:**
+  - each task has one owner and closes only with a verified outcome;
+  - an action recorded is not an outcome;
+  - the queue comes from fixed rules, with no score and no AI;
+  - replies use approved templates, and a person sends each one;
+  - nothing on it changes a medicine, an amount or a plan.
+
+### MC31. The look of My Care V3
+- **The handoff** (section 4, item 2): "The look keeps V2's minimal layout and adds the V3 look the partners chose."
+- **V2's layout:** a white ground, one large title, one main card, list rows and a floating tab bar.
+- **The V3 look:** teal header bands, icon tiles and status pills.
+- **Words:** each phone screen carries about half the words of the first V3 draft.
+- **Font and tokens:** Atkinson Hyperlegible Next (already self-hosted on the site, from `@fontsource/atkinson-hyperlegible-next` 5.3.0; V3 also uses weights 600 and 800, which the site doesn't load yet). The tokens are in the handoff's `design/html/app.css`.
+
+### MC32. The films' iPhone is presentation only
+- **The handoff** (section 4, item 3): "The films show an iPhone-style phone. That is presentation only. Step 2's 'Android first' for the app stands."
+
+### What these change in earlier records
+- **V25 (the live palette stays):** V3's tokens are Step 2's (primary `#0F6B68`, deep `#084D4A`, canvas `#F5F8F7`, ink `#142C31`). The live palette is `--teal` `#1E6B70`, `--teal-deep` `#175458`, `--ink` `#14212B` and `--canvas` `#F1F3F4`. **MC35:** My care takes V3's colours in the V3 build. The public site keeps V25 until the owner says.
+- **V7 (dark mode ships):** V3's `app.css` has light values only. Under MC34, V7 holds: My care keeps dark mode, with dark values derived from V3's and checked for contrast, unless the owner says otherwise.
+- **The project's CLAUDE.md** names `design/design_handoff_tb_ph/README.md` as the build spec, and the V3 handoff names its Step 2 file as the source of truth for V3. MC34 ("Yes, Step 2") answers it: Step 2 for My Care V3, the README for the public site.
+
+## 4 December 2026 (owner, in chat with the lead)
+
+### MC29. The pilot of 15 December runs on made-up records
+- **The question** (the lead, 4 Dec 2026, with the pilot plan of that day): "Accept the plan's direction (made-up records from the 15th, real records from a date you set later), or discuss it first?"
+- **His answer:** "Yes, that direction" (4 Dec 2026, by 15:53).
+- **What it means:**
+  - from Tue 15 Dec 2026 the pilot runs on the alpha, with made-up records only, alongside the clinic's real routine;
+  - real records start on a date the owner sets, once a production environment exists and the gates are green;
+  - the gates now decide when real records start, not what runs on the 15th.
+- **What it doesn't decide:** who sets up production and by when (the pilot plan's row 1, its other parts), and every other open item.
+
+### What this changes in earlier records
+- **The fallback of his brief of 2 December** (made-up data on the alpha if any gate isn't green on Mon 14 Dec) becomes the plan for the 15th.
+
 ## 3 December 2026 (owner, written to the lead)
 
 **Where these come from:** the owner's brief after an outside critical review of My care (3 Dec 2026). He confirmed in chat that they stand as written ("Yes, all six stand", 4 Dec 2026). The wording is his brief's, shortened. They're numbered 1 to 8 in his brief, and he refers to them by those numbers.
