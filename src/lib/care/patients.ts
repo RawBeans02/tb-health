@@ -74,6 +74,7 @@ export interface Words {
   monthOf: string;
   weekSum: string;
   noDoses: string;
+  todayOpen: string;
   whyMissed: string;
   whyFeel: string;
   lastFollow: string;
@@ -111,13 +112,18 @@ export interface Labels {
 /** The list's dots (DR:82): "1" all taken, "0" a dose missed, "x" nothing due or today still open. */
 export const dot = (state: DayState): '1' | '0' | 'x' => (state === 'taken' ? '1' : state === 'missed' ? '0' : 'x');
 
-/** A row's meta line (DR:307, :313): the stage, with the month in treatment, and weekSum or noDoses. */
+/**
+ * A row's meta line (DR:307, :313): the stage, with the month in treatment, and weekSum. With no
+ * day counted, todayOpen while today's doses are still open (the last of `days` is today, which the
+ * count leaves out until it's done), as the record says it; noDoses when nothing is due at all.
+ */
 export function rowMeta(patient: ListPatient, t: Words, labels: Labels): { stage: string; week: string } {
   const stage = patient.stage ? labels.stages[patient.stage] ?? patient.stage : '';
   const month = patient.month ? fill(t.monthOf, { m: String(patient.month.month), t: String(patient.month.months) }) : '';
+  const todayOpen = patient.days[patient.days.length - 1] === 'today';
   return {
     stage: [stage, month].filter(Boolean).join(', '),
-    week: patient.counted ? fill(t.weekSum, { n: String(patient.complete), m: String(patient.counted) }) : t.noDoses,
+    week: patient.counted ? fill(t.weekSum, { n: String(patient.complete), m: String(patient.counted) }) : todayOpen ? t.todayOpen : t.noDoses,
   };
 }
 

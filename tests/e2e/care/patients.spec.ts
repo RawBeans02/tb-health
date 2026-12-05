@@ -231,6 +231,31 @@ test.describe("My patients' list and record (Doctor.dc.html:66-139; D8)", () => 
     });
   }
 
+  // A patient's first day: today's doses are due and not marked yet, so the week counts no day.
+  const firstDay = () => {
+    const list = sampleList();
+    const eli = { ...NEW_PATIENT, id: 'synthetic-patient-e', display_name: 'Sample Eli', stage: 'intensive', month: { month: 1, months: 6 }, days: ['none', 'none', 'none', 'none', 'none', 'none', 'today'], status: 'ok' };
+    return { ...list, counts: { ...list.counts, all: 4, ok: 2 }, patients: [eli, ...list.patients] };
+  };
+  for (const size of [
+    { width: 390, height: 640 },
+    { width: 320, height: 568 },
+  ]) {
+    for (const lang of ['en', 'fil'] as const) {
+      test(`a first day's row says today's doses aren't marked yet, not No doses due, with no sideways scroll at ${size.width}px (${lang}) @phone`, async ({ page }) => {
+        const stub = await stubApi(page.context(), WORKER);
+        stub.patients = firstDay();
+        await page.setViewportSize(size);
+        await page.goto(lang === 'en' ? '/care/patients' : '/fil/care/patients');
+        await expect(row(page, 'Sample Eli').locator('.c-pmeta')).toContainText(myPatients.todayOpen[lang]);
+        await expect(row(page, 'Sample Eli').locator('.c-pmeta')).not.toContainText(myPatients.noDoses[lang]);
+        await expect(row(page, 'Sample Cora').locator('.c-pmeta')).toContainText(myPatients.noDoses[lang]);
+        expect(await overflow(page)).toBeLessThanOrEqual(0);
+        expect(await axe(page)).toEqual([]);
+      });
+    }
+  }
+
   test("a record that fails shows W30's line and Try again; a stopped share returns to the list without them (W40, DB22)", async ({ page }) => {
     const stub = await stubApi(page.context(), WORKER);
     stub.patients = sampleList();

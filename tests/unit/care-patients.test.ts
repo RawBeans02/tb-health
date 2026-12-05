@@ -27,8 +27,16 @@ const row = (over: Partial<ListPatient> = {}): ListPatient => ({
 describe('a row of the list (Doctor.dc.html:78-86, :307, :313)', () => {
   it('shows the stage with the month in treatment, and weekSum or noDoses', () => {
     expect(rowMeta(row(), t, labels)).toEqual({ stage: 'Treatment: months 3 to 6, month 3 of 6', week: '3 of 5 days' });
-    expect(rowMeta(row({ stage: 'testing', month: null, complete: 0, counted: 0 }), t, labels)).toEqual({ stage: 'Getting tested', week: 'No doses due' });
+    const nothingDue = ['none', 'none', 'none', 'none', 'none', 'none', 'none'] as const;
+    expect(rowMeta(row({ stage: 'testing', month: null, days: [...nothingDue], complete: 0, counted: 0 }), t, labels)).toEqual({ stage: 'Getting tested', week: 'No doses due' });
     expect(rowMeta(row({ stage: null, month: null }), t, labels).stage).toBe('');
+  });
+
+  it("says today's doses aren't marked yet when the week counts no day and today's are still open, not No doses due", () => {
+    const firstDay = ['none', 'none', 'none', 'none', 'none', 'none', 'today'] as const;
+    expect(rowMeta(row({ month: { month: 1, months: 6 }, days: [...firstDay], complete: 0, counted: 0 }), t, labels).week).toBe(t.todayOpen);
+    expect(rowMeta(row({ days: ['none', 'none', 'none', 'none', 'none', 'none', 'none'], complete: 0, counted: 0 }), t, labels).week).toBe(t.noDoses);
+    expect(rowMeta(row({ days: ['none', 'none', 'none', 'none', 'none', 'taken', 'today'], complete: 1, counted: 1 }), t, labels).week).toBe('1 of 1 days');
   });
 
   it('draws a dot per day: filled all taken, a ring a dose missed, a blank today or nothing due', () => {
