@@ -823,7 +823,7 @@ The first admin isn't made through sign-up. A one-time seed command, run by the 
 ### 6.1 Pages
 
 - **Islands like the rest of the site:** three Preact islands (Account, MyCare, Patients) ported from the preview's `renderVals()` classes, as PLAN section 3 ports the other pages. Copy is in the typed EN/FIL dictionaries, with FIL-REVIEW and REVIEW flags.
-- **States:** loading (skeleton), failed (message and Try again) and empty are real states, as designed. The preview's `view` switch isn't shipped. My care's failed view says "check your connection" only when no answer came; for an answer that is a failure (a 5xx, the kill switch's 503) it shows W30's line, as My patients does (G2-14).
+- **States:** loading (skeleton), failed (message and Try again) and empty are real states, as designed. The preview's `view` switch isn't shipped. My care's failed view, and My patients' list and record, say "check your connection" only when no answer came; for an answer that is a failure (a 5xx, the kill switch's 503) they show W30's line (G2-14).
 - **On every signed-in page:** the banner "Test version: don't enter real health information." (in the alpha) and the emergency line. The banner's copy is in HANDOFF; the line is the preview's `safety` string. A browser test checks both on every page.
 - **`noindex` on every `/care` page,** in all builds.
 - **My patients keeps the record and each sheet on their patient (G2-6):**

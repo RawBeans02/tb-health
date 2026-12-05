@@ -1,12 +1,12 @@
 // My patients, a health worker's page (MY-CARE-PLAN 6.1; design/v8/Doctor.dc.html, "DR" below;
 // phase D). The list and each record are the server's (GET /worker/patients and
 // /worker/patients/{pid}); the "needs a check-in" status comes from the API and is never worked
-// out here (4.1). States: loading (DR:42-49), failed (errText, Try again; DR:50-56), the gate for
-// anyone who isn't a health worker, signed out, a patient or an admin (DR:57-63; DB24), and W36
-// (MC8) for a health worker not verified yet or suspended. Every signed-in state shows the
-// emergency line and Log out (P:789). The list and the record sit side by side from 64em, with a
-// record always open (DR:309); below it, one at a time, and Back returns to the list (DB26: the
-// chosen patient lives here, never in the URL).
+// out here (4.1). States: loading (DR:42-49), failed (errText with no answer, W30's line for a
+// failure; Try again; DR:50-56), the gate for anyone who isn't a health worker, signed out, a
+// patient or an admin (DR:57-63; DB24), and W36 (MC8) for a health worker not verified yet or
+// suspended. Every signed-in state shows the emergency line and Log out (P:789). The list and the
+// record sit side by side from 64em, with a record always open (DR:309); below it, one at a time,
+// and Back returns to the list (DB26: the chosen patient lives here, never in the URL).
 //
 // The sheets (DR:147-197; D9, D11) are My care's FormSheet: Add a patient (my code as text, or
 // theirs scanned or typed), Add a note, Update stage, Log a check-in and Answer, and the confirmation
@@ -70,7 +70,8 @@ const FILTERS: readonly Filter[] = ['all', 'check', 'feel', 'ok'];
 /** DR:204, :254: side by side from 1024px (64em). */
 const WIDE = '(min-width: 64em)';
 
-type View = { kind: 'loading' } | { kind: 'failed' } | { kind: 'gate' } | { kind: 'notAllowed' } | { kind: 'list'; list: PatientList };
+/** `failed` keeps the status the list failed with: 0, no answer at all. */
+type View = { kind: 'loading' } | { kind: 'failed'; status: number } | { kind: 'gate' } | { kind: 'notAllowed' } | { kind: 'list'; list: PatientList };
 type Detail = { id: string; record: PatientRecord | null; failed: false | 'eOffline' | 'eUnavailable' } | null;
 
 /** The sheets (DR:147-197), one at a time, and the confirmation before a Remove (MC20). */
@@ -163,7 +164,7 @@ export default function Patients(props: PatientsProps) {
       idle.signedIn('worker');
       return setView({ kind: 'notAllowed' });
     }
-    setView({ kind: 'failed' });
+    setView({ kind: 'failed', status: answer.status });
   }
 
   async function open(id: string) {
@@ -528,7 +529,8 @@ export default function Patients(props: PatientsProps) {
     return (
       <div class="c-panel c-narrow" role="alert">
         {title}
-        <p class="c-lede">{t.errText}</p>
+        {/* No answer: the connection's line; an answer that is a failure (a 5xx, the kill switch's 503): W30's. */}
+        <p class="c-lede">{unavailable(view.status) === 'eOffline' ? t.errText : eUnavailable}</p>
         <button type="button" class="c-cap" onClick={retry}>
           {t.retry}
         </button>

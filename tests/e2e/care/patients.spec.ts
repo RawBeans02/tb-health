@@ -58,15 +58,33 @@ test.describe("My patients' states (Doctor.dc.html:42-63; DB24)", () => {
     });
   }
 
-  test('shows the failed state, and Try again loads the page', async ({ page }) => {
-    const stub = await stubApi(page.context(), WORKER);
-    stub.fail.set('/worker/patients', 503);
-    await page.goto('/care/patients');
-    await expect(page.getByRole('alert')).toContainText(t('errText'));
-    stub.fail.delete('/worker/patients');
-    await page.getByRole('button', { name: t('retry') }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('h1'));
-    await expect(page.getByRole('button', { name: t('logout') })).toBeVisible();
+  for (const lang of ['en', 'fil'] as const) {
+    test(`shows the failed state, and Try again loads the page: a server failure gives W30's line, not the connection's (${lang})`, async ({ page }) => {
+      const stub = await stubApi(page.context(), WORKER);
+      stub.fail.set('/worker/patients', 503);
+      await page.goto(lang === 'en' ? '/care/patients' : '/fil/care/patients');
+      await expect(page.getByRole('alert')).toContainText(account.eUnavailable[lang]);
+      await expect(page.getByRole('alert')).not.toContainText(myPatients.errText[lang]);
+      stub.fail.delete('/worker/patients');
+      await page.getByRole('button', { name: myPatients.retry[lang] }).click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(myPatients.h1[lang]);
+      await expect(page.getByRole('button', { name: myPatients.logout[lang] })).toBeVisible();
+    });
+  }
+
+  test.describe('with no answer at all', () => {
+    // An aborted request is logged by the browser as a failed load.
+    test.use({ expectedErrors: [/^Failed to load resource/] });
+
+    for (const lang of ['en', 'fil'] as const) {
+      test(`keeps "check your connection" (${lang})`, async ({ page }) => {
+        await stubApi(page.context(), WORKER);
+        await page.route('**/api/v1/worker/patients', (route) => route.abort('internetdisconnected'));
+        await page.goto(lang === 'en' ? '/care/patients' : '/fil/care/patients');
+        await expect(page.getByRole('alert')).toContainText(myPatients.errText[lang]);
+        await expect(page.getByRole('alert')).not.toContainText(account.eUnavailable[lang]);
+      });
+    }
   });
 
   test('a verified health worker logs out to the gate, with focus on its heading', async ({ page }) => {
