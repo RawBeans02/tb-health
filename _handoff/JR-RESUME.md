@@ -1,6 +1,18 @@
 # JR resume — TB Health
 
-## Now (6 Dec 2026, 03:10 PST): the calm colours (V38) stopped at task 2 on `build/19-calm-colours`
+## Now (6 Dec 2026, 06:10 PST): the calm colours (V38) done on `build/19-calm-colours`, waiting on the lead and the owner
+- **The work:** the lead's brief `_local/JR-COLOURS-BRIEF.md` and answers `_local/JR-COLOURS-ANSWERS.md`, in the worktree `~/Documents/tb-health_work/tb-health-calm`, on top of 836d552. The report is `_local/JR-COLOURS-REPORT.md`, ending in a STATUS line.
+- **Commits:** `2d98dc2` and `3e0629f` (task 1, the palette, with the lead's answers 3 and 4), `d846a79` (task 2, TB red's roles: titles `--title`, "you are here" `--here`, the wordmark `--brand`, Learn's "Myth" label `--secondary`), `cab9cf3` (task 3, the map's markers and the comments), `0f8f1f2` and `dccc3e9` (task 4, the tests). Task 5 changed nothing: every docs hit is a dated record, an answered question or the owner queue.
+- **The proof passed** at the tip (logs `_local/logs/p-*`):
+  - unit 2,840; `npm run check` 0 errors; `check-dashes`; `build:sample`;
+  - `dist/`: 223 files, only renamed assets, `sw.js` and 208 pages that differ only by asset names;
+  - every public browser file on Chromium, and pwa, phone (pixel) and no-check;
+  - WebKit: the brief's four and every changed file. The guard stopped some files for memory, and they passed on a rerun. `dark.spec` failed once with a cancelled `facilities.json` fetch, then passed.
+- **The screens after:** `_local/screens-after/{light,dark}`, 80 pairs, every size unchanged. The browser-bar images (the lead's answer 5) are in `_local/screens-after/browser-bar/`.
+- **Next:** the lead reviews; the owner sees the screens. A push or release waits for the owner's yes in Acc Admin's chat. The map (`_local/JR-MAP-BRIEF.md`) waits for Acc Admin; don't start it.
+- **Nothing pushed or deployed.**
+
+## Before (6 Dec 2026, 03:10 PST): the calm colours (V38) stopped at task 2 on `build/19-calm-colours`
 - **The work:** the lead's brief `_local/JR-COLOURS-BRIEF.md`, in the worktree `~/Documents/tb-health_work/tb-health-calm`, on top of the lead's 836d552. The report is `_local/JR-COLOURS-REPORT.md`, ending in a STATUS line.
 - **Done:**
   - **Task 0, the baseline at 836d552.** Unit 2,785, check 0 errors, `build:sample`. The `dist/` hashes are in `_local/dist-836d552.sha256`, and the screens before (40 light, 40 dark) in `_local/screens-before/`.
