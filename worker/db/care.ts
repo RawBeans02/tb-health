@@ -465,13 +465,26 @@ function nextVisitOnRetract(db: Db, scope: PatientScope, userId: string, id: str
 }
 
 /**
+ * The patient's touch for their own retract, after the retract in its batch: only if that took the
+ * entry back, so it now carries this moment as its retracted_at (and, for a visit or a result, the
+ * patient as its retracted_by). A refused retract (404, 409) changes no row, and moves nothing.
+ */
+function touchRetracted(db: Db, scope: PatientScope, table: Retractable, id: string, userId: string, now: number): Stmt {
+  const by = table === 'questions' ? '' : ' AND retracted_by = ?4';
+  return db
+    .prepare(`UPDATE patients SET updated_at = ?2 WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM ${table} WHERE id = ?3 AND patient_id = ?1 AND retracted_at = ?2${by})`)
+    .bind(...(table === 'questions' ? [scope.patientId, now, id] : [scope.patientId, now, id, userId]));
+}
+
+/**
  * Retracts an entry (plan 5.3): it stays, marked, never deleted (3.1). Only its author: for
  * consultations and results the author column says who; a question is always the patient's own,
  * but only while it has no answer, since the answer is the health worker's entry (T15). A visit's
  * next visit moves in the same batch (nextVisitOnRetract), a health worker's note's too. 404 if it
  * isn't the caller's; 409 `already_retracted` if it's retracted already, or `already_answered` for
  * an answered question. `also` (a health worker's share check and audit row) goes first in the batch.
- * `by`'s role says whether it moves "Last updated": only the patient's own retract does (G2-13).
+ * `by`'s role says whether it moves "Last updated": only the patient's own retract does, and only one
+ * that took the entry back; a refused one (404, 409) leaves it (G2-13).
  */
 export async function retract(db: Db, scope: PatientScope, by: { userId: string; role: Role }, table: Retractable, id: string, now: number, also: Also = none): Promise<void> {
   const { userId } = by;
@@ -480,7 +493,7 @@ export async function retract(db: Db, scope: PatientScope, by: { userId: string;
     table === 'questions'
       ? db.prepare('UPDATE questions SET retracted_at = ?3 WHERE id = ?2 AND patient_id = ?1 AND retracted_at IS NULL AND answer IS NULL RETURNING id').bind(scope.patientId, id, now)
       : db.prepare(`UPDATE ${table} SET retracted_at = ?3, retracted_by = ?4 WHERE id = ?2 AND patient_id = ?1 AND author_id = ?4 AND retracted_at IS NULL RETURNING id`).bind(scope.patientId, id, now, userId);
-  const results = await db.batch([...before, update, ...touchBy(db, scope, by, now)]);
+  const results = await db.batch([...before, update, ...(by.role === 'patient' ? [touchRetracted(db, scope, table, id, userId, now)] : [])]);
   if (returned(results, before.length).length > 0) return;
   const owner = table === 'questions' ? '' : ' AND author_id = ?3';
   const answer = table === 'questions' ? 'answer' : 'NULL AS answer';

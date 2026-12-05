@@ -299,4 +299,36 @@ describe('"Last updated" on the record: the patient\'s own writes only (G2-13)',
     expect((await patient('POST', `/care/consultations/${visit}/retract`)).status).toBe(200);
     expect(updated()).toBe(NOW.getTime() + 4 * 60_000);
   });
+
+  it("stays when the patient's own retract is refused: an entry taken back already, an answered question, a health worker's note", async () => {
+    const { raw, patient, worker } = await world();
+    const updated = () => (raw.prepare('SELECT updated_at FROM patients WHERE user_id = ?').get(A) as { updated_at: number }).updated_at;
+    const at = (minutes: number) => vi.setSystemTime(new Date(NOW.getTime() + minutes * 60_000));
+    const ask = async () => (await patient('POST', '/care/questions', { text: 'Sample record fixture' })).json.id as string;
+    const gone = await ask();
+    const answered = await ask();
+    const kept = await ask();
+    const visit = (await patient('POST', '/care/consultations', { seen_on: TODAY, notes: 'Sample record fixture' })).json.id;
+    expect((await patient('POST', `/care/questions/${gone}/retract`)).status).toBe(200);
+    expect((await patient('POST', `/care/consultations/${visit}/retract`)).status).toBe(200);
+    expect((await worker('POST', `${P}/questions/${answered}/answer`, { answer: 'Sample record fixture' })).status).toBe(200);
+    const note = (await worker('POST', `${P}/notes`, { notes: 'Sample record fixture' })).json.id;
+    expect(updated()).toBe(NOW.getTime());
+    // Each refusal at a later minute, so a touch would show.
+    at(1);
+    expect(await patient('POST', `/care/questions/${gone}/retract`)).toEqual({ status: 409, json: { error: { code: 'already_retracted' } } });
+    expect.soft(updated(), 'a question taken back already').toBe(NOW.getTime());
+    at(2);
+    expect(await patient('POST', `/care/consultations/${visit}/retract`)).toEqual({ status: 409, json: { error: { code: 'already_retracted' } } });
+    expect.soft(updated(), 'a visit taken back already').toBe(NOW.getTime());
+    at(3);
+    expect(await patient('POST', `/care/questions/${answered}/retract`)).toEqual({ status: 409, json: { error: { code: 'already_answered' } } });
+    expect.soft(updated(), 'an answered question').toBe(NOW.getTime());
+    at(4);
+    expect(await patient('POST', `/care/consultations/${note}/retract`)).toEqual({ status: 404, json: { error: { code: 'not_found' } } });
+    expect.soft(updated(), "a health worker's note").toBe(NOW.getTime());
+    at(5);
+    expect(await patient('POST', `/care/questions/${kept}/retract`)).toEqual({ status: 200, json: { id: kept, retracted: true } });
+    expect(updated()).toBe(NOW.getTime() + 5 * 60_000);
+  });
 });
