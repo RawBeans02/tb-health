@@ -4,6 +4,32 @@ Decisions the owner (Rovince) made, recorded by the TB Health lead. Question num
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 5 December 2026 (owner, in chat with the lead)
+
+### V38. The calm colours replace the live palette, on the public site and in My care
+- **Where it comes from:** a package from the owner's design chat, which he sent to the lead on 5 Dec 2026 with no words of his own: a builder's brief, the design's `theme.css` with a new `calm` theme in light and dark, and a preview.
+- **The question** (the lead, 5 Dec 2026): "Should the calm colours cover both the website and My care?", with the answers "Yes, both" and "Website only". The lead recommended both.
+- **His answer:** "Yes, both" (5 Dec 2026, by 09:52).
+- **What the package's brief says:**
+  - the palette is the `calm` blocks of the design's `theme.css` of 5 Dec 2026, light and dark. In light: the page `#F5F5F7`, cards `#FFFFFF`, text and page titles `#1D1D1F`, buttons and links teal `#0F6B68`, teal text `#0B5552`, the wordmark's "TB" teal, "you are here" blue `#0A6CD6`, and TB red `#C42032` only for errors, illness figures and 911;
+  - only colours change: every page, its sections and their order, the graphs, the layout, the words and the motion stay as they are;
+  - the app icon, the share image and the manifest's colours stay as they are for now;
+  - text needs 4.5:1 or more and controls 3:1 or more, in light and dark;
+  - the owner sees the result before any push or deploy.
+- **Lead's notes:**
+  - **Dark mode stays** (V7), with calm's dark values, and the rules of V16 and V17 apply to them:
+    - the dark primary hover takes the nearest shade of calm's `#208A86` that gives white text 4.5:1 and stays lighter than the resting teal: `#188480`, 4.52:1. Calm's own gives 4.17:1 (V16);
+    - selected segments and the current language take a light fill (`#F5F5F7`) with text in the card's colour, since calm's ink fill `#3A3A3C` is 1.5:1 against the card (V17);
+    - V18 stands, and V19's accepted values are measured again.
+  - **Figures need 3:1 too.** The Data page's grey dots are `#8E8E93` in calm, 2.99:1 against the page. They take `#8D8D92`, 3.03:1, the smallest step that passes.
+  - **No copy of the old palette on the live site.** The package keeps one as `data-theme="v1"` for the design's review switch, which doesn't ship (V25), so nothing could switch to it. The old values stay in the history; the owner can ask for a copy.
+  - The urgent screen and the summary image keep their own colours (V7).
+  - **When:** its own batch. The lead first set it for after the pilot's freeze. Then the owner gave the Jr. Builder to TB Health ("to finish everything we planned, you can have jr builder", 5 Dec 2026) and, asked what it should work on first, chose "Colours and fixes" (5 Dec 2026, by 19:45). So it starts before the freeze, right after the pilot's small fixes, and the pilot's work comes first whenever both are waiting. The owner sees it in light and dark, in English and Filipino, before any release, and a release waits for the owner's yes.
+  - **My care** takes the same palette in its own build, keeping V3's status colours for its labels (MC36, on My care's branch).
+
+### What this changes in earlier records
+- **V25 (the live palette stays):** replaced by V38. Its rule that the review themes and the header's switch don't ship stands.
+
 ## 22 November 2026 (owner, in the Account Admin's chat)
 
 ### R5. The design v3 release ships the strings that wait on the clinical review (release key [review])
