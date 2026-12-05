@@ -359,11 +359,15 @@ test.describe('kept light on purpose (V7)', () => {
       let teal = 0;
       let white = 0;
       let darkTeal = 0;
+      // Calm's teal, #0F6B68, and its dark Teal, #1A7A76 (V38). The two are close, so an edge pixel
+      // between the light Teal and the white stroke can come within 3 of the dark one: dark Teal
+      // counts as a fill, a pixel whose four neighbours are dark Teal too.
+      const DARK_TEAL = [26, 122, 118];
+      const w = c.width;
       for (let i = 0; i < data.length; i += 4) {
-        // Calm's teal, #0F6B68, and its dark Teal, #1A7A76 (V38).
         if (near(i, [15, 107, 104])) teal++;
         if (near(i, [255, 255, 255])) white++;
-        if (near(i, [26, 122, 118])) darkTeal++;
+        if (near(i, DARK_TEAL) && [i - 4, i + 4, i - 4 * w, i + 4 * w].every((j) => j >= 0 && j < data.length && near(j, DARK_TEAL))) darkTeal++;
       }
       return { teal, white, darkTeal };
     });
