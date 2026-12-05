@@ -301,7 +301,7 @@
 .myth-label {
   font-size: var(--text-14);
   font-weight: 700;
-  color: var(--tb-red);
+  color: var(--secondary);
 }
 
 .fact-label {

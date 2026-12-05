@@ -150,13 +150,13 @@
   gap: 10px;
 }
 
-/* Q10: question titles in TB red, as specced. */
+/* Q10's question titles were TB red; V38 gives page titles their own colour, --title. */
 .question-title {
   font-size: clamp(1.625rem, 1.5rem + 0.5vw, 1.875rem);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.02em;
-  color: var(--tb-red);
+  color: var(--title);
 }
 
 .question-other {

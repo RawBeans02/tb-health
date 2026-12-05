@@ -142,7 +142,7 @@ html[data-stop='3'] .motif-step[data-n='3'] .motif-name {
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
-  color: var(--tb-red);
+  color: var(--title);
   overflow-wrap: anywhere;
   /* No short word left alone on the last line ("Malasiqui Rural Health Unit / II"), step 15.4. */
   text-wrap: pretty;

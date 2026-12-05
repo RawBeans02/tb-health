@@ -24,7 +24,7 @@
   font-weight: 500;
   line-height: 0.98;
   letter-spacing: -0.035em;
-  color: var(--tb-red);
+  color: var(--title);
   text-wrap: balance;
 }
 
@@ -34,7 +34,7 @@
   font-weight: 700;
   line-height: 1.06;
   letter-spacing: -0.02em;
-  color: var(--tb-red);
+  color: var(--title);
 }
 
 .lede {
@@ -379,7 +379,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--tb-red);
+  background: var(--here);
   box-shadow: 0 0 0 3px var(--surface);
 }
 
