@@ -1,6 +1,19 @@
 # JR resume — TB Health
 
-## Now (22 Nov 2026, after the release): design v3 is live; My care continues on `build/18-my-care`
+## Now (6 Dec 2026, 03:10 PST): the calm colours (V38) stopped at task 2 on `build/19-calm-colours`
+- **The work:** the lead's brief `_local/JR-COLOURS-BRIEF.md`, in the worktree `~/Documents/tb-health_work/tb-health-calm`, on top of the lead's 836d552. The report is `_local/JR-COLOURS-REPORT.md`, ending in a STATUS line.
+- **Done:**
+  - **Task 0, the baseline at 836d552.** Unit 2,785, check 0 errors, `build:sample`. The `dist/` hashes are in `_local/dist-836d552.sha256`, and the screens before (40 light, 40 dark) in `_local/screens-before/`.
+  - **Task 1, the palette in `src/styles/tokens.css`, commit `2d98dc2`.** It is calm's values plus V38's adjustments. `--rule`, `--chrome` and `--call-911-hover` keep today's values until the lead decides.
+- **The unit suite is red at `2d98dc2` by the brief's order**, until task 4: 60 tests, in tokens, contrast and pwa.
+- **Stopped at task 2, as the brief says,** on two points:
+  - Learn's "Myth" label (`learn.css:304`) fits none of TB red's four roles;
+  - calm's light control edge on separator grey is 2.89:1, under AUDIT-v6's 3:1, and V38 doesn't cover it.
+  The report also asks the lead about `.fig-end`, `--rule`, `--chrome`, `--call-911-hover`, the map popups and `--on-ink`.
+- **Next, after the lead's answers:** task 2 (TB red's roles), task 3 (the hard-coded colours, the map's markers first), task 4 (tests), task 5 (docs), then the proof at the tip.
+- **Nothing pushed or deployed.** The owner sees the screens before any push or release.
+
+## Before (22 Nov 2026, after the release): design v3 is live; My care continues on `build/18-my-care`
 - **Released:** steps 16 and 17 went live on 22 Nov 2026 at 22:55:55, as Cloudflare deployment 09307cdc of 9e48e7c (`docs/release-2026-11-22.md`).
   - The test copy (deployment 99800336, 21 Nov) and the live site both passed `post-deploy-check`. The live site's run ended at 23:40:04, with nothing incomplete.
   - The owner's decisions:
