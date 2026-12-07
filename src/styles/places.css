@@ -252,9 +252,16 @@
   color: var(--map-popup-link);
 }
 
-.map .map-popup-address {
-  margin-top: 4px;
-  font-size: var(--text-14);
+/* A town's places, by name (V40): one link a line, scrolling past Leaflet's maxHeight. */
+.map .map-popup-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   color: var(--map-popup-text);
+}
+
+.map .map-popup-list a {
+  display: block;
+  padding: 6px 0;
 }
 

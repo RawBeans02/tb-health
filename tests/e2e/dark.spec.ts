@@ -156,7 +156,7 @@ test.describe("the owner's answers of 11 November 2026 (docs/decisions.md)", () 
     await expect(glass).toHaveCSS('background-color', 'rgba(22, 22, 24, 0.76)');
     await expect(bar).toHaveCSS('background-color', 'rgba(22, 22, 24, 0.76)');
     await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click();
-    await expect(page.locator('.map')).toHaveAttribute('data-markers', '93');
+    await expect(page.locator('.map')).toHaveAttribute('data-markers', '44'); // one pin per town (V40)
     await expect(glass).toHaveCSS('background-color', DARK_SURFACE);
     await expect(glass).toHaveCSS('border-bottom-color', DARK_RULE);
     await expect(glass).toHaveCSS('backdrop-filter', 'none');
@@ -343,7 +343,7 @@ test.describe('kept light on purpose (V7)', () => {
     await page.goto('/places');
     await expect(page.locator('.places-toolbar h2')).toHaveText('93 centers');
     await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click();
-    await expect(page.locator('.map')).toHaveAttribute('data-markers', '93');
+    await expect(page.locator('.map')).toHaveAttribute('data-markers', '44'); // one pin per town (V40)
     // Tiles: no filter anywhere on the way to them.
     await expect(page.locator('.leaflet-tile').first()).toBeAttached();
     const filters = await page.locator('.leaflet-tile').first().evaluate((tile) => {
@@ -378,11 +378,11 @@ test.describe('kept light on purpose (V7)', () => {
     await page.evaluate(() => {
       const box = document.createElement('div');
       box.className = 'leaflet-popup-content';
-      box.innerHTML = '<a class="map-popup-name" href="#">Name</a><div class="map-popup-address">Address</div>';
+      box.innerHTML = '<ul class="map-popup-list"><li><a class="map-popup-name" href="#">Name</a></li></ul>';
       document.querySelector('.leaflet-container')!.append(box);
     });
     await expect(page.locator('.leaflet-popup-content .map-popup-name')).toHaveCSS('color', 'rgb(11, 85, 82)');
-    await expect(page.locator('.leaflet-popup-content .map-popup-address')).toHaveCSS('color', 'rgb(29, 29, 31)');
+    await expect(page.locator('.leaflet-popup-content .map-popup-list')).toHaveCSS('color', 'rgb(29, 29, 31)');
 
     // Keyboard focus: the zoom buttons, the attribution and the popups stay white, so the ring
     // inside the map is the map's own ink, the light ring's colour (dark mode's --ink is

@@ -216,7 +216,7 @@ test.describe('map', () => {
     await ready(page);
     await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click();
     const zoomIn = page.locator('.leaflet-control-zoom-in');
-    await expect(page.locator('.map')).toHaveAttribute('data-markers', '93');
+    await expect(page.locator('.map')).toHaveAttribute('data-markers', '44'); // one pin per town (V40)
     const white = 'rgb(255, 255, 255)';
     const grey = 'rgb(244, 244, 244)'; // Leaflet's #f4f4f4
     await expect(zoomIn).toHaveCSS('background-color', white);
@@ -275,7 +275,7 @@ test.describe('map on a touch screen (audit O9, V22)', () => {
     await ready(page);
     await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click();
     const frame = page.locator('.map');
-    await expect(frame).toHaveAttribute('data-markers', '93');
+    await expect(frame).toHaveAttribute('data-markers', '44');
     await expect(frame).not.toHaveAttribute('data-moving');
 
     // The control: a swipe on the page's heading scrolls the page, so these swipes can show it.
@@ -387,13 +387,14 @@ test.describe('map layers (audit B4)', () => {
 test.describe('map markers (audit B7)', () => {
   // Any build: on the 2,100-row synthetic one (npm run build:synthetic) this is what proves
   // the old 800-marker cap is gone. Draw and filter times are recorded as annotations.
-  test('every located center gets one, with its popup built on demand', async ({ page }) => {
+  test("every located center's town gets one pin, with its popup built on demand (V40)", async ({ page }) => {
     await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1X1 }));
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/places');
-    const file = await page.evaluate(async () => (await (await fetch('/data/facilities.json')).json()) as { facilities: { lat: unknown; svc_chest_xray?: string }[] });
-    // The heading counts every row; the map, only those with a location (B76).
-    const located = file.facilities.filter((r) => typeof r.lat === 'number').length;
+    const file = await page.evaluate(async () => (await (await fetch('/data/facilities.json')).json()) as { facilities: { lat: unknown; lng: unknown; town_code?: string }[] });
+    // The heading counts every row; the map, the towns of those with a location (B76, V40). A
+    // row with no town (synthetic) is pinned at its own point.
+    const located = new Set(file.facilities.filter((r) => typeof r.lat === 'number').map((r) => r.town_code || `${r.lat},${r.lng}`)).size;
     await expect(count(page)).toHaveText(`${file.facilities.length.toLocaleString('en-US')} centers`);
     let t = Date.now();
     await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click();
@@ -401,10 +402,129 @@ test.describe('map markers (audit B7)', () => {
     test.info().annotations.push({ type: 'timing', description: `${located} markers drawn ${Date.now() - t} ms after Map` });
     await expect(page.locator('.leaflet-overlay-pane canvas')).toHaveCount(1); // canvas, not one path per marker
     await expect(page.locator('.leaflet-popup')).toHaveCount(0);
+    // A zoom in and out at the fitted view (the whole country, on the full list) redraws every pin:
+    // from the button to the move's end, animation included, timed in the page.
+    await expect(page.locator('.map')).not.toHaveAttribute('data-moving');
+    for (const button of ['in', 'out']) {
+      const ms = await page.evaluate(
+        (button) =>
+          new Promise<number>((resolve) => {
+            const box = document.querySelector<HTMLElement>('.map')!;
+            const start = performance.now();
+            let moved = false;
+            // A record with no old value is the move starting, even when it ends in the same task.
+            new MutationObserver((records, observer) => {
+              if (records.some((record) => record.oldValue === null)) moved = true;
+              if (moved && !box.dataset.moving) {
+                observer.disconnect();
+                resolve(Math.round(performance.now() - start));
+              }
+            }).observe(box, { attributeFilter: ['data-moving'], attributeOldValue: true });
+            document.querySelector<HTMLElement>(`.leaflet-control-zoom-${button}`)!.click();
+          }),
+        button,
+      );
+      test.info().annotations.push({ type: 'timing', description: `zoom ${button}: ${located} pins redrawn, ${ms} ms from the tap to the move's end` });
+    }
     t = Date.now();
     await page.locator('#panel-q').fill('Bangued');
     await expect(page.locator('.map')).not.toHaveAttribute('data-markers', String(located));
     test.info().annotations.push({ type: 'timing', description: `filter redrawn ${Date.now() - t} ms after the tap (${await page.locator('.map').getAttribute('data-markers')} markers)` });
+  });
+
+  /** Opaque canvas pixels near `rgb` within `radius` CSS px of the page point (x, y), or anywhere. */
+  const pixels = (page: Page, rgb: number[], at?: { x: number; y: number; radius: number }) =>
+    page.locator('.leaflet-overlay-pane canvas').evaluate(
+      (c: HTMLCanvasElement, { rgb, at }) => {
+        const rect = c.getBoundingClientRect();
+        const scale = c.width / rect.width;
+        const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+        let n = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] <= 200 || rgb.some((v, k) => Math.abs(data[i + k] - v) > 3)) continue;
+          if (at) {
+            const px = ((i / 4) % c.width) / scale + rect.left;
+            const py = Math.floor(i / 4 / c.width) / scale + rect.top;
+            if (Math.hypot(px - at.x, py - at.y) > at.radius) continue;
+          }
+          n++;
+        }
+        return n;
+      },
+      { rgb, at },
+    );
+  const TEAL = [15, 107, 104];
+  const WHITE = [255, 255, 255];
+
+  /** Narrows the list to one town with the search; its pin then sits at the middle of the map. */
+  async function oneTown(page: Page, q: string) {
+    if (await page.locator('#panel-q').isVisible()) await page.locator('#panel-q').fill(q);
+    else {
+      // Below 1080px the search is in the Filters sheet.
+      await page.getByRole('button', { name: 'Filters', exact: true }).click();
+      await page.locator('#sheet-q').fill(q);
+      await page.getByRole('button', { name: 'Done' }).click();
+      await expect(page.getByRole('dialog', { name: 'Filters' })).toBeHidden();
+    }
+    const map = page.locator('.map');
+    await expect(map).toHaveAttribute('data-markers', '1');
+    await expect(map).not.toHaveAttribute('data-moving');
+    // In sight, for a tap: on a phone the map's middle starts below the screen.
+    await page.locator('.leaflet-container').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const box = (await page.locator('.leaflet-container').boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }
+
+  // On the phones (@phone) too, with a finger: their own screen, and taps instead of clicks.
+  test("a tap within 22 px of a pin's centre opens its town's places as links, even the smallest pin (V40) @phone", async ({ page }, testInfo) => {
+    const phone = ['iphone', 'pixel'].includes(testInfo.project.name);
+    await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1X1 }));
+    if (!phone) await page.setViewportSize({ width: 1280, height: 900 });
+    const tap = (x: number, y: number) => (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+    await ready(page);
+    await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click();
+    await expect(page.locator('.map')).toHaveAttribute('data-markers', '44');
+    // Bangued: one place, the smallest pin (4.9 px). Teal at its centre, no count in it.
+    const pin = await oneTown(page, 'Bangued');
+    expect(await pixels(page, TEAL, { ...pin, radius: 3 })).toBeGreaterThan(0);
+    expect(await pixels(page, WHITE, { ...pin, radius: 3 })).toBe(0);
+    // 26 px off the centre is out of reach; 21 px is in: a 44 px tap area.
+    await tap(pin.x + 26, pin.y);
+    await expect(page.locator('.leaflet-popup')).toHaveCount(0);
+    await tap(pin.x + 21, pin.y);
+    const links = page.locator('.leaflet-popup-content .map-popup-list a.map-popup-name');
+    await expect(links).toHaveText(['Bangued Rural Health Unit']);
+    await expect(links).toHaveAttribute('href', '/place/bangued-rural-health-unit-abra');
+  });
+
+  test('a town with 10 places or more shows its count inside its pin, and its popup lists them all (V40)', async ({ page }) => {
+    await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1X1 }));
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await ready(page);
+    await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click();
+    await expect(page.locator('.map')).toHaveAttribute('data-markers', '44');
+    // Quezon City: 11 places, a 9.3 px pin with "11" in white inside its outline.
+    const pin = await oneTown(page, 'Quezon City');
+    expect(await pixels(page, WHITE, { ...pin, radius: 6 })).toBeGreaterThan(5);
+    await page.mouse.click(pin.x, pin.y);
+    await expect(page.locator('.leaflet-popup-content .map-popup-list a')).toHaveCount(11);
+  });
+
+  test("the person's own dot shows after Use my location, not for a typed place (V40)", async ({ page, context }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 16.41, longitude: 120.6 });
+    await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1X1 }));
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await ready(page);
+    await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click();
+    await expect(page.locator('.map')).toHaveAttribute('data-markers', '44');
+    const BLUE = [10, 108, 214];
+    expect(await pixels(page, BLUE)).toBe(0);
+    await page.getByRole('button', { name: 'Use my location' }).click();
+    await expect(page.locator('#near')).toHaveValue('My location');
+    await expect.poll(() => pixels(page, BLUE)).toBeGreaterThan(50);
+    await page.locator('#near').fill('Baguio');
+    await expect.poll(() => pixels(page, BLUE)).toBe(0);
   });
 });
 
@@ -455,9 +575,9 @@ test.describe('map motion (audit B12)', () => {
     await ready(page);
     await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click();
     const map = page.locator('.map');
-    await expect(map).toHaveAttribute('data-markers', '93');
+    await expect(map).toHaveAttribute('data-markers', '44');
     await expect(map).not.toHaveAttribute('data-moving');
-    // Cordillera, then every region 50 ms later. The two fits are under Leaflet's 4-level
+    // Cordillera (8 places in 7 towns), then every region 50 ms later. The two fits are under Leaflet's 4-level
     // zoom animation threshold, so an animated first fit would still be running (250 ms) and
     // Leaflet would drop the second. Resolves once the second fit has been asked for.
     await page.locator('#panel-region').evaluate(
@@ -467,7 +587,7 @@ test.describe('map motion (audit B12)', () => {
           const seen: string[] = [];
           new MutationObserver((_, observer) => {
             seen.push(box.dataset.markers ?? '');
-            if (seen.includes('8') && box.dataset.markers === '93') {
+            if (seen.includes('7') && box.dataset.markers === '44') {
               observer.disconnect();
               resolve();
             }
@@ -496,7 +616,7 @@ test.describe('map motion (audit B12)', () => {
     const search = page.getByRole('searchbox').or(page.locator('#near'));
     await search.first().fill('Baguio');
     await search.first().fill('');
-    await expect(page.locator('.map')).toHaveAttribute('data-markers', '93');
+    await expect(page.locator('.map')).toHaveAttribute('data-markers', '44');
     await expect(page.locator('.leaflet-zoom-anim, .leaflet-pan-anim')).toHaveCount(0);
   });
 });
@@ -686,17 +806,17 @@ test('long press: no selection on tabs, segments and the switch; content stays s
 test('a map popup keeps its colours, not Leaflet\'s link blue (audit B36)', async ({ page }) => {
   await ready(page);
   await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click();
-  await expect(page.locator('.map')).toHaveAttribute('data-markers', '93');
+  await expect(page.locator('.map')).toHaveAttribute('data-markers', '44');
   // A popup's content as placesMap.ts builds it, inside the map, where Leaflet's
-  // `.leaflet-container a` applies.
+  // `.leaflet-container a` applies: a town's places by name (V40).
   await page.evaluate(() => {
     const box = document.createElement('div');
     box.className = 'leaflet-popup-content';
-    box.innerHTML = '<a class="map-popup-name" href="#">Name</a><div class="map-popup-address">Address</div>';
+    box.innerHTML = '<ul class="map-popup-list"><li><a class="map-popup-name" href="#">Name</a></li></ul>';
     document.querySelector('.leaflet-container')!.append(box);
   });
   await expect(page.locator('.leaflet-popup-content .map-popup-name')).toHaveCSS('color', 'rgb(11, 85, 82)'); // calm (V38)
-  await expect(page.locator('.leaflet-popup-content .map-popup-address')).toHaveCSS('color', 'rgb(29, 29, 31)');
+  await expect(page.locator('.leaflet-popup-content .map-popup-list')).toHaveCSS('color', 'rgb(29, 29, 31)');
 });
 
 test.describe('while the list loads (audit B66; step 17)', () => {
