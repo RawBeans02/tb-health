@@ -57,4 +57,13 @@ export const chrome = {
     src: ['decision:Q8', 'decision:Q8'],
     note: "The owner's approved wording (Q8, 8 Nov 2026): the clinic positions are OpenStreetMap data (Nominatim), which asks for this credit. SiteFooter.astro follows it with the link \"© OpenStreetMap contributors\".",
   },
+  // V40: the town boundaries' credit, its own line under the OpenStreetMap one.
+  creditMap: {
+    en: 'Map: boundaries from NAMRIA and PSA (OCHA COD-AB)',
+    fil: 'Mapa: mga hangganan mula sa NAMRIA at PSA (OCHA COD-AB)',
+    origin: 'ui',
+    src: ['decision:V40', 'decision:V40'],
+    flags: ['FIL-REVIEW'],
+    note: "V40 (7 Dec 2026): the owner kept this credit over the design chat's. Every clinic's town, and 216 of the town points, come from the PSGC boundaries (NAMRIA and PSA, through OCHA COD-AB), whose licence (CC BY-IGO) asks for credit. The Filipino is the lead's.",
+  },
 } satisfies Dict;

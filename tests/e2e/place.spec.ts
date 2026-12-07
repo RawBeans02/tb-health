@@ -48,6 +48,9 @@ test.describe('place page', () => {
     await expect(page.locator('.footnotes')).toContainText('Sample data: places are pinned at approximate city centres');
     await expect(page.locator('.footnotes')).toContainText("The pin sits inside Bangued, not at the clinic's address.");
     await expect(page.locator('main .install-entry')).toBeVisible();
+    // V40: the town boundaries' credit, its own line under the OpenStreetMap one.
+    await expect(page.locator('.site-footer-sources p').nth(1)).toHaveText('Clinic positions: © OpenStreetMap contributors');
+    await expect(page.locator('.site-footer-sources p').nth(2)).toHaveText('Map: boundaries from NAMRIA and PSA (OCHA COD-AB)');
     await expect(page.locator('.stop-panel')).toBeHidden();
     await expect(page.getByRole('link', { name: 'Find TB care' }).first()).toHaveAttribute('href', '/');
   });
