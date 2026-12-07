@@ -10,15 +10,18 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import claims from '../../data/claims.json' with { type: 'json' };
 import stats from '../../data/tb-ph-data.json' with { type: 'json' };
 import regionCounts from '../generated/region-counts.json' with { type: 'json' };
+import { about } from '../content/about.ts';
 import { charts } from '../content/charts.ts';
 import { dataPage } from '../content/datapage.ts';
 import { dotStage, dotStory } from '../content/dotstory.ts';
 import { meta } from '../content/meta.ts';
-import { pick } from '../content/types.ts';
+import { fill, pick } from '../content/types.ts';
 import { readFacilities } from '../lib/build-data.ts';
+import { formatDate, WHO_ACCESSED, WHO_REPORT_YEAR } from '../lib/dates.ts';
 import { storyData } from '../lib/dotstory.ts';
 import { href, type Lang } from '../lib/i18n.ts';
 import { italics } from '../lib/learn.ts';
+import { LIST_DATE } from '../lib/list-date.ts';
 import { pageTitle } from '../lib/title.ts';
 import '../styles/data.css';
 
@@ -30,6 +33,12 @@ const { lang } = Astro.props;
 const t = pick(dataPage, lang);
 const ts = pick(dotStory, lang);
 const tStage = pick(dotStage, lang);
+// V41: the sources, after the methods (the same lines as About's "Data and updates").
+const tAbout = pick(about, lang);
+const sourceLines = [
+  fill(tAbout.srcWho, { year: WHO_REPORT_YEAR, date: formatDate(WHO_ACCESSED, lang) }),
+  fill(tAbout.srcClinics, { listDate: formatDate(LIST_DATE, lang) }),
+];
 const story = storyData(stats);
 const [sourcesBefore, sourcesAfter] = ts.b7_sources.split('{link}');
 const tx = pick(charts, lang);
@@ -129,7 +138,7 @@ const title = { en: pageTitle(dataPage.h2.en), fil: pageTitle(dataPage.h2.fil), 
         <details id="methods" class="group data-methods" data-anchor>
           <summary><span>{t.methods}</span><span class="toc-chevron" aria-hidden="true">›</span></summary>
           <ul>
-            {[t.method1, t.method2, t.method3, t.method4, t.method5, t.method6].map((m) => <li>{italics(m).map((r) => (r.italic ? <i>{r.text}</i> : r.text))}</li>)}
+            {[t.method1, t.method2, t.method3, t.method4, t.method5, t.method6, ...sourceLines].map((m) => <li>{italics(m).map((r) => (r.italic ? <i>{r.text}</i> : r.text))}</li>)}
           </ul>
         </details>
       </div>

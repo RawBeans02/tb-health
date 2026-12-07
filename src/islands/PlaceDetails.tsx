@@ -12,6 +12,7 @@ import { SERVICES, type Place } from '../lib/core/facility.ts';
 import { distanceLabel, fromCompact, km, matchPlace, type GazBase } from '../lib/core/geo.ts';
 import { directionsUrl } from '../lib/core/links.ts';
 import { phoneChunks } from '../lib/core/phone.ts';
+import { formatDate } from '../lib/format-date.ts';
 import { href, type Lang } from '../lib/i18n.ts';
 import { accrPassed } from '../lib/place-details.ts';
 import { Chip, InfoLine, SectorBadge, statusLabel } from '../ui/parts.tsx';
@@ -190,7 +191,7 @@ export default function PlaceDetails({ place: p, lang, t, details, sample }: Pro
           ))}
         </dl>
         {/* Right under "Accreditation until", the last row; outside the <dl>, which takes only rows. */}
-        {passed && <p class="footnote accr-passed">{t.accrPassed}</p>}
+        {passed && <p class="footnote accr-passed">{fill(t.accrPassed, { date: formatDate(p.accr, lang) })}</p>}
       </section>
 
       <div class="footnotes">

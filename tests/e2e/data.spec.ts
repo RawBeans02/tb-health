@@ -1,5 +1,9 @@
 // Step 9: the Data page (PLAN §5): the dot story, the charts and TB in numbers.
 import type { Page } from '@playwright/test';
+import { about } from '../../src/content/about.ts';
+import { fill } from '../../src/content/types.ts';
+import { formatDate, WHO_ACCESSED, WHO_REPORT_YEAR } from '../../src/lib/dates.ts';
+import { LIST_DATE } from '../../src/lib/list-date.ts';
 import { expect, test } from './fixtures.ts';
 import { scrollSettled } from './helpers.ts';
 import { chartsSettled } from './probes.ts';
@@ -16,6 +20,18 @@ async function panel(page: Page, id: string) {
 }
 
 test.describe('Data', () => {
+  test("the methods end with About's two source lines, in both languages (V41)", async ({ page }) => {
+    for (const lang of ['en', 'fil'] as const) {
+      await page.goto(lang === 'en' ? '/data' : '/fil/data');
+      const items = await page.locator('#methods ul > li').allTextContents();
+      expect(items).toHaveLength(8);
+      expect(items.slice(-2)).toEqual([
+        fill(about.srcWho[lang], { year: WHO_REPORT_YEAR, date: formatDate(WHO_ACCESSED, lang) }),
+        fill(about.srcClinics[lang], { listDate: formatDate(LIST_DATE, lang) }),
+      ]);
+    }
+  });
+
   test('twenty chart panels, each with a labelled chart and a table on request', async ({ page }) => {
     await page.goto('/data');
     const panels = page.locator('section.panel');

@@ -35,11 +35,11 @@ describe('webManifest', () => {
     expect(CANVAS).toBe('#F1F3F4');
   });
 
-  it('stays light (V7); the theme-color metas take the --chrome token, light and dark, which V38 keeps (design v3, step 17)', () => {
+  it("stays light (V7); the theme-color metas take the --chrome token, light and dark: the header's colour (V41)", () => {
     const { light, dark } = readTokens('src/styles/tokens.css');
     expect([manifest.theme_color, manifest.background_color]).toEqual([CANVAS, CANVAS]);
     expect([CHROME, CHROME_DARK]).toEqual([light.chrome, dark.chrome]);
-    expect([CHROME, CHROME_DARK]).toEqual(['#DCE6E5', '#13272C']);
+    expect([CHROME, CHROME_DARK]).toEqual(['#FFFFFF', '#161618']);
   });
 });
 

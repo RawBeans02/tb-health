@@ -1,6 +1,10 @@
 // Step 10: About and Install (PLAN §5).
 import type { Browser, Page } from '@playwright/test';
-import { formatDate, LAST_UPDATED } from '../../src/lib/dates.ts';
+import { about } from '../../src/content/about.ts';
+import { fill } from '../../src/content/types.ts';
+import { formatDate, LAST_UPDATED, WHO_ACCESSED, WHO_REPORT_YEAR } from '../../src/lib/dates.ts';
+import { LIST_DATE } from '../../src/lib/list-date.ts';
+import { VERSION } from '../../src/lib/version.ts';
 import { expect, test } from './fixtures.ts';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
@@ -41,8 +45,22 @@ test.describe('About', () => {
       'Helpful numbers',
       // No Contact section: no contact email at launch (A3).
     ]);
-    await expect(page.locator('#updates p')).toHaveText(new RegExp(`^Data last updated ${formatDate(LAST_UPDATED, 'en')}\\. `));
+    await expect(page.locator('#updates p').first()).toHaveText(new RegExp(`^Data last updated ${formatDate(LAST_UPDATED, 'en')}\\. `));
     await expect(page.locator('#app').getByRole('link', { name: 'How to install' })).toHaveAttribute('href', '/install');
+  });
+
+  test('Data and updates: the dates, the two sources and the version, in both languages (V41)', async ({ page }) => {
+    for (const lang of ['en', 'fil'] as const) {
+      await page.goto(lang === 'en' ? '/about' : '/fil/about');
+      const listDate = formatDate(LIST_DATE, lang);
+      await expect(page.locator('#updates p')).toHaveText([
+        fill(about.updatesText[lang], { date: formatDate(LAST_UPDATED, lang), listDate }),
+        fill(about.srcWho[lang], { year: WHO_REPORT_YEAR, date: formatDate(WHO_ACCESSED, lang) }),
+        fill(about.srcClinics[lang], { listDate }),
+        fill(about.version[lang], { v: VERSION }),
+      ]);
+    }
+    await expect(page.locator('#updates p').last()).toHaveText(`Bersyon ${VERSION}`);
   });
 
   test('privacy shows the prototype rows, then the owner’s row on outside services (Q5), in both languages', async ({ page }) => {

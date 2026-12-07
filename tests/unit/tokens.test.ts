@@ -77,8 +77,8 @@ const V38: Record<string, ['light' | 'dark', string][]> = {
   // V38 (V16): the nearest shade of calm's #208A86 that gives white text 4.5:1 (4.52:1) and stays
   // lighter than the resting teal.
   'teal-hover': [['dark', '#188480']],
-  // V38 keeps the manifest's colours for now (the lead's answer 5): the theme-color metas.
-  chrome: [['light', '#DCE6E5'], ['dark', '#13272C']],
+  // V41: the header's colour at the top of the page, for the theme-color metas.
+  chrome: [['light', '#FFFFFF'], ['dark', '#161618']],
 };
 
 /** What the live token should hold: calm's value, or V38's where it departs. */
@@ -229,8 +229,8 @@ describe('the shapes the calm colours changed (V38)', () => {
     expect(tokens.dark['canvas-bg']).toMatch(new RegExp(`^linear-gradient\\(180deg, #[0-9A-F]{6} 0px, ${tokens.dark.canvas} 600px\\)$`));
   });
 
-  it("the browser bar keeps the manifest's colours, so it no longer takes Map ground", () => {
-    expect([tokens.light.chrome, tokens.dark.chrome]).toEqual(['#DCE6E5', '#13272C']);
+  it("the browser bar takes the header's colour at the top of the page (V41), not Map ground", () => {
+    expect([tokens.light.chrome, tokens.dark.chrome]).toEqual(['#FFFFFF', '#161618']);
     expect(tokens.light.chrome).not.toBe(tokens.light['map-ground']);
     expect(tokens.dark.chrome).not.toBe(tokens.dark['map-ground']);
   });

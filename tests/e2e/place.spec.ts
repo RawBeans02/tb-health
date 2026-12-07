@@ -2,6 +2,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { place } from '../../src/content/place.ts';
+import { fill } from '../../src/content/types.ts';
 import { expect, test } from './fixtures.ts';
 
 const ID = 'bangued-rural-health-unit-abra';
@@ -153,11 +154,14 @@ test.describe('place page', () => {
 // V39: the note under a passed accreditation date, decided in the browser. Bangued's date is
 // 31 Dec 2026 and Manila's midnight is 16:00 UTC, so the clock is fixed on either side of 1 Jan
 // 00:00 in Manila, in every test, so none of them flips with the real date.
-test.describe('the passed-date note (V39)', () => {
+test.describe('the passed-date note (V39, V41)', () => {
   const LAST_MOMENT = new Date('2026-12-31T15:59:00Z'); // 31 Dec, 23:59 in Manila: the date itself
   const DAY_AFTER = new Date('2026-12-31T16:00:00Z'); // 1 Jan 2027, 00:00 in Manila
   const LATER = 'baguio-general-hospital-and-medical-center-baguio-city'; // 31 Dec 2028
   const note = (page: Page) => page.locator('.accr-passed');
+  // V41: the note names Bangued's accreditation date, as the details list shows it.
+  const NOTE_EN = fill(place.accrPassed.en, { date: '31 December 2026' });
+  const NOTE_FIL = fill(place.accrPassed.fil, { date: '31 Disyembre 2026' });
   /**
    * The island has hydrated and its effects have run, so a missing note is the rule's answer,
    * not a page still loading. Preact runs effects after the next frame (or 100 ms without one),
@@ -171,7 +175,7 @@ test.describe('the passed-date note (V39)', () => {
   test('shows right under "Accreditation until" once the date has passed, in English and Filipino', async ({ page }) => {
     await page.clock.setFixedTime(DAY_AFTER);
     await page.goto(PATH);
-    await expect(note(page)).toHaveText(place.accrPassed.en);
+    await expect(note(page)).toHaveText(NOTE_EN);
     // Straight after the details list, whose last row is the date; the date still shows.
     const before = await note(page).evaluate((el) => {
       const list = el.previousElementSibling;
@@ -184,7 +188,7 @@ test.describe('the passed-date note (V39)', () => {
     await expect(note(page)).not.toHaveCSS('color', 'rgb(196, 32, 50)'); // not TB red
 
     await page.goto(`/fil${PATH}`);
-    await expect(note(page)).toHaveText(place.accrPassed.fil);
+    await expect(note(page)).toHaveText(NOTE_FIL);
     await expect(page.locator('.detail-row dd').last()).toHaveText('31 Disyembre 2026');
   });
 
@@ -209,7 +213,7 @@ test.describe('the passed-date note (V39)', () => {
         await page.clock.setFixedTime(new Date('2026-12-31T16:30:00Z')); // 08:30 on 31 Dec in Los Angeles
         await page.goto(PATH);
         expect(await page.evaluate(() => new Date().getDate())).toBe(31);
-        await expect(note(page)).toHaveText(place.accrPassed.en);
+        await expect(note(page)).toHaveText(NOTE_EN);
       });
     });
     test.describe('ahead of Manila', () => {
@@ -236,7 +240,7 @@ test.describe('the passed-date note (V39)', () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(0); // the shell: the built page has one
     await expect(page.locator('h1')).toHaveText('Bangued Rural Health Unit');
     await expect(page.locator('.detail-row dd').last()).toHaveText('31 December 2026');
-    await expect(note(page)).toHaveText(place.accrPassed.en);
+    await expect(note(page)).toHaveText(NOTE_EN);
   });
 
   test('the note moves nothing in view as it appears', async ({ page, browserName }) => {

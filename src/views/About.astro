@@ -7,9 +7,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { about } from '../content/about.ts';
 import { meta } from '../content/meta.ts';
 import { fill, pick } from '../content/types.ts';
-import { formatDate, LAST_UPDATED } from '../lib/dates.ts';
+import { formatDate, LAST_UPDATED, WHO_ACCESSED, WHO_REPORT_YEAR } from '../lib/dates.ts';
 import { href, type Lang } from '../lib/i18n.ts';
+import { LIST_DATE } from '../lib/list-date.ts';
 import { pageTitle } from '../lib/title.ts';
+import { VERSION } from '../lib/version.ts';
 import '../styles/about.css';
 
 interface Props {
@@ -53,7 +55,12 @@ const numbers = [
 
         <section id="updates" class="about-section" data-anchor aria-labelledby="updates-h">
           <h2 id="updates-h" class="h2">{t.updates}</h2>
-          <div class="about-card"><p>{fill(t.updatesText, { date: formatDate(LAST_UPDATED, lang) })}</p></div>
+          <div class="about-card">
+            <p>{fill(t.updatesText, { date: formatDate(LAST_UPDATED, lang), listDate: formatDate(LIST_DATE, lang) })}</p>
+            <p>{fill(t.srcWho, { year: WHO_REPORT_YEAR, date: formatDate(WHO_ACCESSED, lang) })}</p>
+            <p>{fill(t.srcClinics, { listDate: formatDate(LIST_DATE, lang) })}</p>
+            <p>{fill(t.version, { v: VERSION })}</p>
+          </div>
         </section>
 
         <section id="app" class="about-section install-entry" data-anchor aria-labelledby="app-h">

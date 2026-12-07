@@ -165,17 +165,17 @@ describe("Design v2's Places intro overrides the pack's (step 16)", () => {
   });
 });
 
-describe('the passed-date note (V39)', () => {
-  // The English is the v3.5 package's place-page note, which the owner kept ("Yes, keep it");
-  // the Filipino is the lead's draft, so it carries FIL-REVIEW like every string not from the
-  // pack. Both cite V39, and the check above holds each to V39's quotes, like every decision.
-  it('place.accrPassed cites V39 in both languages, with FIL-REVIEW', () => {
+describe('the passed-date note (V39, V41)', () => {
+  // V39 decides when the note shows, and V41 (7 Dec 2026) gives its words: the design chat's
+  // English and Filipino draft, so the Filipino carries FIL-REVIEW like every string not from the
+  // pack. Both cite V41, and the check above holds each to V41's quotes, like every decision.
+  it('place.accrPassed cites V41 in both languages, with FIL-REVIEW', () => {
     const str = entries.find((entry) => entry.id === 'place.accrPassed')?.str;
     expect(str, 'place.accrPassed not found').toBeDefined();
     expect(str!.origin).toBe('ui');
-    expect(str!.src).toEqual(['decision:V39', 'decision:V39']);
+    expect(str!.src).toEqual(['decision:V41', 'decision:V41']);
     expect(str!.flags).toContain('FIL-REVIEW');
-    expect(decision('V39'), 'V39 decides the note').toMatch(/passed-date note/);
+    expect(decision('V41'), 'V41 words the note').toMatch(/passed-date note/);
   });
 });
 

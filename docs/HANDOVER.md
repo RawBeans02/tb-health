@@ -18,8 +18,8 @@ Steps 1–14 are on GitHub, each branch cut from the one before (`build/01-scaff
 - [ ] **The Filipino review** of the strings not from the pack, and one register across the site (D10, C7).
 - [ ] **The content conflicts and D5:** the conflicts are resolved (V5); D5's default stands (the Data takeaways stay the pack's text) unless you change it.
 - [ ] **Type sizes (D1):** keep the exact sizes the design specifies (recommended), or merge them into a smaller set, a one-file change.
-- [ ] **The clinic list's age:** the list's date (`launch-check` shows it) and who runs the monthly refresh. Lapsed accreditations are answered (Q12, V39): a passed date shows the passed-date note on the place page, and `launch-check` counts them for information.
-- [ ] **Reuse terms** for the WHO data and the PhilHealth list (O12).
+- [ ] **The clinic list's age:** the list's date (`launch-check` shows it) and who refreshes it, and how often. Lapsed accreditations are answered (Q12, V39): a passed date shows the passed-date note on the place page, and `launch-check` counts them for information.
+- [ ] **Reuse terms** for the WHO data and the PhilHealth list (O12). The source lines on About and Data are V41's wording; the terms themselves aren't recorded yet.
 - [ ] **Real-device installs** of the app on an iPhone and an Android phone.
 - [ ] **VoiceOver, TalkBack and a Safari keyboard pass** (see Device checks below).
 - [ ] **Search Console**, after launch (release step 7).
@@ -83,6 +83,8 @@ Below, put the account ID in place of `<account-id>`.
 ### Each release
 
 A release builds what's committed to `main`. **The real facility list (Q8) has to be committed to `main` first**, or the release builds the 93-row sample (and the gate stops on [sample] unless you accept it).
+
+**The version number (V41).** About shows "Version {v}" from `src/lib/version.ts`. Set it to the release's number (V[major].[minor].[fix]) in the commit `main` will carry, and tag that commit `v<number>` (annotated, `git tag -a`). The owner pushes the tag with `main`.
 
 Run the steps in one Terminal window, in order. Each is one line, so a failed part stops the rest.
 

@@ -10,12 +10,12 @@ const file = 'About.dc.html';
 export const about = {
   h1: ui('About', 'Tungkol sa amin', file),
   lede: {
-    en: 'TB PH is a TB awareness project by Amazing Research Labs, a team of researchers and data scientists. We turn public TB data into clear information so more Filipinos get tested early and finish treatment.',
-    fil: 'Ang TB PH ay proyekto para sa kamalayan sa TB ng Amazing Research Labs, isang pangkat ng mga mananaliksik at data scientist. Ginagawa naming malinaw na impormasyon ang pampublikong datos tungkol sa TB, para mas maraming Pilipino ang magpasuri nang maaga at tumapos ng gamutan.',
+    en: 'TB PH is a TB awareness project by Amazing Research Labs, a team of researchers and data scientists. We turn public TB data into clear information about TB, testing and where to get care.',
+    fil: 'Ang TB PH ay proyekto para sa kamalayan sa TB ng Amazing Research Labs, isang pangkat ng mga mananaliksik at data scientist. Ginagawa naming malinaw na impormasyon ang pampublikong datos tungkol sa TB, sa pagsusuri, at kung saan puwedeng magpagamot.',
     origin: 'decision',
-    src: ['decision:A2', 'decision:A2'],
+    src: ['decision:V41', 'decision:V41'],
     flags: ['FIL-REVIEW'],
-    note: 'The prototype\'s lede with the owner\'s facts (A2, 9 Nov 2026): the group is Amazing Research Labs, and "working with partner hospitals that care for people with TB" is dropped (no partners are named at launch, A1).',
+    note: 'The prototype\'s lede with the owner\'s facts (A2, 9 Nov 2026): the group is Amazing Research Labs, and "working with partner hospitals that care for people with TB" is dropped (no partners are named at launch, A1). Its second sentence is the design chat\'s, without the outcome claim (V41, 7 Dec 2026; MC21 and MC22).',
   },
 
   disclaimer: ui('Disclaimer', 'Paalala', file),
@@ -66,11 +66,39 @@ export const about = {
   },
 
   updates: ui('Data and updates', 'Datos at mga update', file),
-  updatesText: ui(
-    'Data last updated {date}. WHO publishes new TB estimates once a year; the next Global Tuberculosis Report is expected in late 2026. PhilHealth updates its TB-DOTS list regularly, and we refresh ours every month.',
-    'Huling update ng datos: {date}. Isang beses sa isang taon naglalabas ng bagong tantiya sa TB ang WHO; inaasahan ang susunod na Global Tuberculosis Report sa huling bahagi ng 2026. Regular na ina-update ng PhilHealth ang listahan nito ng TB-DOTS, at buwan-buwan naming nire-refresh ang sa amin.',
-    file,
-  ),
+  updatesText: {
+    en: "Data last updated {date}. WHO published the Global Tuberculosis Report 2026 on 12 November 2026. This site still shows the 2025 report, which covers 2024. PhilHealth updates its TB-DOTS list regularly. Ours is from PhilHealth's list of {listDate}.",
+    fil: 'Huling update ng datos: {date}. Inilabas ng WHO ang Global Tuberculosis Report 2026 noong 12 Nobyembre 2026. Ang nasa site na ito ay mula pa sa 2025 report, na sumasaklaw sa 2024. Regular na ina-update ng PhilHealth ang TB-DOTS list nito. Ang sa amin ay mula sa listahan ng PhilHealth noong {listDate}.',
+    origin: 'ui',
+    src: ['decision:V41', 'decision:V41'],
+    flags: ['FIL-REVIEW'],
+    note: 'V41 (7 Dec 2026): the prototype\'s first sentence (the data date, docs/copy-overrides.md), then the design chat\'s lines for WHO\'s 2026 report and the list\'s date, in place of "expected in late 2026" and "we refresh ours every month". {date} is the newest data-file date (src/lib/dates.ts), {listDate} the list\'s (src/lib/list-date.ts).',
+  },
+  // V41: the sources, under "Data and updates" here and in the Data page's methods list.
+  srcWho: {
+    en: "TB figures: WHO, Global Tuberculosis Programme data, {year}, accessed {date}. The Philippines reported the country's data to WHO. WHO does not endorse this site.",
+    fil: 'Mga bilang sa TB: WHO, Global Tuberculosis Programme data, {year}, kinuha noong {date}. Ang Pilipinas ang nag-ulat ng datos ng bansa sa WHO. Hindi ineendorso ng WHO ang site na ito.',
+    origin: 'ui',
+    src: ['decision:V41', 'decision:V41'],
+    flags: ['FIL-REVIEW'],
+    note: "V41 (7 Dec 2026): the design chat's line for WHO's data terms, which the owner confirmed. {year} is the WHO report's year and {date} the day the figures were taken, both from the data pack (src/lib/dates.ts).",
+  },
+  srcClinics: {
+    en: 'Clinic list: PhilHealth, List of Accredited TB DOTS Clinics, as of {listDate}. This site is not run by PhilHealth.',
+    fil: 'Listahan ng klinika: PhilHealth, List of Accredited TB DOTS Clinics, hanggang {listDate}. Hindi PhilHealth ang nagpapatakbo ng site na ito.',
+    origin: 'ui',
+    src: ['decision:V41', 'decision:V41'],
+    flags: ['FIL-REVIEW'],
+    note: "V41 (7 Dec 2026): the design chat's line for PhilHealth's list, which the owner confirmed. {listDate} is the list's date (src/lib/list-date.ts).",
+  },
+  version: {
+    en: 'Version {v}',
+    fil: 'Bersyon {v}',
+    origin: 'ui',
+    src: ['decision:V41', 'decision:V41'],
+    flags: ['FIL-REVIEW'],
+    note: 'V41 (7 Dec 2026): the release number (src/lib/version.ts), so a tester can say which build they saw.',
+  },
 
   appH: ui('Use TB PH like an app', 'Gamitin ang TB PH na parang app', file),
   appText: ui(

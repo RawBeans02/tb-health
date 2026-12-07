@@ -17,6 +17,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { headersFile } from '../src/lib/headers.ts';
+import { VERSION } from '../src/lib/version.ts';
 import { isMain } from './is-main.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -27,8 +28,8 @@ const path = (p) => fileURLToPath(new URL(p, root));
 const KNOWN = [
   'Sakay.ph deep links [VERIFY] (Place, step 6). (DOH 1555 was verified by the owner, V4.)',
   'The name "TB PH" is a placeholder until stakeholders choose one (pack line 3).',
-  'WHO 2026 report: launch on the 2025 report (2024 data) or refresh first (Q11). Copy that names the report or its year moves with it: about.updatesText, dataPage.method2.',
-  'Reuse terms for the WHO and PhilHealth data (licence and attribution wording) are not recorded yet.',
+  'WHO 2026 report: published 12 Nov 2026. This phase stays on the 2025 report (2024 data), as about.updatesText and dataPage.method2 say (V41); a refresh replaces every series and moves both (Q11).',
+  "Reuse terms (O12): the WHO and PhilHealth source lines are V41's wording; the terms themselves (WHO's data terms, the 2025 report's licence, PhilHealth's disclaimer) are not recorded yet.",
 ];
 
 // Strings that still mention the symptom check, which a build without Check (Q9) leaves in.
@@ -200,7 +201,7 @@ export function assess({ strings, build, facilities, worst = false, today, check
     const lapsing = rows.filter((r) => r.accreditation_expiry && r.accreditation_expiry >= today && r.accreditation_expiry <= yearEnd).length;
     info.push(`Accreditations: ${lapsed} lapsed, ${lapsing} more end by ${yearEnd}; each place page shows the passed-date note once its date has passed (V39).`);
     const updated = rows.map((r) => r.source_updated).filter(Boolean).sort().at(-1);
-    if (updated) decide.push(`Facility list dated ${updated} (PhilHealth update); who runs the monthly refresh is open.`);
+    if (updated) decide.push(`Facility list dated ${updated} (PhilHealth update); who refreshes it, and how often, is open.`);
   }
 
   // Last build
@@ -264,6 +265,8 @@ async function main() {
   if (override) console.error(`launch-check: judging the build in ${override} (LAUNCH_CHECK_DIST), not dist/.`);
   const { build, facilities, worst } = readBuild(override || path('dist/'));
   const { blocking, decide, queues, info } = assess({ strings: await readStrings(), build, facilities, worst, today: manilaToday(), titleDashes: viewTitleDashes(path('src/views/'), path('src/islands/')) });
+  // V41: About shows the release number, so the gate names it for whoever runs the release.
+  decide.push(`About shows "Version ${VERSION}" (src/lib/version.ts): check that it is this release's number, and tag the commit v${VERSION} (V41).`);
   const result = applyAccept(blocking, args.accept);
   if (result.error) {
     console.error(`launch-check: ${result.error}.`);

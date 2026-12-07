@@ -42,6 +42,11 @@ Since step 16 that file is the design v3 drop's pack (V24, V30): the same path, 
 ### `about.updatesText`: the data date (step 10)
 - **Prototype (About › Data and updates):** "Data last updated 30 October 2026." / "Huling update ng datos: 30 Oktubre 2026."
 - **Ships:** the same sentence with the date from the data files, as in the footer credit (`chrome.credit`), so it reads 4 November 2026 today and moves with the next refresh. The only other date in page copy, the Data page's "retrieved 23 October 2026" (`charts`, monthly notifications), is a retrieval date and stays as written.
+- **V41 (7 Dec 2026):** the sentences after it are the design chat's, which the owner took. WHO's 2026 report is out and the site still shows the 2025 report, and the list's date (`src/lib/list-date.ts`) replaces "we refresh ours every month". The place page's passed-date note and the source lines type or fill the list's date too; `tests/unit/list-date.test.ts` holds it to the list.
+
+### `dataPage.method2`: WHO's 2026 report (V41)
+- **Pack :507 and :513:** "WHO re-estimates the whole time series every year. When the 2026 report comes out, every series gets replaced, not just extended." / "Taon-taon, muling tinatantiya ng WHO ang buong serye. Kapag lumabas ang ulat ng 2026, papalitan ang lahat ng serye, hindi lang dadagdagan."
+- **Ships (V41 in decisions.md):** the pack's first sentence, then About's two: "WHO published the Global Tuberculosis Report 2026 on 12 November 2026. This site still shows the 2025 report, which covers 2024." WHO published the 2026 report on 12 November 2026, and this phase stays on the 2025 report.
 
 ## The owner's own wording (`decision` strings)
 
@@ -53,8 +58,8 @@ Strings whose wording the owner gave in `docs/decisions.md`; the parity test fin
 ### `about.a11yText` (A3, 9 Nov 2026)
 - **Ships (A3 in decisions.md):** "We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. The site works with a keyboard and screen readers, uses large text and strong contrast, and every chart has a table version. Known limitation: the optional map works best with a mouse or touch, so the same places are always listed as text." / "Layunin naming maabot ang Web Content Accessibility Guidelines (WCAG) 2.2, level AA. Gumagana ang site gamit ang keyboard at screen reader, malalaki ang titik at malinaw ang kulay, at may talaan ang bawat chart. Limitasyon: pinakamainam gamitin ang mapa gamit ang mouse o touch, kaya laging nakalista rin bilang teksto ang parehong mga lugar." The prototype's text without "If something doesn't work for you, tell us at [email].", as the site launches without a contact email.
 
-### `about.lede` (A2, 9 Nov 2026)
-- **Ships (A2 in decisions.md):** "TB PH is a TB awareness project by Amazing Research Labs, a team of researchers and data scientists. We turn public TB data into clear information so more Filipinos get tested early and finish treatment." / "Ang TB PH ay proyekto para sa kamalayan sa TB ng Amazing Research Labs, isang pangkat ng mga mananaliksik at data scientist. Ginagawa naming malinaw na impormasyon ang pampublikong datos tungkol sa TB, para mas maraming Pilipino ang magpasuri nang maaga at tumapos ng gamutan." The prototype's lede with the group's name, without "working with partner hospitals that care for people with TB".
+### `about.lede` (A2, 9 Nov 2026; V41, 7 Dec 2026)
+- **Ships (V41 in decisions.md):** "TB PH is a TB awareness project by Amazing Research Labs, a team of researchers and data scientists. We turn public TB data into clear information about TB, testing and where to get care." / "Ang TB PH ay proyekto para sa kamalayan sa TB ng Amazing Research Labs, isang pangkat ng mga mananaliksik at data scientist. Ginagawa naming malinaw na impormasyon ang pampublikong datos tungkol sa TB, sa pagsusuri, at kung saan puwedeng magpagamot." The prototype's lede with the group's name, without "working with partner hospitals that care for people with TB" (A2), and without the outcome claim "so more Filipinos get tested early and finish treatment" (V41).
 
 ### `meta.aboutDescription` (A1, 8 Nov 2026)
 - **Ships (A1 in decisions.md):** "Who makes TB PH, privacy, accessibility, data updates and helpful phone numbers." / "Kung sino ang gumagawa ng TB PH, privacy, accessibility, mga update sa datos at mga numerong makatutulong." The prototype's (EN) and Q3's (FIL) description without "how the health content is reviewed", as About launches without its Medical review section.

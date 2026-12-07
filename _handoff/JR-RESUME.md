@@ -1,6 +1,19 @@
 # JR resume — TB Health
 
-## Now (7 Dec 2026): the passed-date note (V39) built on `build/20-passed-date`, stopped for one line in V39
+## Now (7 Dec 2026, 17:20): the website's words (V41) built by the lead on `build/21-site-words`
+- **The owner's answers** (7 Dec, by 16:45) to the design chat's replies are V40 (the map), V41 (the note's and the website's words) and V42 (the rest), in `docs/decisions.md` at ed81384. This branch builds V41 on ed81384, in one commit. Local; nothing pushed or deployed.
+- **What changes:**
+  - the passed-date note says what the list shows, with the clinic's date (`{date}`);
+  - About: the lede without the outcome claim, the updates line (WHO's 2026 report is out; the site shows the 2025 report; the list's date), the WHO and PhilHealth source lines, and "Version {v}";
+  - Data: `method2` on WHO's 2026 report, and the two source lines at the end of the methods;
+  - the browser bar (theme-color): #FFFFFF light, #161618 dark. The manifest keeps #F1F3F4.
+- **New files:** `src/lib/list-date.ts` (the list's date, typed once) with `tests/unit/list-date.test.ts`, which ties it and the note's words to every row's `source_updated` (the JR's note follow-up 3, now done); `src/lib/version.ts` (the release number; `launch-check` names it, and HANDOVER's "Each release" says to set it and tag the commit).
+- **The proof:** unit 2,868 of 2,868; `npm run check` 0 errors; `build:sample` (links, dashes, budgets); Chromium `place`, `about`, `data`, `dark`, `no-js`, `depth`, `focus`, `chevrons`, `qa`, `textsize`; WebKit `place`, `about`, `data`.
+- **Tags (local, pushed with Friday's line):** v1.0.0 on 9e48e7c, v1.1.0 on c6d85a7 (V41).
+- **Ships** with V1.3.0 (the map), or alone as V1.1.1 if the map drops. Set `src/lib/version.ts` to the release's number first.
+- **Still open:** the reuse terms themselves (O12; `launch-check` lists it); who refreshes the clinic list, and how often; FIL-REVIEW on every new Filipino line.
+
+## Before (7 Dec 2026): the passed-date note (V39) built on `build/20-passed-date`, stopped for one line in V39
 - **The work:** the lead's brief `_local/JR-NOTE-BRIEF.md`, in the worktree `tb-health-calm`, on the lead's eb28c71 (V39). The report is `_local/JR-NOTE-REPORT.md`, ending in a STATUS line.
 - **Commits:** `3272ee6` (the note, `launch-check`, the four docs lines, the tests) and `c7ea556` (the no-JS check reads the rendered text).
 - **What it does:** once a clinic's accreditation date is before today in Asia/Manila, its place page shows the note under "Accreditation until". `PlaceDetails` decides it in the browser (the rule is `accrPassed` in `src/lib/place-details.ts`), so the offline shell shows it the same way, and without JavaScript the date shows and the note doesn't. The key is `place.accrPassed`. `launch-check` prints the counts under "For information" (V39).
