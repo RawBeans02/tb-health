@@ -1,6 +1,24 @@
 # JR resume — TB Health
 
-## Now (7 Dec 2026, 23:00): the clinic map's fix-up on `build/20-find-map`: done, stopped at the `dist/` check for the lead
+## Now (8 Dec 2026, 04:40): the passed-date note's test follow-ups on `build/22-note-tests`: done, for the lead
+- **The work:** the lead's follow-up brief, tasks 1 and 2, on `0636d6f` (V1.3.0's tip). Task 3 was the lead's own, `tests/unit/list-date.test.ts` on `build/21-site-words`. Tests only. The report is the JR's follow-ups report in the local notes folder, ending in a STATUS line.
+- **Done:**
+  - `eb772ef`, a fixed clock. `tests/e2e/fixtures.ts` gains `FIXED_NOW` (7 Dec 2026, 10:00 in Manila) and an opt-in `fixedNow` option, which calls `context.clock.setFixedTime`.
+    - The whole file in atmosphere, chevrons, dark, depth, focus, no-check, privacy, pwa, qa, screens and textsize.
+    - Only where a place page opens in place ("place page" describe), phone (its place test) and worst (the phone matrix).
+    - `screens.spec.ts`'s header says why.
+  - `4023987`: `textsize.spec.ts` checks Bangued with the note at 1 Jan 2027 00:00 in Manila, in English and Filipino, at the matrix's sizes.
+- **The proof passed:**
+  - Each changed spec ran once with the shared time at 2 Jan 2027 and a probe of every page's own `Date`. Every page read it, and the note showed where due.
+  - Then every changed spec ran as committed, in its own project.
+  - unit 2,947 with the map package set; check 0 errors; `dist/` identical to `0636d6f`.
+- **For the lead:**
+  - `place.spec` is opted in, though the brief said it already fixed the clock (only its note tests did).
+  - `textsize` can't run on WebKit: it sets the text size through Chromium's DevTools protocol, so every test skips there.
+  - A fixed `Date` stops Leaflet's `Date`-timed tile fade and pans; nothing tested depends on them today.
+- **Every node, npm or npx command goes through the guard.** No new heavy step on Tue 8 Dec from 21:00 to 22:10. Nothing pushed or deployed.
+
+## Before (7 Dec 2026, 23:00): the clinic map's fix-up on `build/20-find-map`: done, stopped at the `dist/` check for the lead
 - **The work:** the lead's review of `772e465`, `_local/JR-MAP-FIXUP-BRIEF.md`: approved with a fix-up. Report: the "Fix-up" section of `_local/JR-MAP-REPORT.md`, ending in a STATUS line.
 - **Done in `b425d44`:**
   - The tie-break: `cityTowns` in `src/lib/core/geo.ts`, used by `buildGazetteer` and prepare-data's join. Rizal (Marcos) is Dr. Jose P. Rizal; Kabuntalan (Tumbao) stays Kabuntalan.
