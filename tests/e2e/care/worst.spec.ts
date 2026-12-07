@@ -120,8 +120,9 @@ function worstPatient(id: string, name: string) {
       { id: 'synthetic-question-w2', text: words(LIMITS.question.text), asked_at: '2026-11-20T01:00:00.000Z', answer: words(LIMITS.answer.answer), answered_by_name: unbroken(NAME), answered_at: '2026-11-21T01:00:00.000Z' },
     ],
     results: [{ id: 'synthetic-result-w', result_on: '2026-10-02', kind: 'xpert', text: words(LIMITS.result.text) }],
-    consultations: [{ id: 'synthetic-visit-w', seen_on: '2026-11-03', place: unbroken(LIMITS.consultation.place), seen_by: unbroken(LIMITS.consultation.seen_by), notes: words(LIMITS.workerNote.notes), next_visit_on: '2026-12-01' }],
-    medicines: [{ id: 'synthetic-med-w', name: unbroken(LIMITS.medicine.name), amount: words(LIMITS.medicine.amount), note: words(LIMITS.medicine.note), times: TIMES }],
+    // A health worker's own note and medicine: the longer "who added it" label in both languages (MC37), and the note's Remove beside it.
+    consultations: [{ id: 'synthetic-visit-w', seen_on: '2026-11-03', place: unbroken(LIMITS.consultation.place), seen_by: unbroken(LIMITS.consultation.seen_by), notes: words(LIMITS.workerNote.notes), next_visit_on: '2026-12-01', author_role: 'worker', mine: true }],
+    medicines: [{ id: 'synthetic-med-w', name: unbroken(LIMITS.medicine.name), amount: words(LIMITS.medicine.amount), note: words(LIMITS.medicine.note), entered_by_role: 'worker', times: TIMES }],
     household: { total: 20, under_5: 9, checked: 'some' },
   };
 }
@@ -158,10 +159,14 @@ for (const lang of ['fil', 'en'] as const) {
       });
       await page.goto(at('/care'));
       await expect(page.locator('.c-hero')).toBeVisible();
+      // The visit's line ends with who added it, the longer label (MC37): it's on the screen for the checks.
+      await expect(page.locator('.c-entry-meta', { hasText: myCare.byHw[lang] })).toBeVisible();
       await check(page, 'the record, visits');
       for (const tab of ['tabR', 'tabM'] as const) {
         await page.getByRole('button', { name: myCare[tab][lang], exact: true }).click();
         await expect(page.getByRole('button', { name: myCare[tab][lang], exact: true })).toHaveAttribute('aria-pressed', 'true');
+        // And the medicine's times line (MC37).
+        if (tab === 'tabM') await expect(page.locator('.c-entry-meta', { hasText: myCare.byHw[lang] })).toBeVisible();
         await check(page, `the record, ${tab}`);
       }
       await page.goto(at('/care/account'));
@@ -179,6 +184,8 @@ for (const lang of ['fil', 'en'] as const) {
       await check(page, 'the list');
       await page.locator('.c-prow', { hasText: unbroken(NAME) }).click();
       await expect(page.getByRole('heading', { level: 2, name: unbroken(NAME) })).toBeVisible();
+      // The medicine's and the note's lines end with who added them, the longer label (MC37).
+      await expect(page.locator('.c-entry-meta', { hasText: myPatients.byHw[lang] })).toHaveCount(2);
       await check(page, 'the record');
       await page.getByRole('button', { name: myPatients.ansBtn[lang] }).first().click();
       await expect(page.getByRole('dialog', { name: myPatients.ansH[lang] })).toBeVisible();
