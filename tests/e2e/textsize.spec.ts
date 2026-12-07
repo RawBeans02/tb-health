@@ -2,6 +2,8 @@
 // text grows, the hierarchy holds, and nothing overflows at phone widths. Chromium only: the
 // default font size is set through the DevTools protocol.
 import type { Page } from '@playwright/test';
+import { place } from '../../src/content/place.ts';
+import { fill } from '../../src/content/types.ts';
 import { expect, FIXED_NOW, test } from './fixtures.ts';
 import { chartsSettled, outsideProblems, svgTextOutside } from './probes.ts';
 
@@ -11,6 +13,8 @@ test.use({ fixedNow: FIXED_NOW });
 test.skip(({ browserName }) => browserName !== 'chromium', 'sets the default font size through CDP');
 
 const PAGES = ['/', '/places', '/place/bangued-rural-health-unit-abra', '/check', '/learn', '/data', '/about', '/install'];
+// Each default text size and the widths it's checked at. 16px: the default, as a baseline.
+const SIZES = [[16, [320]], [24, [320, 390]], [32, [390]]] as const;
 
 async function defaultFontSize(page: Page, px: number) {
   const cdp = await page.context().newCDPSession(page);
@@ -37,8 +41,7 @@ test.describe('larger default text', () => {
     expect(sizes.h2).toBeGreaterThan(sizes.p);
   });
 
-  // 16px: the default, as a baseline.
-  for (const [px, widths] of [[16, [320]], [24, [320, 390]], [32, [390]]] as const) {
+  for (const [px, widths] of SIZES) {
     for (const lang of ['en', 'fil'] as const) {
       for (const base of PAGES) {
         const path = lang === 'fil' ? (base === '/' ? '/fil' : `/fil${base}`) : base;
@@ -84,6 +87,27 @@ test.describe('larger default text', () => {
       expect(second).toBeGreaterThan(first);
     });
   }
+
+  // V39: Bangued's place page with the passed-date note showing, at 1 Jan 2027, 00:00 in Manila,
+  // the first moment its date (31 Dec 2026) has passed. The same checks as the rows above.
+  test.describe('with the passed-date note', () => {
+    test.use({ fixedNow: new Date('2026-12-31T16:00:00Z') });
+    const NOTE = { en: fill(place.accrPassed.en, { date: '31 December 2026' }), fil: fill(place.accrPassed.fil, { date: '31 Disyembre 2026' }) };
+    for (const [px, widths] of SIZES) {
+      for (const lang of ['en', 'fil'] as const) {
+        const path = lang === 'fil' ? '/fil/place/bangued-rural-health-unit-abra' : '/place/bangued-rural-health-unit-abra';
+        for (const width of widths) {
+          test(`${path} at ${width}px, ${px}px default, with the note: nothing overflows`, async ({ page }) => {
+            await defaultFontSize(page, px);
+            await page.setViewportSize({ width, height: 844 });
+            await page.goto(path, { waitUntil: 'networkidle' });
+            await expect(page.locator('.accr-passed')).toHaveText(NOTE[lang]);
+            expect(await overflow(page)).toEqual([]);
+          });
+        }
+      }
+    }
+  });
 
   test("Check's question and Next bar at a 32px default", async ({ page }) => {
     await defaultFontSize(page, 32);
