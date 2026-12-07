@@ -55,6 +55,9 @@ for (const [path, date, text] of [
     await expect(page.locator('.detail-row dt').last()).toHaveText(path.startsWith('/fil') ? place.accrLabel.fil : place.accrLabel.en);
     await expect(page.locator('.detail-row dd').last()).toHaveText(date);
     await expect(page.locator('.accr-passed')).toHaveCount(0);
-    expect(await page.content()).not.toContain(text);
+    // Not rendered, nor in the accessibility tree. (The words are in the island's props in the
+    // HTML, as every string an island uses is; with no script nothing reads them.)
+    expect(await page.locator('body').innerText()).not.toContain(text);
+    expect(await page.locator('main').ariaSnapshot()).not.toContain(text);
   });
 }
