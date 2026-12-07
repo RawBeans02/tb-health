@@ -1,6 +1,25 @@
 # JR resume — TB Health
 
-## Now (7 Dec 2026, 20:50): the clinic map (V39, V40) for V1.3.0 on `build/20-find-map`: Part 1 done, Part 2 next
+## Now (7 Dec 2026, 22:10): the clinic map (V39, V40) for V1.3.0 on `build/20-find-map`: Parts 1 and 2 done, waiting on the lead
+- **The work:** the lead's brief `_local/JR-MAP-BRIEF.md` (its top boxes win), in the worktree `tb-health-calm`, on the lead's base `14d0830` (`build/21-site-words`, V41). The report is `_local/JR-MAP-REPORT.md`, ending in a STATUS line.
+- **Part 2, done:** `89ba1a1` (task 6: one teal pin per town, the count from 10 places, a 44 px tap area, `data-markers` counting towns) and `0da5455` (task 7: your town first, "about {km} away", the count line "{n} places").
+- **The review's fixes:** `772e465`.
+  - The count is drawn in the site's font, not Leaflet's Helvetica.
+  - The six city groups in one town (City of Manila, Taguig City, San Juan City, Navotas City, Malabon City, Lapu-Lapu City) carry their town, which `resolveOrigin` uses only when one is typed by its own name. "Manila" gets "your town first". "Cubao, Metro Manila" typed on Places doesn't, but it does when it comes from Home's "See more" link as "City of Manila" (report, "For the lead" item 13: the lead's call).
+  - The worst-case list's rows go onto Quezon City's point, without their town code.
+  - Tests: every label finds the same place before and after the town points.
+- **The full proof passed at `772e465`:**
+  - unit 2,941; check 0 errors; dashes; both builds with the budgets (`_local/map-budgets-after.txt`); `region-counts.json` identical;
+  - `dist/` list in `_local/logs-map/dist-p2-changed.txt`;
+  - every public browser file on Chromium (603 passed), plus the pwa, iphone and pixel projects;
+  - WebKit: places, place, home, dark, privacy;
+  - worst.spec on Chromium; PROMPT.md's checks on the real build;
+  - screens in `_local/map-screens-after` and `_local/map-screens-diff`: only the footer moves outside Find, place and Data.
+- **Waiting on the lead** (report, "For the lead"): the Rizal (Marcos) tie-break (ready, items 1 and 7), a count from 9 places (item 9), and the Manila rule (item 13).
+- **Every node, npm or npx command goes through the guard**, waiting outside the lock first. No new heavy step on Tue 8 Dec from 21:00 for about an hour.
+- **Nothing pushed or deployed.** The owner runs pushes and merges.
+
+## Before (7 Dec 2026, 20:50): the clinic map (V39, V40) for V1.3.0 on `build/20-find-map`: Part 1 done, Part 2 next
 - **The work:** the lead's brief `_local/JR-MAP-BRIEF.md` (its top boxes win), in the worktree `tb-health-calm`, on the lead's base `14d0830` (`build/21-site-words`, V41). The report is `_local/JR-MAP-REPORT.md`, ending in a STATUS line. Gates: Part 1 by Wed 9 Dec night, both parts by Thu 10 Dec night.
 - **Part 1, done, one commit per task:** `a79ca24` (the towns joined by row at town centres: `data/clinic-towns.json`, `scripts/import-clinic-towns.mjs`, the join in `prepare-data`), `3e8c4d3` (directions never use a town point; amended from `89964d2` for a type fix), `1e09ec0` (DOH's region names, the Data chart's second caption), `7e1efcc` (the notes and "· in {town}"), `1523038` (the footer's boundaries credit).
 - **Part 1's proof passed at `1523038`:** unit 2,915; check 0 errors; `check-dashes`; `build` and `build:sample` with the budgets (`_local/map-budgets-part1.txt`); `region-counts.json` byte-identical; `dist/` list in `_local/logs-map/dist-p1-changed.txt`; `places`, `place`, `home` on Chromium and WebKit, `data` on Chromium. Logs: `_local/logs-map/`.
