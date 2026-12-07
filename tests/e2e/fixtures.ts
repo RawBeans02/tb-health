@@ -2,9 +2,28 @@
 // so the real policy (on since step 1) is exercised by every test (PLAN §5, step 2).
 import { test as base, expect } from '@playwright/test';
 
-export const test = base.extend<{ expectedErrors: RegExp[]; pageProblems: string[] }>({
+/**
+ * 7 Dec 2026, 10:00 in Asia/Manila (UTC+8 all year): the date the browser specs that open place
+ * pages fix, with `test.use({ fixedNow: FIXED_NOW })`. A place page decides the passed-date note
+ * (V39) in the browser, from the visitor's clock, so with the real clock those specs would change
+ * on the day a place's accreditation date passes: the sample's Bangued, which most of them open,
+ * on 1 Jan 2027.
+ */
+export const FIXED_NOW = new Date('2026-12-07T02:00:00Z');
+
+export const test = base.extend<{ expectedErrors: RegExp[]; fixedNow: Date | null; pageProblems: string[] }>({
   /** Console errors a test expects, e.g. the browser's note about a 404 response. */
   expectedErrors: [[], { option: true }],
+  /**
+   * A fixed Date for every page of the test's context (Playwright's clock.setFixedTime: timers keep
+   * running), or null for the real clock. Opt-in: the clock also stands in for setTimeout,
+   * requestAnimationFrame and performance, so it's on only where a spec asks for it.
+   */
+  fixedNow: [null, { option: true }],
+  context: async ({ context, fixedNow }, use) => {
+    if (fixedNow) await context.clock.setFixedTime(fixedNow);
+    await use(context);
+  },
   pageProblems: [
     async ({ page, expectedErrors, browserName }, use) => {
       // WebKit reports its own <select> internals as a style-src violation (seen with a bare

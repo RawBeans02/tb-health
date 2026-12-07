@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { place } from '../../src/content/place.ts';
 import { fill } from '../../src/content/types.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, FIXED_NOW, test } from './fixtures.ts';
 
 const ID = 'bangued-rural-health-unit-abra';
 const PATH = `/place/${ID}`;
@@ -24,6 +24,10 @@ async function trackShifts(page: Page) {
 }
 
 test.describe('place page', () => {
+  // The clock is fixed (fixtures.ts), as in the note's tests below, so none of these changes when
+  // a date passes (V39): Bangued's is 31 Dec 2026.
+  test.use({ fixedNow: FIXED_NOW });
+
   test('shows the place, its actions, services and details', async ({ page }) => {
     await page.goto(PATH);
     await expect(page).toHaveTitle('Bangued Rural Health Unit | TB PH');

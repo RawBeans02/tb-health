@@ -10,8 +10,11 @@ import { install } from '../../src/content/install.ts';
 import { meta } from '../../src/content/meta.ts';
 import { notFound } from '../../src/content/notfound.ts';
 import { CHECK_NAMES } from '../../src/lib/nav.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, FIXED_NOW, test } from './fixtures.ts';
 import { BAR_WIDTHS, barProblems } from './helpers.ts';
+
+// The clock is fixed (fixtures.ts), so the place page here doesn't change when its accreditation date passes (V39).
+test.use({ fixedNow: FIXED_NOW });
 
 // A real place from the list this build ships.
 const PLACE = (JSON.parse(readFileSync('dist/data/facilities.json', 'utf8')) as { facilities: { id: string }[] }).facilities[0].id;

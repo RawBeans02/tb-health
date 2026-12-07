@@ -1,7 +1,10 @@
 // Step 11: the phone app (PLAN §5). Runs in its own project with the service worker on
 // (playwright.config.ts); every other project blocks it. Sample data; map tiles served locally.
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
+import { expect, FIXED_NOW, test } from './fixtures.ts';
+
+// The clock is fixed (fixtures.ts), so the place page here doesn't change when its accreditation date passes (V39).
+test.use({ fixedNow: FIXED_NOW });
 
 const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 const VISITED = 'bangued-rural-health-unit-abra';

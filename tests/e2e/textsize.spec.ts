@@ -2,8 +2,11 @@
 // text grows, the hierarchy holds, and nothing overflows at phone widths. Chromium only: the
 // default font size is set through the DevTools protocol.
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
+import { expect, FIXED_NOW, test } from './fixtures.ts';
 import { chartsSettled, outsideProblems, svgTextOutside } from './probes.ts';
+
+// The clock is fixed (fixtures.ts), so the place page here doesn't change when its accreditation date passes (V39).
+test.use({ fixedNow: FIXED_NOW });
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'sets the default font size through CDP');
 

@@ -4,7 +4,10 @@
 // (calm's since V38) and depth.test.ts which rules carry them; this checks the browser applies them.
 // Against the sample build (npm run build:sample).
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
+import { expect, FIXED_NOW, test } from './fixtures.ts';
+
+// The clock is fixed (fixtures.ts), so the place page here doesn't change when its accreditation date passes (V39).
+test.use({ fixedNow: FIXED_NOW });
 
 const ROUTES = ['/', '/places', '/place/bangued-rural-health-unit-abra', '/learn', '/data', '/about', '/install', '/check', '/offline', '/no-such-page'];
 const fil = (path: string) => (path === '/' ? '/fil' : `/fil${path}`);

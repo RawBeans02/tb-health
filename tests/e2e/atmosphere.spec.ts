@@ -14,7 +14,10 @@
 // the paint, which one engine is enough for. Against the sample build (npm run build:sample).
 import type { Page } from '@playwright/test';
 import { decodePng } from '../../scripts/compare-screens.mjs';
-import { expect, test } from './fixtures.ts';
+import { expect, FIXED_NOW, test } from './fixtures.ts';
+
+// The clock is fixed (fixtures.ts), so the place page here doesn't change when its accreditation date passes (V39).
+test.use({ fixedNow: FIXED_NOW });
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'it measures the paint: one engine is enough');
 test.use({ expectedErrors: [/status of 404/] });

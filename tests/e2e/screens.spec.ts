@@ -16,13 +16,15 @@
 // - each page shot again until two shots in a row match, with Chromium's partial raster off
 //   (below);
 // - the Places map left closed; no location and no service worker (playwright.config.ts).
-// The clock isn't faked: no route shows a date that moves. The footer and About dates are the
-// data files', a place's accreditation date is the list's, and today's date is only on Check's
-// result card, which these shots don't reach.
+// - the clock fixed at 7 Dec 2026, 10:00 in Manila (FIXED_NOW, fixtures.ts). Bangued's page
+//   decides the passed-date note (V39) from the visitor's clock, so from 1 Jan 2027 its shots
+//   would show the note, and two runs either side of that day would differ there. The footer
+//   and About dates are the data files', and today's date is only on Check's result card,
+//   which these shots don't reach.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
+import { expect, FIXED_NOW, test } from './fixtures.ts';
 import { chartsSettled } from './probes.ts';
 
 const DIR = process.env.SCREENS_DIR ? resolve(process.env.SCREENS_DIR) : '';
@@ -57,6 +59,7 @@ test.skip(!DIR, 'Takes the step 15.2 screenshots only when SCREENS_DIR is set.')
 test.skip(({ browserName }) => browserName !== 'chromium', 'Screenshots in Chromium only.');
 test.use({
   colorScheme: SCHEME,
+  fixedNow: FIXED_NOW,
   reducedMotion: 'reduce',
   // Without it, a full-page shot re-rasters only part of some tiles, and the header's language
   // toggle (a 1.5px rounded border) came out a level or two apart at its corners from one

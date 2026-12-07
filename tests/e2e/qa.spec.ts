@@ -8,10 +8,13 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
+import { expect, FIXED_NOW, test } from './fixtures.ts';
 import { buildDataset } from '../../src/lib/core/data.ts';
 import { filterPlaces, NO_FILTERS } from '../../src/lib/core/places.ts';
 import { chartsSettled, harnessProbe as probe, outsideProblems, svgTextOutside } from './probes.ts';
+
+// The clock is fixed (fixtures.ts), so the place page here doesn't change when its accreditation date passes (V39).
+test.use({ fixedNow: FIXED_NOW });
 
 // The build under test, not public/ (a later prepare-data may have rewritten that).
 const file = JSON.parse(readFileSync('dist/data/facilities.json', 'utf8'));

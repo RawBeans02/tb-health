@@ -15,7 +15,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
+import { expect, FIXED_NOW, test } from './fixtures.ts';
 import { scrollSettled } from './helpers.ts';
 import { places as text } from '../../src/content/places.ts';
 import { buildDataset, type FacilitiesFile } from '../../src/lib/core/data.ts';
@@ -115,6 +115,10 @@ for (const scheme of ['light', 'dark'] as const) {
         hasTouch: true,
         colorScheme: scheme,
         reducedMotion: 'reduce',
+        // The clock is fixed (fixtures.ts), so the moved rows' place pages don't change when their
+        // accreditation dates pass (V39). Not in the Show more test below: it opens no place page,
+        // and its long-task timings are left to the real clock.
+        fixedNow: FIXED_NOW,
       });
 
       for (const lang of ['en', 'fil'] as const) {

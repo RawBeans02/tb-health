@@ -6,7 +6,10 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { check } from '../../src/content/check.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, FIXED_NOW, test } from './fixtures.ts';
+
+// The clock is fixed (fixtures.ts), so the place page here doesn't change when its accreditation date passes (V39).
+test.use({ fixedNow: FIXED_NOW });
 
 type Lang = 'en' | 'fil';
 

@@ -2,7 +2,10 @@
 // page at 390px and checks that every focused element's 3px ring lies inside every ancestor
 // that clips. The Places map's ring is drawn by its frame.
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
+import { expect, FIXED_NOW, test } from './fixtures.ts';
+
+// The clock is fixed (fixtures.ts), so the place page here doesn't change when its accreditation date passes (V39).
+test.use({ fixedNow: FIXED_NOW });
 
 /** Where the focused element's ring would be cut off, or null when it shows in full. */
 function clippedRing(page: Page) {
