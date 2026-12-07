@@ -4,6 +4,153 @@ Decisions the owner (Rovince) made, recorded by the TB Health lead. Question num
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 7 December 2026 (owner, in chat with the lead)
+
+The lead sent the owner's design chat every open question on 7 Dec 2026. Its answers came back the same day, with five board pictures for the map. The lead checked them against the data, the code and the live site, then asked the owner four questions. The answers below are the owner's.
+
+### V40. The clinic map's open items: one teal for every pin, "In {town}", and the new lines' words
+- **The question** (the lead, 7 Dec 2026): the design chat's map answers for V1.3.0, "one teal colour for every pin", "In {town}" on rows in the typed town, "in {town}" under a clinic's name, the list note's corrected ending, its Filipino drafts and a caption on the Data page's chart. Use them?
+  - The one disagreement: the design chat would drop the footer's credit for the town boundaries. The lead would keep it.
+  - The answers: "Yes, keep the credit", "Yes, drop the credit" and "Not yet". The lead recommended keeping the credit.
+- **The owner's answer:** "Yes, keep the credit" (7 Dec 2026, by 16:45). It answers V39's open items: the boards, "your town" after Use my location, the amber and the Data page's chart.
+- **The pins:**
+  - One colour for every town: teal #0F6B68, with a white outline of about 1.5 px.
+  - No amber and no legend. Only 5 of the 1,256 towns have private clinics only (9 clinics), and every row already says government or private.
+  - The count sits inside the bigger pins, as the prototype draws it. The person's own dot shows after "Use my location".
+- **Your town first:**
+  - With a typed town, its clinics come first, each labelled "In {town}" before today's sector words. Rows in other towns keep their distance.
+  - After "Use my location", every row keeps its distance, and none says "In {town}".
+- **The place page:**
+  - Under the name: today's sector words, then "in {town}".
+  - The Region row shows DOH's name.
+- **Directions:**
+  - Always the clinic's name and address, never the pin.
+  - Today's three buttons and "Copy address for Sakay.ph" stay.
+  - The boards' buttons, their boundary background and the town outline aren't built.
+- **The footer:** it keeps "Clinic positions: © OpenStreetMap contributors" and adds the boundaries' credit.
+  - This is the owner's choice over the design chat's.
+  - Every clinic's town, and 216 of the town points, come from the boundaries, whose licence (CC BY-IGO) asks for credit.
+- **The Data page's chart** keeps today's grouping, plus a second caption line. Its region totals differ from the map's DOH regions: Western Visayas is 133 on the chart and 98 on the map.
+- **Not in this release:**
+  - search by street and barangay, which would also match streets named after towns and provinces;
+  - "your town" from the phone's location, which needs the town boundaries on the phone.
+- **The words, English / Filipino:**
+  - **Sources:** the English is the design chat's and V39's package's. The Filipino is the design chat's drafts unless marked as the lead's.
+  - **FIL-REVIEW:** every Filipino line below. For the reviewer: "bayan" must cover cities too, and "una ang nasa bayan o lungsod mo" is the longer form.
+  - **The count line:**
+    - "{n} places" / "{n} lugar", in place of the pack's "{n} centers" (pack :460);
+    - "1 place" / "1 lugar";
+    - when a typed town comes first: "your town first" / "una ang bayan mo".
+  - **A row in the typed town:** "In {town}" / "Sa {town}".
+  - **Other rows:** "about {km} away" / "mga {km} ang layo". The site's {km} carries its unit, so the design chat's "about {km} km away" drops one "km".
+  - **The place page, after the sector words:** "in {town}" / "sa {town}".
+  - **The list note:** "A service shows as available only when it is confirmed. Each place is pinned inside its town or city, not at its address, so distances are to the town, not to the clinic." / "Lumalabas lang na mayroon ang serbisyo kapag kumpirmado ito. Ang pin ng bawat lugar ay nasa loob ng bayan o lungsod nito, hindi sa mismong address. Kaya ang layo ay hanggang sa bayan, hindi hanggang sa klinika."
+    - Today's first sentence is kept in both languages.
+    - The design chat corrected its own ending, "so distances are between towns", which is wrong after Use my location.
+  - **The place page's note:** "Facility details come from PhilHealth. The pin sits inside {town}, not at the clinic's address. If a number doesn't work, contact your city or municipal health office." / "Galing sa PhilHealth ang detalye ng mga pasilidad. Nasa loob ng {town} ang pin, hindi sa mismong address ng klinika. Kung hindi gumagana ang numero, makipag-ugnayan sa inyong city o municipal health office."
+    - The pack's two sentences (pack :467), with the package's sentence between them.
+  - **The footer:** "Map: boundaries from NAMRIA and PSA (OCHA COD-AB)" / "Mapa: mga hangganan mula sa NAMRIA at PSA (OCHA COD-AB)". The Filipino is the lead's.
+  - **The Data page's caption:** "Regions here are as PhilHealth groups them. Find TB care uses DOH's regions, so some counts differ." / "Ang mga rehiyon dito ay ayon sa pagpapangkat ng PhilHealth. Mga rehiyon ng DOH ang gamit sa Hanapin ang gamutan, kaya iba ang ilang bilang."
+
+### V41. The passed-date note says only what the list shows, and the website's out-of-date words are fixed
+- **The first question** (the lead, 7 Dec 2026): the live note tells people to "check by phone that the clinic renewed its accreditation". The design chat suggests stating only the facts. Change it?
+  - The answers: "Change it" and "Keep today's note". The lead recommended changing it.
+- **The owner's answer:** "Change it" (7 Dec 2026, by 16:45).
+  - It replaces V39's words, which the owner had kept on 6 Dec. V39's rule for when the note shows stays.
+  - Why: 1,543 of the 1,621 clinics whose dates end by 31 Dec 2026 are government clinics. Whether a passed date matters to a patient is for the doctor or the TB programme to say.
+- **The second question** (the lead, 7 Dec 2026): fix the live website's words as the design chat suggests?
+  - That covers About's and the Data page's out-of-date lines, About's opening without the outcome claim, the WHO and PhilHealth source lines, the version on About, and the browser bar matching the header.
+  - The answers: "Yes, all of them", "Only the out-of-date lines" and "Not now". The lead recommended all of them.
+- **The owner's answer:** "Yes, all of them" (7 Dec 2026, by 16:45). The design chat isn't a lawyer, so the owner's yes confirms the source lines' wording.
+- **The words, English / Filipino:**
+  - **Sources:** the English is the design chat's. The Filipino is the design chat's drafts unless marked.
+  - **FIL-REVIEW:** every Filipino line below.
+  - **The passed-date note:** "PhilHealth's list of 30 September 2026 shows this clinic accredited until {date}. We have not loaded a newer list yet. Call before you go." / "Ayon sa listahan ng PhilHealth noong 30 Setyembre 2026, accredited ang klinikang ito hanggang {date}. Wala pa kaming mas bagong listahan. Tumawag bago pumunta."
+  - **About, "Data and updates":** "Data last updated {date}. WHO published the Global Tuberculosis Report 2026 on 12 November 2026. This site still shows the 2025 report, which covers 2024. PhilHealth updates its TB-DOTS list regularly. Ours is from PhilHealth's list of {listDate}." / "Huling update ng datos: {date}. Inilabas ng WHO ang Global Tuberculosis Report 2026 noong 12 Nobyembre 2026. Ang nasa site na ito ay mula pa sa 2025 report, na sumasaklaw sa 2024. Regular na ina-update ng PhilHealth ang TB-DOTS list nito. Ang sa amin ay mula sa listahan ng PhilHealth noong {listDate}."
+    - The first sentence is today's.
+    - The lead checked WHO's date on WHO's pages on 7 Dec 2026.
+  - **The Data page's method line:** "WHO re-estimates the whole time series every year. WHO published the Global Tuberculosis Report 2026 on 12 November 2026. This site still shows the 2025 report, which covers 2024." / "Taon-taon, muling tinatantiya ng WHO ang buong serye. Inilabas ng WHO ang Global Tuberculosis Report 2026 noong 12 Nobyembre 2026. Ang nasa site na ito ay mula pa sa 2025 report, na sumasaklaw sa 2024."
+    - The pack's first sentence (pack :507 and :513), then About's two sentences, which are the lead's choice.
+  - **About's opening:** "TB PH is a TB awareness project by Amazing Research Labs, a team of researchers and data scientists. We turn public TB data into clear information about TB, testing and where to get care." / "Ang TB PH ay proyekto para sa kamalayan sa TB ng Amazing Research Labs, isang pangkat ng mga mananaliksik at data scientist. Ginagawa naming malinaw na impormasyon ang pampublikong datos tungkol sa TB, sa pagsusuri, at kung saan puwedeng magpagamot."
+    - This replaces A2's second sentence, with no outcome claim (MC21 and MC22).
+  - **The sources, on About and the Data page:**
+    - "TB figures: WHO, Global Tuberculosis Programme data, {year}, accessed {date}. The Philippines reported the country's data to WHO. WHO does not endorse this site." / "Mga bilang sa TB: WHO, Global Tuberculosis Programme data, {year}, kinuha noong {date}. Ang Pilipinas ang nag-ulat ng datos ng bansa sa WHO. Hindi ineendorso ng WHO ang site na ito."
+    - "Clinic list: PhilHealth, List of Accredited TB DOTS Clinics, as of {listDate}. This site is not run by PhilHealth." / "Listahan ng klinika: PhilHealth, List of Accredited TB DOTS Clinics, hanggang {listDate}. Hindi PhilHealth ang nagpapatakbo ng site na ito."
+    - The design chat's "{list date}" is written {listDate}, since the code's placeholders are one word.
+  - **The version, on About:** "Version {v}" / "Bersyon {v}". My care's version line comes after the pilot's freeze.
+- **The browser bar (DES1):**
+  - The theme-color metas take the header's colour at the top of the page, which the lead measured on the live site: #FFFFFF in light and #161618 in dark.
+  - They were #DCE6E5 and #13272C.
+  - The installed app keeps #F1F3F4.
+- **Version tags:** each release gets a git tag with its number. v1.0.0 is 9e48e7c, and v1.1.0 is c6d85a7.
+- **How it ships:** on its own branch from this record. It goes out with V1.3.0, or alone as V1.1.1 if the map drops.
+
+### V42. The rest of the design chat's answers of 7 December
+- **The question** (the lead, 7 Dec 2026): the rest of the design chat's answers match the lead's picks, with small additions. Take them as the owner's decisions? Patient lines still go to the doctor, and the chatbot gets no service or key without the owner's separate OK.
+  - The answers: "Yes, take them" and "I'll read the list first".
+- **The owner's answer:** "Yes, take them" (7 Dec 2026, by 16:45).
+- **The website:**
+  - "TB PH" stays until the stakeholders choose a name (WEB1).
+  - Sakay.ph keeps "Copy address for Sakay.ph" (WEB3). Sakay.ph's links take coordinates only, and the pins are town centres. Their format stays [VERIFY] until someone taps a test link on a phone.
+  - The seven wording overrides in `docs/copy-overrides.md` stay as they are (WEB4).
+- **The pilot** (made-up records only):
+  - **The testers** play the patients, each with a made-up number in My care (PIL1).
+    - Their own numbers go on a paper tester list that the clinic lead keeps.
+    - The list never goes in the repository or a chat, and it's destroyed after the report.
+  - **Sharing:** each test patient shares with one health worker and a fixed backup (PIL2).
+  - **The runbook's nine proposals:** yes to all (PIL3), plus two more:
+    - medicine labels that look made up, like "Test medicine A", with no real drug names or doses;
+    - one plain phrase, agreed by the clinic, that means "this is real, not the rehearsal".
+  - **Cover:** both names every calendar day. How often anyone checks stays with the doctor (PIL4).
+  - **The rehearsals** (PIL5):
+    - The usability test and the in-hours rehearsal run on the frozen build, Thu 10 to Mon 14 Dec.
+    - The after-hours and "first health worker away" rehearsals may run in the pilot's first week.
+    - They involve one or two of the clinic's health workers and three or four staff or volunteers as patients, at least one of them not at ease with phones, in Filipino.
+  - **The counts** (PIL6):
+    - A failed save is an attempt where the entry wasn't stored.
+    - An entry is one saved item of any kind, counted at its first save.
+    - A correction is any later edit or removal, counted per change.
+    - Testers' codes run T01, T02 and so on. Who keeps their key is the privacy officer's call.
+  - **The health worker's line on removing a note** becomes, before real records and not in V1.2.0 (PIL7): "This removes the note from the patient's screens. It stays in the record the patient can download, marked as removed. You can't undo this."
+    - It replaces MC20's English. The download keeps a removed visit or result with the time it was removed.
+    - The design chat's Filipino draft lacks "marked as removed", so the Filipino waits for the reviewer.
+  - **The Filipino:** "Taglish, gaya ng usapan sa clinic" describes the Filipino used. It isn't a third language (PIL9).
+  - **The test accounts for 13 to 15 Dec:** two patients and two health workers, with made-up numbers (HO4). The owner creates them.
+- **The chatbot** (AI1, AI3 to AI6, AI8 to AI12):
+  - "Finetune" means writing and testing the instructions, the approved content and the example questions, which work on any provider.
+  - Sat 12 Dec brings a demo on made-up questions, not public. The public gets it only after the doctor and the privacy officer agree.
+  - It lives on its own page or app, outside My care and the pilot.
+  - **Quote mode:** the model returns an approved passage's ID or "none", and the page prints that passage from the repository. The page says "An AI picks which approved text answers your question. It does not write the answer." / "AI ang pumipili kung aling aprubadong teksto ang sasagot sa tanong mo. Hindi ito ang sumusulat ng sagot." (FIL-REVIEW)
+  - **Data:** made-up questions only, and no conversations stored, until the privacy officer agrees.
+  - **Languages:** English and Filipino, with Taglish and texting shortcuts in the test set.
+  - **Saturday's "done":**
+    - a test set with each question's expected passage;
+    - a scorer;
+    - one score per provider tried;
+    - a demo behind a login or an unlisted address, with a kill switch.
+  - **Limits to start:** $20 a month at the provider, 20 questions per visitor per day and 300 characters per question.
+  - **Keys:** one per environment, each with its own spend limit. The owner creates them.
+  - **Still open:** the owner's OK for an outside AI service, the provider (AI2) and the doctor (AI7). Nothing is built, keyed or sent until then.
+- **The phone apps** (next phase, APP1 to APP3):
+  - one store app, the patient app from My care V3;
+  - after the pilot reports;
+  - on the same Worker and database;
+  - under the organisation's store accounts, with a D-U-N-S number.
+- **The handover** (HO3, HO5, HO9, HO10):
+  - an "if something breaks" page comes first, and the pack goes out as a PDF too;
+  - the final owner is named before any store account or chatbot key;
+  - the geocoder is rarely called: the town points are kept, only new towns are looked up, and OpenStreetMap's rules apply;
+  - a second way to release: the token in an environment variable, for one terminal session.
+- **My care V3's demo clinic** (NX28): the design chat renames it in the V3 design files to a name no listed clinic has.
+
+### What this changes in earlier records
+- **V39:**
+  - its open items are answered (V40);
+  - the passed-date note's words are replaced (V41).
+- **A2:** About's opening loses its outcome claim (V41).
+- **Overridden pack lines:** :460, the count (V40); :467, the place page's note (V40); :507 and :513, the Data page's method line (V41).
+- **MC20:** its English for removing a note is replaced before real records (V42).
+
 ## 6 December 2026 (owner, in chat with the lead)
 
 ### V39. The clinic map (v3.5): one pin per town, your town first, DOH's region names, and the passed-date note
