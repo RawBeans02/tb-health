@@ -18,7 +18,7 @@ Steps 1–14 are on GitHub, each branch cut from the one before (`build/01-scaff
 - [ ] **The Filipino review** of the strings not from the pack, and one register across the site (D10, C7).
 - [ ] **The content conflicts and D5:** the conflicts are resolved (V5); D5's default stands (the Data takeaways stay the pack's text) unless you change it.
 - [ ] **Type sizes (D1):** keep the exact sizes the design specifies (recommended), or merge them into a smaller set, a one-file change.
-- [ ] **The clinic list's age:** lapsed accreditations (Q12; shown as listed meanwhile, D24), the list's date (`launch-check` shows it), and who runs the monthly refresh.
+- [ ] **The clinic list's age:** the list's date (`launch-check` shows it) and who runs the monthly refresh. Lapsed accreditations are answered (Q12, V39): a passed date shows the passed-date note on the place page, and `launch-check` counts them for information.
 - [ ] **Reuse terms** for the WHO data and the PhilHealth list (O12).
 - [ ] **Real-device installs** of the app on an iPhone and an Android phone.
 - [ ] **VoiceOver, TalkBack and a Safari keyboard pass** (see Device checks below).

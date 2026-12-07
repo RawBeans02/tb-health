@@ -1,5 +1,7 @@
 // Step 6: place pages (PLAN §5). Sample data only.
+import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { place } from '../../src/content/place.ts';
 import { expect, test } from './fixtures.ts';
 
 const ID = 'bangued-rural-health-unit-abra';
@@ -146,6 +148,124 @@ test.describe('place page', () => {
     await page.goto(`${PATH}?stop=3`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
+});
+
+// V39: the note under a passed accreditation date, decided in the browser. Bangued's date is
+// 31 Dec 2026 and Manila's midnight is 16:00 UTC, so the clock is fixed on either side of 1 Jan
+// 00:00 in Manila, in every test, so none of them flips with the real date.
+test.describe('the passed-date note (V39)', () => {
+  const LAST_MOMENT = new Date('2026-12-31T15:59:00Z'); // 31 Dec, 23:59 in Manila: the date itself
+  const DAY_AFTER = new Date('2026-12-31T16:00:00Z'); // 1 Jan 2027, 00:00 in Manila
+  const LATER = 'baguio-general-hospital-and-medical-center-baguio-city'; // 31 Dec 2028
+  const note = (page: Page) => page.locator('.accr-passed');
+  /**
+   * The island has hydrated and its effects have run, so a missing note is the rule's answer,
+   * not a page still loading. Preact runs effects after the next frame (or 100 ms without one),
+   * so this waits past both once Astro has hydrated the island.
+   */
+  async function hydrated(page: Page) {
+    await expect(page.locator('astro-island:has(.place)')).not.toHaveAttribute('ssr');
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 200)))));
+  }
+
+  test('shows right under "Accreditation until" once the date has passed, in English and Filipino', async ({ page }) => {
+    await page.clock.setFixedTime(DAY_AFTER);
+    await page.goto(PATH);
+    await expect(note(page)).toHaveText(place.accrPassed.en);
+    // Straight after the details list, whose last row is the date; the date still shows.
+    const before = await note(page).evaluate((el) => {
+      const list = el.previousElementSibling;
+      return list?.tagName === 'DL' ? [list.lastElementChild?.querySelector('dt')?.textContent, list.lastElementChild?.querySelector('dd')?.textContent] : null;
+    });
+    expect(before).toEqual(['Accreditation until', '31 December 2026']);
+    // The page's own note text: the footnotes' colour and size, no colour of its own (V38).
+    const look = (selector: string) => page.locator(selector).first().evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).fontSize]);
+    expect(await look('.accr-passed')).toEqual(await look('.footnotes'));
+    await expect(note(page)).not.toHaveCSS('color', 'rgb(196, 32, 50)'); // not TB red
+
+    await page.goto(`/fil${PATH}`);
+    await expect(note(page)).toHaveText(place.accrPassed.fil);
+    await expect(page.locator('.detail-row dd').last()).toHaveText('31 Disyembre 2026');
+  });
+
+  test('not on the date itself, nor where the date is still ahead', async ({ page }) => {
+    await page.clock.setFixedTime(LAST_MOMENT);
+    await page.goto(PATH);
+    await hydrated(page);
+    await expect(page.locator('.detail-row dd').last()).toHaveText('31 December 2026');
+    await expect(note(page)).toHaveCount(0);
+
+    await page.clock.setFixedTime(DAY_AFTER);
+    await page.goto(`/fil/place/${LATER}`);
+    await hydrated(page);
+    await expect(page.locator('.detail-row dd').last()).toHaveText('31 Disyembre 2028');
+    await expect(note(page)).toHaveCount(0);
+  });
+
+  test.describe('by Manila\'s date, not the visitor\'s', () => {
+    test.describe('behind Manila', () => {
+      test.use({ timezoneId: 'America/Los_Angeles' });
+      test("shows while the visitor's own date is still 31 Dec", async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-31T16:30:00Z')); // 08:30 on 31 Dec in Los Angeles
+        await page.goto(PATH);
+        expect(await page.evaluate(() => new Date().getDate())).toBe(31);
+        await expect(note(page)).toHaveText(place.accrPassed.en);
+      });
+    });
+    test.describe('ahead of Manila', () => {
+      test.use({ timezoneId: 'Pacific/Kiritimati' });
+      test("doesn't show while the visitor's own date is already 1 Jan", async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-31T15:30:00Z')); // 05:30 on 1 Jan in Kiritimati
+        await page.goto(PATH);
+        await hydrated(page);
+        expect(await page.evaluate(() => new Date().getDate())).toBe(1);
+        await expect(note(page)).toHaveCount(0);
+      });
+    });
+  });
+
+  test('the saved (offline) view of a place shows it the same way', async ({ page }) => {
+    // What the service worker does offline for a place page it hasn't saved: it serves the place
+    // shell at the page's address, and the shell renders the place from the facility list.
+    const shell = await page.request.get('/place');
+    expect(shell.ok()).toBe(true);
+    const html = await shell.text();
+    await page.route(`**/place/${ID}`, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: html }));
+    await page.clock.setFixedTime(DAY_AFTER);
+    await page.goto(PATH);
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0); // the shell: the built page has one
+    await expect(page.locator('h1')).toHaveText('Bangued Rural Health Unit');
+    await expect(page.locator('.detail-row dd').last()).toHaveText('31 December 2026');
+    await expect(note(page)).toHaveText(place.accrPassed.en);
+  });
+
+  test('the note moves nothing in view as it appears', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', "Chromium's Layout Instability API");
+    await trackShifts(page);
+    await page.clock.setFixedTime(DAY_AFTER);
+    await page.goto(`${PATH}?stop=2`);
+    await expect(note(page)).toBeVisible();
+    await page.waitForLoadState('load');
+    expect(await page.evaluate(() => (window as unknown as { shift: number }).shift)).toBe(0);
+  });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`axe passes with the note showing, in ${colorScheme}, in English and Filipino`, async ({ page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'axe reads the DOM: one engine is enough');
+      await page.emulateMedia({ colorScheme });
+      await page.clock.setFixedTime(DAY_AFTER);
+      for (const path of [PATH, `/fil${PATH}`]) {
+        for (const width of [390, 1280]) {
+          await page.setViewportSize({ width, height: 820 });
+          await page.goto(path, { waitUntil: 'networkidle' });
+          await expect(note(page)).toBeVisible();
+          // WCAG 2.2 AA rules, as axe tags them (qa.spec.ts).
+          const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+          expect(results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).slice(0, 4).join(', ')}`), `${path} at ${width}px`).toEqual([]);
+        }
+      }
+    });
+  }
 });
 
 test.describe('missing place', () => {

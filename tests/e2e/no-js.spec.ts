@@ -1,9 +1,11 @@
 // Step 15.6: Install without JavaScript shows only the steps (the owner's brief). The line for
 // the installed app and the one-tap button are hidden in the HTML, and the page's scripts show
 // them in the states where they belong (about.spec.ts), so with no script, and even with no
-// stylesheet, neither shows nor reaches the accessibility tree.
+// stylesheet, neither shows nor reaches the accessibility tree. And a place page without
+// JavaScript shows its accreditation date but not the passed-date note (V39), at the end.
 import type { Page } from '@playwright/test';
 import { install } from '../../src/content/install.ts';
+import { place } from '../../src/content/place.ts';
 import { expect, test } from './fixtures.ts';
 
 test.use({ javaScriptEnabled: false });
@@ -39,5 +41,20 @@ for (const lang of ['en', 'fil'] as const) {
     await page.route('**/*.css', (route) => route.fulfill({ status: 200, contentType: 'text/css', body: '' }));
     await page.goto(path);
     await onlyTheSteps(page, lang);
+  });
+}
+
+// V39: the passed-date note is decided in the browser, so without JavaScript it doesn't show,
+// and the date still does. Basco's date, 6 Oct 2026, has passed whatever the clock says.
+for (const [path, date, text] of [
+  ['/place/basco-rural-health-unit-batanes', '6 October 2026', place.accrPassed.en],
+  ['/fil/place/basco-rural-health-unit-batanes', '6 Oktubre 2026', place.accrPassed.fil],
+] as const) {
+  test(`${path} without JavaScript shows the accreditation date and no passed-date note`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator('.detail-row dt').last()).toHaveText(path.startsWith('/fil') ? place.accrLabel.fil : place.accrLabel.en);
+    await expect(page.locator('.detail-row dd').last()).toHaveText(date);
+    await expect(page.locator('.accr-passed')).toHaveCount(0);
+    expect(await page.content()).not.toContain(text);
   });
 }

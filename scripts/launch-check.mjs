@@ -114,11 +114,14 @@ export function viewTitleDashes(...dirs) {
  *   today          YYYY-MM-DD
  *   checkMentions  the strings that still mention Check (CHECK_MENTIONS)
  *   titleDashes    the views whose page titles carry an em dash (viewTitleDashes)
+ * It returns blocking (what stops a release), decide (for the owner), queues (review work) and
+ * info (facts for the record, which ask for nothing).
  */
 export function assess({ strings, build, facilities, worst = false, today, checkMentions = CHECK_MENTIONS, titleDashes = /** @type {string[]} */ ([]) }) {
   const blocking = [];
   const decide = [...KNOWN];
   const queues = [];
+  const info = [];
   const block = (key, text) => blocking.push({ key, text });
 
   // A build without Check (Q9) ships none of Check's strings, so they're in no list (B61).
@@ -190,10 +193,12 @@ export function assess({ strings, build, facilities, worst = false, today, check
     const { meta, facilities: rows } = facilities;
     if (meta.synthetic) block('synthetic', `Facility list is SYNTHETIC (${meta.count} fake rows). Rebuild with real data.`);
     else if (meta.sample) block('sample', `Facility list is the ${meta.count}-row SAMPLE: the full list needs the pipeline run or a file from the owner (Q8).`);
+    // Passed means before today in Asia/Manila, as the place page decides it (V39); on the
+    // date itself it hasn't. Q12 is answered, so the counts are information, not a decision.
     const lapsed = rows.filter((r) => r.accreditation_expiry && r.accreditation_expiry < today).length;
     const yearEnd = `${today.slice(0, 4)}-12-31`;
     const lapsing = rows.filter((r) => r.accreditation_expiry && r.accreditation_expiry >= today && r.accreditation_expiry <= yearEnd).length;
-    decide.push(`Accreditations: ${lapsed} lapsed, ${lapsing} more end by ${yearEnd}; shown as listed until Q12 (D24).`);
+    info.push(`Accreditations: ${lapsed} lapsed, ${lapsing} more end by ${yearEnd}; each place page shows the passed-date note once its date has passed (V39).`);
     const updated = rows.map((r) => r.source_updated).filter(Boolean).sort().at(-1);
     if (updated) decide.push(`Facility list dated ${updated} (PhilHealth update); who runs the monthly refresh is open.`);
   }
@@ -217,7 +222,7 @@ export function assess({ strings, build, facilities, worst = false, today, check
     else if (build.headers !== headersFile(true)) block('headers', "dist/_headers isn't what build-headers writes for production (src/lib/headers.ts): rebuild with TBPH_PRODUCTION=true and SITE_URL.");
   }
 
-  return { blocking, decide, queues };
+  return { blocking, decide, queues, info };
 }
 
 /** Splits the blocking items by the owner's --accept list, or says why the list is refused. */
@@ -258,7 +263,7 @@ async function main() {
   const override = process.env.LAUNCH_CHECK_DIST;
   if (override) console.error(`launch-check: judging the build in ${override} (LAUNCH_CHECK_DIST), not dist/.`);
   const { build, facilities, worst } = readBuild(override || path('dist/'));
-  const { blocking, decide, queues } = assess({ strings: await readStrings(), build, facilities, worst, today: manilaToday(), titleDashes: viewTitleDashes(path('src/views/'), path('src/islands/')) });
+  const { blocking, decide, queues, info } = assess({ strings: await readStrings(), build, facilities, worst, today: manilaToday(), titleDashes: viewTitleDashes(path('src/views/'), path('src/islands/')) });
   const result = applyAccept(blocking, args.accept);
   if (result.error) {
     console.error(`launch-check: ${result.error}.`);
@@ -275,6 +280,7 @@ async function main() {
   section('Blocking, accepted by the owner for this release (--accept)', result.accepted.map((b) => `[${b.key}] ${b.text}`));
   section('For the owner to decide or check', decide);
   section('Review queues', queues);
+  section('For information', info);
 
   if (args.release) {
     if (result.open.length) {

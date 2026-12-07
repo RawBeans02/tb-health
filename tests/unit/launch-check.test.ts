@@ -179,6 +179,17 @@ describe('dates and reading dist/ (B74)', () => {
     expect(manilaToday(new Date('2026-11-05T16:00:00Z'))).toBe('2026-11-06');
   });
 
+  it('counts the passed and soon-passing accreditations as information, by the place page\'s rule (V39)', () => {
+    // Today is 5 Nov 2026: 4 Nov has passed; 5 Nov, the day itself, hasn't, and ends this year
+    // with 31 Dec; 1 Jan is next year; a row with no date counts in neither.
+    const list = { meta: { count: 5 }, facilities: ['2026-11-04', '2026-11-05', '2026-12-31', '2027-01-01', ''].map((d) => ({ accreditation_expiry: d, source_updated: '2026-10-01' })) };
+    const r = ready({ facilities: list });
+    expect(r.info).toEqual(['Accreditations: 1 lapsed, 2 more end by 2026-12-31; each place page shows the passed-date note once its date has passed (V39).']);
+    // Q12 is answered (V39): no longer a decision for the owner, and nothing that blocks.
+    expect(r.decide.join(' ')).not.toMatch(/Accreditations|Q12|D24/);
+    expect(keys(r)).toEqual([]);
+  });
+
   const dirs: string[] = [];
   afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
   const dist = (files: Record<string, string>) => {

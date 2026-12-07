@@ -13,6 +13,7 @@ import { distanceLabel, fromCompact, km, matchPlace, type GazBase } from '../lib
 import { directionsUrl } from '../lib/core/links.ts';
 import { phoneChunks } from '../lib/core/phone.ts';
 import { href, type Lang } from '../lib/i18n.ts';
+import { accrPassed } from '../lib/place-details.ts';
 import { Chip, InfoLine, SectorBadge, statusLabel } from '../ui/parts.tsx';
 
 export type PlaceStrings = Record<keyof typeof care | keyof typeof placeStrings | 'nav_home', string>;
@@ -43,6 +44,11 @@ interface Props {
 export default function PlaceDetails({ place: p, lang, t, details, sample }: Props) {
   const [copied, setCopied] = useState<'' | 'ok' | 'fail'>('');
   const [distance, setDistance] = useState('');
+  // V39: decided in the browser, as the page is built ahead of time. Without JavaScript the
+  // note doesn't show, and the date still does.
+  const [passed, setPassed] = useState(false);
+
+  useEffect(() => setPassed(accrPassed(p.accr, new Date())), []);
 
   // Q4b: a distance only from a typed `near` that the gazetteer knows.
   useEffect(() => {
@@ -183,6 +189,8 @@ export default function PlaceDetails({ place: p, lang, t, details, sample }: Pro
             </div>
           ))}
         </dl>
+        {/* Right under "Accreditation until", the last row; outside the <dl>, which takes only rows. */}
+        {passed && <p class="footnote accr-passed">{t.accrPassed}</p>}
       </section>
 
       <div class="footnotes">

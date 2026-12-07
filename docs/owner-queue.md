@@ -64,7 +64,7 @@ Step 15's defaults are settled: you kept them all on 14 November (V23).
 - **Phones:** 30 clinics list only numbers that can't be dialled and 60 only a local number without its area code (row numbers in `docs/data-refresh-2026-11-07.md`). Partners could confirm them.
 - **The clinic list:**
   - who refreshes it each month, and the oldest list date you'll accept (launch-check shows the current date);
-  - Q12, the lapsed accreditations: 85 at the launch, 91 on 12 Nov, with 1,530 more ending by 31 Dec (launch-check counts them; D24 applies until you decide);
+  - Q12, the lapsed accreditations: answered 6 Dec 2026 (V39, "Yes, keep it"). Once a clinic's date has passed, its place page shows the passed-date note; launch-check still counts them, for information (1,621 of the 2,097 from 1 Jan);
   - pipeline fixes before the next run: look up city groups with their province, read "Sta."/"Sto.", reject generic address text, and stop on a pin far from its province's other clinics.
 - **The sample fixture** (`data/tb-dots-facilities-SAMPLE.json`, the browser tests' 93 rows) carries the clinics' email column on 92 rows. Dropping it is a repository clean-up for your OK.
 - **Filipino review (V20):** the dot story's screen-reader label for beat 4 (`src/content/dotstory.ts`) calls the died dots "itim" (black), but in dark mode they're near-white.

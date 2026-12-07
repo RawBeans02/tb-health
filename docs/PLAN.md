@@ -275,7 +275,7 @@ There is no CI: TB Health uses no GitHub Actions (V21, 11 Nov 2026), and every c
   - Nominatim results are OpenStreetMap data and need an OSM credit wherever distances use them (wording yours).
   - Should automatic street-level matches count as "precise" (exact distances, coordinate directions) before a person spot-checks them?
 - **Q11. WHO 2026 report.** It is due late 2026 and will likely appear during the build. Launch on the WHO 2025 report (2024 data), dated as such, or refresh first? A refresh means a pipeline run (`build_tb_ph_data.py`, `build_claims.py`, with your OK), and the content owner updating the literal numbers in the pack, EN and FIL.
-- **Q12. Lapsed accreditations.** In the sample, 76 of the 93 rows have PhilHealth accreditation ending on or before 31 Dec 2026 (3 have already ended). Show them as listed (default D24), rank them lower, or hide them? Any visible "lapsed" label is new copy you'd supply.
+- ~~**Q12. Lapsed accreditations.**~~ Answered 6 Dec 2026 (V39, "Yes, keep it"): every clinic stays listed with its date, and once that date is before today in Asia/Manila its place page shows the passed-date note under it, the v3.5 package's words. Built 7 Dec 2026 on `build/20-passed-date`; D24 is replaced.
 - ~~**Q13. No-X-ray rule.**~~ Answered 4 Nov 2026: README:293's rule (the referral note shows only when no confirmed X-ray site exists at all).
 
 ### 7.2 Defaults I'll follow unless you say otherwise
@@ -312,7 +312,7 @@ There is no CI: TB Health uses no GitHub Actions (V21, 11 Nov 2026), and every c
   - Leaflet bundled from npm instead of unpkg;
   - `?source=` dropped from the manifest (nothing reads it);
   - unused fields (`email`, `maps_url`, `source_row`, `region_as_listed`, per-row `source`) dropped from the published facility JSON (least data).
-- **D24** Lapsed accreditations are shown as listed, with their "Accreditation until" date (prototype), until Q12 is answered.
+- **D24** Lapsed accreditations are shown as listed, with their "Accreditation until" date (prototype), until Q12 is answered. *Replaced 7 Dec 2026* (V39): Q12 is answered, and a passed date also shows the passed-date note on the place page.
 - **D25** One English manifest; shortcut names stay English; shortcuts reach Filipino pages through the saved-choice redirect.
 
 ### 7.3 Open items I'm tracking but not resolving
