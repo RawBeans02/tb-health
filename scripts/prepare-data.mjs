@@ -35,7 +35,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { prepare } from '../src/lib/core/facility.ts';
-import { buildGazetteer, matchPlace } from '../src/lib/core/geo.ts';
+import { buildGazetteer, cityTowns, matchPlace } from '../src/lib/core/geo.ts';
 import { callNumber, phoneParts } from '../src/lib/core/phone.ts';
 import { norm } from '../src/lib/core/text.ts';
 import { isMain } from './is-main.mjs';
@@ -180,9 +180,9 @@ const townKey = (name) => norm(name).replace(/^city of /, '').replace(/ city$/, 
 
 /**
  * {town}, the name people know, for each town code: the name its clinics are listed under; where
- * they're listed under several, the one that matches PSGC's name ("Aborlan" for Aborlan, whose
- * hospital is listed under Rizal (Marcos)); TOWN_LABELS first. A town listed under several names,
- * none of them PSGC's, is a failure: a refreshed list needs a person to choose.
+ * they're listed under several, the one that matches PSGC's name; where none is (every clinic's
+ * listed city plans from another town), PSGC's name; TOWN_LABELS first. A town listed under several
+ * names, none of them PSGC's, is a failure: a refreshed list needs a person to choose.
  */
 export function townLabels(members) {
   const failures = [];
@@ -190,7 +190,7 @@ export function townLabels(members) {
   for (const [code, { psgc, listed }] of members) {
     const names = [...new Set(listed)];
     const matching = names.filter((name) => townKey(name) === townKey(psgc));
-    const label = TOWN_LABELS[code] ?? (names.length === 1 ? names[0] : matching.length === 1 ? matching[0] : null);
+    const label = TOWN_LABELS[code] ?? (names.length === 0 ? psgc : names.length === 1 ? names[0] : matching.length === 1 ? matching[0] : null);
     if (label) labels.set(code, label);
     else failures.push(`town ${code} (${psgc}): listed as ${names.map((n) => JSON.stringify(n)).join(', ')}; add the name people know to TOWN_LABELS`);
   }
@@ -202,23 +202,31 @@ export function townLabels(members) {
  * its town's code, point and name ({town}) and DOH's region, with geo_precision `town`. Every other
  * field stays as it is, region_code and region among them (Call dials by region_code, and the Data
  * page's chart counts by it). A row with no entry, or whose name isn't the entry's, is a failure.
+ * A row whose listed city plans from another town (cityTowns, as the gazetteer does) doesn't name
+ * its own town: Aborlan's hospital, listed under Rizal (Marcos), and row 2049, listed under
+ * Kabuntalan (Tumbao) but in Northern Kabuntalan, which then reads PSGC's name (the lead's fix-up).
  */
 export function joinTowns(rows, clinicTowns) {
   const failures = [];
   const byRow = new Map(clinicTowns.rows.map((t) => [t.row, t]));
-  const members = new Map();
   const found = rows.map((row, i) => {
     const at = `facility ${i} (${row.id})`;
     const t = row.source_row === undefined || row.source_row === null ? undefined : byRow.get(row.source_row);
     if (!t) failures.push(`${at}: source_row ${JSON.stringify(row.source_row)} has no entry in data/clinic-towns.json`);
     else if (t.name_check !== nameCheck(row.name)) failures.push(`${at}: its name ${JSON.stringify(row.name)} isn't the one data/clinic-towns.json has for row ${row.source_row}`);
-    else {
-      const m = members.get(t.town_code) ?? { psgc: t.psgc_name, listed: [] };
-      m.listed.push(row.city_municipality ?? '');
-      members.set(t.town_code, m);
-      return t;
-    }
+    else return t;
     return null;
+  });
+  const listing = (row) => ({ city: row.city_municipality ?? '', prov: row.province_or_city_group ?? '' });
+  const planned = cityTowns(rows.flatMap((row, i) => (found[i] ? [{ ...listing(row), town: found[i].town_code }] : [])));
+  const members = new Map();
+  rows.forEach((row, i) => {
+    const t = found[i];
+    if (!t) return;
+    const m = members.get(t.town_code) ?? { psgc: t.psgc_name, listed: [] };
+    const { city, prov } = listing(row);
+    if (planned.get(`${city}|${prov}`) === t.town_code) m.listed.push(city);
+    members.set(t.town_code, m);
   });
   const { labels, failures: unnamed } = townLabels(members);
   failures.push(...unnamed);

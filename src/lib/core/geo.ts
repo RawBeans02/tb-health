@@ -23,8 +23,8 @@ export interface GazEntry extends Point {
   prov: string;
   kind: 'city' | 'prov';
   /**
-   * A city's PSGC town (V39): the town most of its clinics are in; on a tie, the first listed
-   * clinic's. None for a city whose clinics have no town (synthetic rows), nor for a province,
+   * A city's PSGC town (V39): the town most of its clinics are in; on a tie, as cityTowns() says.
+   * None for a city whose clinics have no town (synthetic rows), nor for a province,
    * except a city group named as a city whose clinics are all in one town ("City of Manila",
    * "Taguig City"): resolveOrigin carries that one only when it is typed by its own name.
    */
@@ -41,6 +41,37 @@ export interface GazEntry extends Point {
 
 export type GazBase = Pick<GazEntry, 'name' | 'prov' | 'kind' | 'lat' | 'lng' | 'town'> & { aka?: string[] };
 
+/**
+ * Each listed city's PSGC town (V39), keyed `${city}|${prov}`: the town most of its clinics are
+ * in. On a tie, the town whose clinics are all listed under that city: Rizal (Marcos), Palawan is
+ * Dr. Jose P. Rizal, not Aborlan, whose other clinics are listed as Aborlan (the lead's fix-up, 7 Dec
+ * 2026). Of several such towns, or none, the first listed clinic's: Kabuntalan (Tumbao) is Kabuntalan.
+ * Rows with no town don't count; a row with no city counts only towards its town's listings.
+ * buildGazetteer and prepare-data's {town} both read it, so a city and its rows agree.
+ */
+export function cityTowns(rows: Iterable<{ city: string; prov: string; town: string }>): Map<string, string> {
+  const counts = new Map<string, Map<string, number>>();
+  const listedAs = new Map<string, Set<string>>();
+  for (const { city, prov, town } of rows) {
+    if (!town) continue;
+    const id = `${city}|${prov}`;
+    listedAs.set(town, (listedAs.get(town) ?? new Set<string>()).add(id));
+    if (!city) continue;
+    const towns = counts.get(id) ?? new Map<string, number>();
+    towns.set(town, (towns.get(town) ?? 0) + 1);
+    counts.set(id, towns);
+  }
+  const out = new Map<string, string>();
+  for (const [id, towns] of counts) {
+    const most = Math.max(...towns.values());
+    // Map order is row order, so each list keeps the first listed clinic's town first.
+    const tied = [...towns].filter(([, n]) => n === most).map(([town]) => town);
+    const only = tied.filter((town) => listedAs.get(town)!.size === 1);
+    out.set(id, only[0] ?? tied[0]);
+  }
+  return out;
+}
+
 /** A city group named as a city: "City of Manila", "Taguig City" (not a province). */
 const CITY_GROUP = /^city of | city$/i;
 
@@ -48,7 +79,7 @@ const CITY_GROUP = /^city of | city$/i;
  * One entry per city at the mean of its clinics' pins (owner decision, 4 Nov 2026; the
  * prototype used the first clinic's pin, so the nearest read "about 1 km"). Since the town points
  * (V39) every clinic in a town shares its town's point, so a city whose clinics all have a town
- * takes the town most of them are in (on a tie, the first listed clinic's) and sits at its point:
+ * takes its town from cityTowns() (most of its clinics; a tie as cityTowns says) and sits at its point:
  * the mean, for a city in one town. Plus one per
  * province at the mean of its cities, unless a town in it has the province's name and so
  * its label: that town stands for both ("Leyte" in Leyte, "Bulacan" in Bulacan). A city group
@@ -60,7 +91,9 @@ const CITY_GROUP = /^city of | city$/i;
 export function buildGazetteer(places: readonly Place[], abbreviations: Record<string, string> = {}): GazEntry[] {
   type Town = { n: number; lat: number; lng: number };
   const cities = new Map<string, { name: string; prov: string; lat: number; lng: number; n: number; towns: Map<string, Town>; untowned: number }>();
-  for (const p of places) {
+  const located = places.filter((p) => p.lat !== null && p.lng !== null);
+  const chosen = cityTowns(located.map((p) => ({ city: p.city, prov: p.prov, town: p.townCode })));
+  for (const p of located) {
     if (p.lat === null || p.lng === null || !p.city) continue;
     const id = `${p.city}|${p.prov}`;
     const sum = cities.get(id) ?? { name: p.city, prov: p.prov, lat: 0, lng: 0, n: 0, towns: new Map<string, Town>(), untowned: 0 };
@@ -76,10 +109,8 @@ export function buildGazetteer(places: readonly Place[], abbreviations: Record<s
   }
   const out: GazBase[] = [...cities.values()].map((c) => {
     if (!c.towns.size || c.untowned) return { name: c.name, prov: c.prov, lat: c.lat / c.n, lng: c.lng / c.n, kind: 'city' };
-    // The town most of its clinics are in; Map order is row order, so a tie keeps the first listed clinic's.
-    let best: [string, Town] | null = null;
-    for (const entry of c.towns) if (!best || entry[1].n > best[1].n) best = entry;
-    const [town, at] = best!;
+    const town = chosen.get(`${c.name}|${c.prov}`)!;
+    const at = c.towns.get(town)!;
     return { name: c.name, prov: c.prov, lat: at.lat, lng: at.lng, kind: 'city', town };
   });
   const labels = new Set(out.map((c) => withKeys(c).label));

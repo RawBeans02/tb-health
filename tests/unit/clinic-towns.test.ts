@@ -3,11 +3,12 @@
 // only the points and the new fields change, so place ids, Call's numbers and the Data page's region
 // counts stay as they are; the region counts match the masterlist; typed places keep their answers.
 import { existsSync, readFileSync } from 'node:fs';
+import { join as joinPath } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildClinicTowns, decodeTowns, DOH_REGIONS, insideTown } from '../../scripts/import-clinic-towns.mjs';
 import { assignPlaceIds, joinTowns, nameCheck, regionCounts, townLabels } from '../../scripts/prepare-data.mjs';
 import { prepare, type FacilityRow } from '../../src/lib/core/facility.ts';
-import { buildGazetteer, km, matchPlace, type GazEntry } from '../../src/lib/core/geo.ts';
+import { buildGazetteer, cityTowns, km, matchPlace, type GazEntry } from '../../src/lib/core/geo.ts';
 
 type Row = FacilityRow & { source_row?: number };
 interface Entry {
@@ -190,15 +191,36 @@ describe('{town}, the name people know', () => {
     expect([...towns.values()].filter((names) => names.size !== 1)).toEqual([]);
   });
 
-  it("is the listed name, except for the City of Manila's districts and Aborlan's hospital", () => {
+  it("is the listed name, except for the City of Manila's districts, Aborlan's hospital and row 2049", () => {
     const differs = joined.rows.filter((row) => row.town !== row.city_municipality).map((row) => `${row.city_municipality} → ${row.town}`);
     expect(new Set(differs)).toEqual(
       new Set([
         ...['Binondo', 'Ermita', 'Intramuros', 'Malate', 'Paco', 'Pandacan', 'Port Area', 'Quiapo', 'Sampaloc', 'San Andres Bukid', 'San Miguel', 'Santa Cruz', 'Santa Mesa', 'Sta. Ana', 'Tondo'].map((d) => `${d}, Manila → Manila`),
         'Rizal (Marcos) → Aborlan',
+        'Kabuntalan (Tumbao) → Northern Kabuntalan',
       ]),
     );
     expect(joined.rows.filter((row) => row.town_code === MANILA)).toHaveLength(54);
+  });
+
+  it("gives a row whose listed city plans from another town its own town's PSGC name (the lead's fix-up)", () => {
+    const at = (n: number) => joined.rows.find((row) => row.source_row === n)!;
+    // Listed under Rizal (Marcos) and Kabuntalan (Tumbao), the two listed cities that span two towns.
+    expect([1152, 1167, 2046, 2049].map((n) => [n, at(n).city_municipality, at(n).town])).toEqual([
+      [1152, 'Rizal (Marcos)', 'Aborlan'], // its town, Aborlan; the city plans from Dr. Jose P. Rizal
+      [1167, 'Rizal (Marcos)', 'Rizal (Marcos)'], // Dr. Jose P. Rizal, where the city plans from
+      [2046, 'Kabuntalan (Tumbao)', 'Kabuntalan (Tumbao)'], // Kabuntalan, where the city plans from
+      [2049, 'Kabuntalan (Tumbao)', 'Northern Kabuntalan'], // its pin is in Northern Kabuntalan
+    ]);
+    expect([1152, 1167, 2046, 2049].map((n) => at(n).town_code)).toEqual(['1705301000', '1705323000', '1908706000', '1908708000']);
+    // And the City of Manila's rows, under 15 districts, all read Manila.
+    expect(new Set(joined.rows.filter((row) => row.town_code === MANILA).map((row) => row.town))).toEqual(new Set(['Manila']));
+  });
+
+  it("names a town PSGC's way when every row in it is listed under a city that plans from elsewhere", () => {
+    const { labels, failures } = townLabels(new Map([['0000000004', { psgc: 'Northern Somewhere', listed: [] }]]));
+    expect(Object.fromEntries(labels)).toEqual({ '0000000004': 'Northern Somewhere' });
+    expect(failures).toEqual([]);
   });
 
   it('fails a town listed under several names when none is PSGC\'s, unless TOWN_LABELS names it', () => {
@@ -212,6 +234,31 @@ describe('{town}, the name people know', () => {
     );
     expect(Object.fromEntries(labels)).toEqual({ '0000000001': 'Aborlan', '0000000002': 'Danao City', [MANILA]: 'Manila' });
     expect(failures).toEqual([expect.stringContaining('town 0000000003 (Somewhere)')]);
+  });
+});
+
+describe("cityTowns: each listed city's town (synthetic rows)", () => {
+  const row = (city: string, town: string, prov = 'Test Province') => ({ city, prov, town });
+
+  it('takes the town most of its clinics are in', () => {
+    expect(cityTowns([row('Alpha', 'T1'), row('Alpha', 'T2'), row('Alpha', 'T2')]).get('Alpha|Test Province')).toBe('T2');
+  });
+
+  it("on a tie, takes the town whose clinics are all listed under the city, even when it isn't listed first", () => {
+    // T1 also holds a clinic listed as Beta, so only T2's clinics are all listed as Alpha (Rizal (Marcos)'s case).
+    expect(cityTowns([row('Alpha', 'T1'), row('Alpha', 'T2'), row('Beta', 'T1')]).get('Alpha|Test Province')).toBe('T2');
+  });
+
+  it("on a tie, keeps the first listed clinic's town when both towns, or neither, are all listed under it", () => {
+    // Both (Kabuntalan (Tumbao)'s case).
+    expect(cityTowns([row('Alpha', 'T1'), row('Alpha', 'T2')]).get('Alpha|Test Province')).toBe('T1');
+    // Neither.
+    expect(cityTowns([row('Alpha', 'T1'), row('Alpha', 'T2'), row('Beta', 'T1'), row('Gamma', 'T2')]).get('Alpha|Test Province')).toBe('T1');
+  });
+
+  it('keeps a province apart, and skips rows with no town', () => {
+    const towns = cityTowns([row('Alpha', 'T1'), row('Alpha', 'T2', 'Other Province'), row('Alpha', '')]);
+    expect(Object.fromEntries(towns)).toEqual({ 'Alpha|Test Province': 'T1', 'Alpha|Other Province': 'T2' });
   });
 });
 
@@ -252,16 +299,23 @@ describe('typed places (the gazetteer) with the town points', () => {
     expect(new Set(districts.map((g) => g.town))).toEqual(new Set([MANILA]));
   });
 
-  it("takes the first listed clinic's town on a tie: Rizal (Marcos) and Kabuntalan (Tumbao)", () => {
-    // One clinic in each of two towns. The first listed clinic is Aborlan's hospital for Rizal
-    // (Marcos), so typed "Rizal (Marcos)" plans from Aborlan (the report asks the lead).
-    for (const [name, prov] of [['Rizal (Marcos)', 'Palawan'], ['Kabuntalan (Tumbao)', 'Maguindanao del Norte']]) {
-      const clinics = joined.rows.filter((r) => r.city_municipality === name && r.province_or_city_group === prov);
-      expect(new Set(clinics.map((r) => r.town_code)).size).toBe(2);
-      expect(clinics).toHaveLength(2);
-      expect(city(after, name, prov).town).toBe(clinics[0].town_code);
-    }
-    expect(city(after, 'Rizal (Marcos)', 'Palawan').town).toBe('1705301000'); // Aborlan
+  it('on a tie, takes the town whose clinics are all listed under the city, else the first listed: Rizal (Marcos) and Kabuntalan (Tumbao)', () => {
+    // The only listed cities with clinics in two towns, one clinic in each (the lead checked the data).
+    const byCity = new Map<string, Row[]>();
+    for (const r of joined.rows) byCity.set(`${r.city_municipality}|${r.province_or_city_group}`, [...(byCity.get(`${r.city_municipality}|${r.province_or_city_group}`) ?? []), r]);
+    const split = [...byCity].filter(([, rows]) => new Set(rows.map((r) => r.town_code)).size > 1).map(([id, rows]) => [id, rows.map((r) => r.source_row)]);
+    expect(split).toEqual([
+      ['Rizal (Marcos)|Palawan', [1152, 1167]],
+      ['Kabuntalan (Tumbao)|Maguindanao del Norte', [2046, 2049]],
+    ]);
+    // Rizal (Marcos): Aborlan's other clinics are listed as Aborlan, so the city is Dr. Jose P. Rizal,
+    // where its own clinic is (row 1167), and sits at that town's point.
+    const rizal = city(after, 'Rizal (Marcos)', 'Palawan');
+    expect(rizal.town).toBe('1705323000');
+    const own = joined.rows.find((r) => r.source_row === 1167)!;
+    expect([rizal.lat, rizal.lng]).toEqual([own.lat, own.lng]);
+    // Kabuntalan (Tumbao): both towns' clinics are all listed under it, so the first listed clinic's town, Kabuntalan.
+    expect(city(after, 'Kabuntalan (Tumbao)', 'Maguindanao del Norte').town).toBe('1908706000');
   });
 
   it('finds the same place for each typed text as before: every label, and addresses in Metro Manila (the 30 km rule)', () => {
@@ -311,14 +365,18 @@ describe('typed places (the gazetteer) with the town points', () => {
   });
 });
 
-// The boundaries are the package's (_local/v3.5-map/prototype/), which stays out of the repository:
-// these run where it is, and are skipped, saying so, where it isn't.
-const PACKAGE = '_local/v3.5-map/prototype';
-const hasPackage = existsSync(`${PACKAGE}/towns.topo.json`) && existsSync(`${PACKAGE}/clinics.json`);
-describe.skipIf(!hasPackage)(`with the package's boundaries (${PACKAGE}; skipped without it)`, () => {
-  const topo = hasPackage ? read(`${PACKAGE}/towns.topo.json`) : null;
-  const clinics = hasPackage ? read(`${PACKAGE}/clinics.json`) : null;
-  const towns = hasPackage ? decodeTowns(topo) : new Map();
+// The boundaries come from the map package, which stays out of the repository. Set TBPH_MAP_PACKAGE
+// to its prototype folder (the one with towns.topo.json and clinics.json) to run these. Without it
+// they are skipped, and the title says so; set to a folder without those files, the file fails.
+const PACKAGE = process.env.TBPH_MAP_PACKAGE ?? '';
+const PACKAGE_FILES = ['towns.topo.json', 'clinics.json'].map((name) => joinPath(PACKAGE, name));
+if (PACKAGE && !PACKAGE_FILES.every((file) => existsSync(file))) {
+  throw new Error(`TBPH_MAP_PACKAGE=${PACKAGE}: no ${PACKAGE_FILES.filter((file) => !existsSync(file)).join(' or ')}`);
+}
+describe.skipIf(!PACKAGE)(PACKAGE ? "with the map package's boundaries (TBPH_MAP_PACKAGE)" : "with the map package's boundaries: SKIPPED, TBPH_MAP_PACKAGE isn't set", () => {
+  const topo = PACKAGE ? read(PACKAGE_FILES[0]) : null;
+  const clinics = PACKAGE ? read(PACKAGE_FILES[1]) : null;
+  const towns = PACKAGE ? decodeTowns(topo) : new Map();
 
   it("puts every town's point inside its town", () => {
     const outside = clinicTowns.rows.filter((e) => !insideTown(e, towns.get(e.town_code))).map((e) => e.town_code);
