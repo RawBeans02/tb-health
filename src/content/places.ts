@@ -60,4 +60,14 @@ export const places = {
     'Halimbawang listahan: {n} sa mga 2,100 accredited na center, mula sa {r} rehiyon. Papalitan ito ng buong listahan bago ilunsad.',
     file,
   ),
+  // V40: under the list, in place of care.rule (today's first sentence, kept in both languages).
+  // Home and the place page keep care.rule.
+  listNote: {
+    en: 'A service shows as available only when it is confirmed. Each place is pinned inside its town or city, not at its address, so distances are to the town, not to the clinic.',
+    fil: 'Lumalabas lang na mayroon ang serbisyo kapag kumpirmado ito. Ang pin ng bawat lugar ay nasa loob ng bayan o lungsod nito, hindi sa mismong address. Kaya ang layo ay hanggang sa bayan, hindi hanggang sa klinika.',
+    origin: 'ui',
+    src: ['decision:V40', 'decision:V40'],
+    flags: ['FIL-REVIEW'],
+    note: "V40 (7 Dec 2026): the list note, care.rule's sentence (tbph-core.js:186 and :207) and the design chat's corrected ending. The places are pinned at their towns' points (data/clinic-towns.json).",
+  },
 } satisfies Dict;

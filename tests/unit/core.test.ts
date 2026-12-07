@@ -9,7 +9,10 @@ import { directionsUrl, homeQuery, readHomeParams } from '../../src/lib/core/lin
 import { callNumber, firstPhone, phoneChunks, telHref } from '../../src/lib/core/phone.ts';
 import { resolveOrigin, route, type Origin } from '../../src/lib/core/route.ts';
 import { norm, titleCase } from '../../src/lib/core/text.ts';
-import { placeDetails } from '../../src/lib/place-details.ts';
+import { care } from '../../src/content/care.ts';
+import { place as placeStrings } from '../../src/content/place.ts';
+import { pick } from '../../src/content/types.ts';
+import { placeDataNote, placeDetails, sectorLine } from '../../src/lib/place-details.ts';
 
 const sampleFile = JSON.parse(readFileSync('data/tb-dots-facilities-SAMPLE.json', 'utf8'));
 const sample = buildDataset({
@@ -472,5 +475,21 @@ describe('filterPlaces (Places)', () => {
     expect(region(prepare(row({ region_code: 'R6', region: 'Region VI', doh_region_code: 'NIR', doh_region: 'Negros Island (NIR)' })))).toBe('Negros Island (NIR)');
     expect(region(prepare(row({ region_code: 'R6', region: 'Region VI' })))).toBe('Region VI');
     expect(region(prepare(row({ region_code: 'R6' })))).toBe('R6');
+  });
+
+  it('names the town under the name and in the data note, with no town left blank (V40)', () => {
+    const inTown = prepare(row({ town_code: '1380600000', town: 'Manila' }));
+    const noTown = prepare(row({}));
+    const priv = prepare(row({ sector: 'Private', town_code: '1380600000', town: 'Manila' }));
+    const en = { ...pick(care, 'en'), ...pick(placeStrings, 'en') };
+    const fil = { ...pick(care, 'fil'), ...pick(placeStrings, 'fil') };
+    expect(sectorLine(inTown, en)).toBe('Government (free TB care) · in Manila');
+    expect(sectorLine(inTown, fil)).toBe('Pampubliko (libreng gamutan sa TB) · sa Manila');
+    expect(sectorLine(priv, en)).toBe('Private (fees may apply) · in Manila');
+    expect(sectorLine(noTown, en)).toBe('Government (free TB care)');
+    expect(placeDataNote(inTown, en)).toBe("Facility details come from PhilHealth. The pin sits inside Manila, not at the clinic's address. If a number doesn't work, contact your city or municipal health office.");
+    expect(placeDataNote(inTown, fil)).toBe('Galing sa PhilHealth ang detalye ng mga pasilidad. Nasa loob ng Manila ang pin, hindi sa mismong address ng klinika. Kung hindi gumagana ang numero, makipag-ugnayan sa inyong city o municipal health office.');
+    expect(placeDataNote(noTown, en)).toBe(care.dataNote.en);
+    expect(placeDataNote(noTown, fil)).toBe(care.dataNote.fil);
   });
 });

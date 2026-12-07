@@ -30,7 +30,8 @@ test.describe('place page', () => {
     await expect(page.locator('h1')).toHaveText('Bangued Rural Health Unit');
     await expect(page.locator('h1')).toHaveCSS('color', 'rgb(29, 29, 31)'); // --title (V38)
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://tb-ph.example${PATH}`);
-    await expect(page.locator('.place-meta .badge')).toHaveText('Government (free TB care)');
+    // V40: today's sector words, then the clinic's town.
+    await expect(page.locator('.place-meta .badge')).toHaveText('Government (free TB care) · in Bangued');
     await expect(page.locator('.place-address')).toHaveText('Actividad Economia St. Zone 3, Bangued, Abra');
 
     const commute = page.getByRole('link', { name: 'Commute directions: Bangued Rural Health Unit' });
@@ -45,6 +46,7 @@ test.describe('place page', () => {
     await expect(page.locator('.detail-row dt')).toHaveText(['Hours', 'Phone', 'Region', 'Accreditation until']);
     await expect(page.locator('.detail-row dd')).toHaveText(['Not listed. Call first.', '07461401845', 'Cordillera (CAR)', '31 December 2026']);
     await expect(page.locator('.footnotes')).toContainText('Sample data: places are pinned at approximate city centres');
+    await expect(page.locator('.footnotes')).toContainText("The pin sits inside Bangued, not at the clinic's address.");
     await expect(page.locator('main .install-entry')).toBeVisible();
     await expect(page.locator('.stop-panel')).toBeHidden();
     await expect(page.getByRole('link', { name: 'Find TB care' }).first()).toHaveAttribute('href', '/');

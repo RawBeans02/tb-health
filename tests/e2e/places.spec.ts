@@ -23,6 +23,7 @@ test.describe('list', () => {
     await page.getByRole('button', { name: 'Show more centers (73 left)' }).click();
     await expect(rows(page)).toHaveCount(40);
     await expect(page.locator('.footnotes')).toContainText('Sample list: 93 of about 2,100 accredited centers, from 5 regions.');
+    await expect(page.locator('.footnotes')).toContainText('Each place is pinned inside its town or city, not at its address, so distances are to the town, not to the clinic.');
   });
 
   test('filters by service, type, region, province and words; "Clear filters" resets them', async ({ page }) => {

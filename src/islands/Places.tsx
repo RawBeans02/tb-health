@@ -443,7 +443,7 @@ export default function Places(props: Props) {
             )}
 
             <div class="footnotes">
-              <p>{t.rule}</p>
+              <p>{t.listNote}</p>
               <p>{t.dataNote}</p>
               {data?.sample && <p>{fill(t.sample, { n: String(data.list.length), r: String(data.regions) })}</p>}
             </div>

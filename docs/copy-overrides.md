@@ -48,6 +48,12 @@ Since step 16 that file is the design v3 drop's pack (V24, V30): the same path, 
 - **Pack :507 and :513:** "WHO re-estimates the whole time series every year. When the 2026 report comes out, every series gets replaced, not just extended." / "Taon-taon, muling tinatantiya ng WHO ang buong serye. Kapag lumabas ang ulat ng 2026, papalitan ang lahat ng serye, hindi lang dadagdagan."
 - **Ships (V41 in decisions.md):** the pack's first sentence, then About's two: "WHO published the Global Tuberculosis Report 2026 on 12 November 2026. This site still shows the 2025 report, which covers 2024." WHO published the 2026 report on 12 November 2026, and this phase stays on the 2025 report.
 
+### `place.dataNoteTown`: the place page's data note names the town (V40)
+- **Pack :467 (Places, data note):** "Facility details come from PhilHealth. If a number doesn't work, contact your city or municipal health office." / "Galing sa PhilHealth ang detalye ng mga pasilidad. Kung hindi gumagana ang numero, makipag-ugnayan sa inyong city o municipal health office."
+- **Ships (V40 in decisions.md), on the place page:** the pack's two sentences with V39's package's between them: "Facility details come from PhilHealth. The pin sits inside {town}, not at the clinic's address. If a number doesn't work, contact your city or municipal health office." / "Galing sa PhilHealth ang detalye ng mga pasilidad. Nasa loob ng {town} ang pin, hindi sa mismong address ng klinika. Kung hindi gumagana ang numero, makipag-ugnayan sa inyong city o municipal health office." The Filipino is for review (FIL-REVIEW).
+- {town} is the clinic's town as the list names it. Since V39 every clinic is pinned at its town's point (`data/clinic-towns.json`), not at its address.
+- Home and the list keep the pack's note (`care.dataNote`), as does the place page for a place with no town (synthetic rows).
+
 ## The owner's own wording (`decision` strings)
 
 Strings whose wording the owner gave in `docs/decisions.md`; the parity test finds each one, in quotes, in the decision it names (by id, such as V4, not by line).

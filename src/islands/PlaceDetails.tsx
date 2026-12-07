@@ -14,7 +14,7 @@ import { directionsUrl } from '../lib/core/links.ts';
 import { phoneChunks } from '../lib/core/phone.ts';
 import { formatDate } from '../lib/format-date.ts';
 import { href, type Lang } from '../lib/i18n.ts';
-import { accrPassed } from '../lib/place-details.ts';
+import { accrPassed, placeDataNote, sectorLine } from '../lib/place-details.ts';
 import { Chip, InfoLine, SectorBadge, statusLabel } from '../ui/parts.tsx';
 
 export type PlaceStrings = Record<keyof typeof care | keyof typeof placeStrings | 'nav_home', string>;
@@ -132,7 +132,7 @@ export default function PlaceDetails({ place: p, lang, t, details, sample }: Pro
         <h1 class="place-name">{p.name}</h1>
         <div class="place-meta">
           {distance && <span class="place-dist">{distance}</span>}
-          <SectorBadge gov={p.gov} label={p.gov ? t.gov : t.priv} />
+          <SectorBadge gov={p.gov} label={sectorLine(p, t)} />
         </div>
         <p class="place-address">{p.address}</p>
       </div>
@@ -197,7 +197,7 @@ export default function PlaceDetails({ place: p, lang, t, details, sample }: Pro
       <div class="footnotes">
         <p>{t.rule}</p>
         {sample && <p>{t.approxPins}</p>}
-        <p>{t.dataNote}</p>
+        <p>{placeDataNote(p, t)}</p>
       </div>
 
       <ul class="group install-entry" role="list">

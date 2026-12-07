@@ -1,6 +1,7 @@
 // A place's Details rows (README:216): built at build time on each place page, and in the
 // browser by the offline place shell, so both read the same. And the rule for the note under
 // a passed accreditation date (V39), which PlaceDetails applies in the browser.
+import { fill } from '../content/types.ts';
 import type { Place } from './core/facility.ts';
 import { formatDate } from './format-date.ts';
 import type { Lang } from './i18n.ts';
@@ -14,6 +15,17 @@ interface Labels {
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** V40: under the name, today's sector words, then " · in {town}" for a place with a town. */
+export function sectorLine(p: Place, t: { gov: string; priv: string; inTown: string }): string {
+  const sector = p.gov ? t.gov : t.priv;
+  return p.town ? `${sector} · ${fill(t.inTown, { town: p.town })}` : sector;
+}
+
+/** V40: the place page's data note names the town its pin sits in; with no town, the pack's note. */
+export function placeDataNote(p: Place, t: { dataNote: string; dataNoteTown: string }): string {
+  return p.town ? fill(t.dataNoteTown, { town: p.town }) : t.dataNote;
+}
 
 export function placeDetails(p: Place, t: Labels, lang: Lang): { label: string; value: string }[] {
   return [
