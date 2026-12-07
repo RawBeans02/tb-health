@@ -218,6 +218,22 @@ describe('the record (GET /worker/patients/{pid}; DB20)', () => {
     for (const table of ['consultations', 'results', 'questions'] as const) expect([table, record[table].map((row: { id: string }) => row.id)]).toEqual([table, [kept[table]]]);
   });
 
+  it('says who added each medicine and visit: the patient or a health worker (MC37)', async () => {
+    const p = { id: 'madeUpPatientA0000000000000000001', name: 'Sample Bea' };
+    const { db, as } = await world([p]);
+    await addShare(db, scope(p.id), W, 1, 'r');
+    const patient = as(p.id);
+    const P = `/worker/patients/${p.id}`;
+    const theirs = (await patient('POST', '/care/medicines', { name: 'Sample tablet', times: ['07:00'] })).json.id;
+    const ours = (await as(W)('POST', `${P}/medicines`, { name: 'Sample syrup', times: ['08:00', '20:00'] })).json.id;
+    const visit = (await patient('POST', '/care/consultations', { seen_on: TODAY, notes: 'Sample record fixture' })).json.id;
+    const note = (await as(W)('POST', `${P}/notes`, { notes: 'Sample record fixture note' })).json.id;
+    const record = (await as(W)('GET', P)).json;
+    const roles = (rows: { id: string }[], field: string) => Object.fromEntries(rows.map((row) => [row.id, (row as Record<string, unknown>)[field]]));
+    expect(roles(record.medicines, 'entered_by_role')).toEqual({ [theirs]: 'patient', [ours]: 'worker' });
+    expect(roles(record.consultations, 'author_role')).toEqual({ [visit]: 'patient', [note]: 'worker' });
+  });
+
   it('writes one record_viewed row per record, with the patient, and one per list load without (3.2, DB13)', async () => {
     const p = { id: 'madeUpPatientA0000000000000000001', name: 'Sample Bea' };
     const { db, raw, as } = await world([p]);

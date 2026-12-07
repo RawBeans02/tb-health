@@ -10,6 +10,8 @@ import { fmtDate, fmtTime, manilaDate, weightChange } from './format.ts';
 export type Status = 'check' | 'ok' | 'new' | 'done';
 export type Filter = 'all' | 'check' | 'feel' | 'ok';
 export type DayState = 'taken' | 'missed' | 'today' | 'none';
+/** Who added an entry (the Worker's author_role and entered_by_role). */
+export type Role = 'patient' | 'worker';
 
 /** The rule's reasons as the API sends them (worker/routes/patients.ts reasonsOf). */
 export interface Reasons {
@@ -61,9 +63,10 @@ export interface PatientRecord {
   check_ins: { id: string; how: string; agreed: string; contacted_at: string; worker_name: string }[];
   questions: { id: string; text: string; asked_at: string; answer: string | null; answered_by_name: string | null; answered_at: string | null }[];
   results: { id: string; result_on: string; kind: string; text: string }[];
-  /** `mine`: the health worker's own note, the one entry they can take back (T15). */
-  consultations: { id: string; seen_on: string; place: string | null; seen_by: string | null; notes: string; next_visit_on: string | null; mine?: boolean }[];
-  medicines: { id: string; name: string; amount: string | null; note: string | null; times: string[] }[];
+  /** `mine`: the health worker's own note, the one entry they can take back (T15). `author_role`: who added it (MC37). */
+  consultations: { id: string; seen_on: string; place: string | null; seen_by: string | null; notes: string; next_visit_on: string | null; author_role: Role; mine?: boolean }[];
+  /** `entered_by_role`: who added it (MC37). */
+  medicines: { id: string; name: string; amount: string | null; note: string | null; entered_by_role: Role; times: string[] }[];
   weights: { weighed_on: string; kg: number }[];
   weight_first: { weighed_on: string; kg: number } | null;
   household: { total: number; under_5: number; checked: string } | null;
@@ -97,6 +100,8 @@ export interface Words {
   gConsults: string;
   gWeight: string;
   gHome: string;
+  byPatient: string;
+  byHw: string;
 }
 
 /** The labels this file names things with: My care's and My patients' lists (src/content). */
@@ -162,8 +167,12 @@ export function lastFollow(record: PatientRecord, t: Words, labels: Labels, lang
 
 export interface Group {
   title: string;
-  /** `questionId` for an unanswered question's Answer; `noteId` for the health worker's own note's Remove (MC20). */
-  items: { meta: string; title: string; body: string; questionId?: string; noteId?: string }[];
+  /**
+   * `by`: who added a medicine or a consultation (MC37), after `meta` on its line, so a note's
+   * Remove is still described by `meta` and the title alone. `questionId` for an unanswered
+   * question's Answer; `noteId` for the health worker's own note's Remove (MC20).
+   */
+  items: { meta: string; title: string; body: string; by?: string; questionId?: string; noteId?: string }[];
 }
 
 /** The record's groups, in DR:349's order: how they feel, missed doses, check-ins, questions, medicines, results, consultations, weight, household. */
@@ -177,6 +186,8 @@ export function groups(record: PatientRecord, t: Words, labels: Labels, lang: La
     return fill(change > 0 ? t.wtUp : change < 0 ? t.wtDown : t.wtSame, { n: Math.abs(change).toFixed(1), d: date(first.weighed_on) });
   };
   const home = record.household;
+  // Only a role the Worker sent: no label is better than a wrong one.
+  const by = (role: Role | undefined) => (role === 'patient' ? t.byPatient : role === 'worker' ? t.byHw : undefined);
   return [
     { title: t.gFeel, items: record.feelings.map((x) => ({ meta: date(x.feel_on), title: x.items.map((item) => labels.feel[item] ?? item).join(', '), body: x.note ?? '' })) },
     { title: t.gMissed, items: record.missed.map((x) => ({ meta: date(x.missed_on), title: x.reason ? labels.why[x.reason] ?? x.reason : t.noWhy, body: '' })) },
@@ -190,7 +201,7 @@ export function groups(record: PatientRecord, t: Words, labels: Labels, lang: La
         ...(q.answer ? {} : { questionId: q.id }),
       })),
     },
-    { title: t.gMeds, items: record.medicines.map((m) => ({ meta: m.times.map(fmtTime).join(', '), title: m.name, body: join([m.amount, m.note]) })) },
+    { title: t.gMeds, items: record.medicines.map((m) => ({ meta: m.times.map(fmtTime).join(', '), title: m.name, body: join([m.amount, m.note]), by: by(m.entered_by_role) })) },
     { title: t.gResults, items: record.results.map((r) => ({ meta: date(r.result_on), title: labels.kinds[r.kind] ?? r.kind, body: r.text })) },
     {
       title: t.gConsults,
@@ -198,6 +209,7 @@ export function groups(record: PatientRecord, t: Words, labels: Labels, lang: La
         meta: join([date(c.seen_on), c.place]),
         title: c.seen_by || t.consult,
         body: c.notes + (c.next_visit_on ? ` ${fill(t.nextLabel, { d: date(c.next_visit_on) })}` : ''),
+        by: by(c.author_role),
         ...(c.mine ? { noteId: c.id } : {}),
       })),
     },

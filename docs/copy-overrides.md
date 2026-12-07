@@ -234,3 +234,5 @@ The owner made design v3 the design to build (V24) and asked for the Learn figur
 
 ### MC37: the pilot's part 2 (7 December 2026)
 - **The emergency line repeats:** `myCare.safety`, in the design's words, also shows in the How I feel and Questions cards (not in their sheets), on My care's failed view and on its offline page.
+- **Who added each medicine and visit:** the owner's English and the lead's Filipino drafts, quoted in `docs/decisions.md` MC37: `myCare.byYou` and `myCare.byHw` in My care, and `myPatients.byPatient` and `myPatients.byHw` in My patients.
+  - **No design source:** the design labels no entry with who added it. Each label joins its row's date or times line, after a comma, on medicines and visits only.

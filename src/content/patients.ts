@@ -89,6 +89,9 @@ export const myPatients = {
   // "Remove", and a failure is My care's W2: the page gets both from myCare, as it gets W1.
   removeH: { en: "Remove this note?", fil: "Alisin ang talang ito?", origin: 'decision', src: ['decision:MC20', 'decision:MC20'], flags: ['FIL-REVIEW', 'REVIEW'], note: "W80: a health worker's confirmation sheet's title, for their own note. The owner's English (MC20); the lead's Filipino draft, for the Filipino review." },
   removeText: { en: "The patient won't see it any more. It can't be undone.", fil: "Hindi na ito makikita ng pasyente. Hindi na ito maibabalik.", origin: 'decision', src: ['decision:MC20', 'decision:MC20'], flags: ['FIL-REVIEW', 'REVIEW'], note: "W81: the sheet's text, under the note. The owner's English (MC20); the lead's Filipino draft, for the Filipino review." },
+  // Who added each medicine and consultation (MC37), in its row's date or times line.
+  byPatient: { en: "Added by the patient", fil: "Ang pasyente ang nagdagdag", origin: 'decision', src: ['decision:MC37', 'decision:MC37'], flags: ['FIL-REVIEW', 'REVIEW'], note: "A medicine or a consultation the patient added: the owner's English (MC37); the lead's Filipino draft, for the Filipino review." },
+  byHw: { en: "Added by a health worker", fil: "Isang health worker ang nagdagdag", origin: 'decision', src: ['decision:MC37', 'decision:MC37'], flags: ['FIL-REVIEW', 'REVIEW'], note: "A medicine or a consultation a health worker added: the owner's English (MC37); the lead's Filipino draft, for the Filipino review." },
 } satisfies Dict;
 
 /** The list's statuses (Doctor.dc.html COPY.st; worker/rule.ts): [REVIEW] with the rule (C4, C12). */

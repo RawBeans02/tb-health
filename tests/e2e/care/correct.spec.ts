@@ -58,9 +58,12 @@ const tab = (page: Page, key: 'tabC' | 'tabR' | 'tabM') => page.getByRole('butto
 /** Tab and Shift+Tab: desktop WebKit, as Safari, moves to buttons only with Option held. */
 const keys = (browserName: string) => (browserName === 'webkit' ? { next: 'Alt+Tab', back: 'Alt+Shift+Tab' } : { next: 'Tab', back: 'Shift+Tab' });
 
-/** The row's date line and title, as its Remove's description reads them (as Stop sharing names its share). */
+/**
+ * The row's date line and title, as its Remove's description reads them (as Stop sharing names its
+ * share): the date line without who added the entry, which follows it (MC37).
+ */
 async function rowName(scope: Locator) {
-  return `${await scope.locator('.c-entry-meta').innerText()} ${await scope.locator('.c-name').innerText()}`;
+  return `${await scope.locator('.c-entry [id$="-date"], .c-entry [id$="-meta"]').innerText()} ${await scope.locator('.c-name').innerText()}`;
 }
 
 test.describe("a patient's Remove (MC20)", () => {

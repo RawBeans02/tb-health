@@ -318,6 +318,27 @@ test.describe("My patients' list and record (Doctor.dc.html:66-139; D8)", () => 
     await expect(page.locator('.c-detail')).toContainText(myPatients.gFeel.fil);
     expect(await axe(page)).toEqual([]);
   });
+
+  for (const lang of ['en', 'fil'] as const) {
+    test(`says who added each medicine and consultation, after its line's date or times (MC37) (${lang})`, async ({ page }) => {
+      const stub = await stubApi(page.context(), WORKER);
+      stub.patients = sampleList();
+      stub.notes = [{ id: 'synthetic-note-1', seen_on: '2026-11-22', place: null, seen_by: 'Sample Worker', notes: 'Sample worker note.', next_visit_on: null, mine: true }];
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(lang === 'en' ? '/care/patients' : '/fil/care/patients');
+      await expect(page.getByRole('heading', { level: 2, name: 'Sample Ana' })).toBeVisible();
+      const entry = (text: string) => page.locator('.c-detail .c-list > li').filter({ hasText: text });
+      await expect(entry('Sample tablet').locator('.c-entry-meta')).toHaveText(`6:00 AM, ${myPatients.byPatient[lang]}`);
+      await expect(entry('Sample notes.').locator('.c-entry-meta')).toHaveText(`${fmtDate('2026-11-03', lang)}, Sample health center, ${myPatients.byPatient[lang]}`);
+      await expect(entry('Sample worker note.').locator('.c-entry-meta')).toHaveText(`${fmtDate('2026-11-22', lang)}, ${myPatients.byHw[lang]}`);
+      // The note's Remove is still described by its date and its title alone.
+      await expect(entry('Sample worker note.').getByRole('button', { name: myCare.remove[lang], exact: true })).toHaveAccessibleDescription(`${fmtDate('2026-11-22', lang)} Sample Worker`);
+      // Only medicines and consultations: a weight, say, says nothing of who added it.
+      await expect(page.locator('.c-detail').getByText(myPatients.byPatient[lang])).toHaveCount(2);
+      await expect(page.locator('.c-detail').getByText(myPatients.byHw[lang])).toHaveCount(1);
+      expect(await axe(page)).toEqual([]);
+    });
+  }
 });
 
 /** A worker on My patients with the three made-up patients, Ana's record open beside the list. */

@@ -111,8 +111,8 @@ export function samplePatient(id: string) {
     check_ins: id === 'synthetic-patient-b' ? [{ id: 'synthetic-checkin-1', how: 'call', agreed: 'Sample record fixture agreed', contacted_at: '2026-11-21T02:00:00.000Z', worker_name: 'Sample Worker' }] : [],
     questions: [{ id: `synthetic-question-${id}`, text: 'Sample record fixture question', asked_at: '2026-11-22T01:00:00.000Z', answer: null, answered_by_name: null, answered_at: null }],
     results: [],
-    consultations: [{ id: 'synthetic-visit-1', seen_on: '2026-11-03', place: 'Sample health center', seen_by: 'Sample nurse', notes: 'Sample notes.', next_visit_on: '2026-12-01' }],
-    medicines: row.counted ? [{ id: 'synthetic-med-1', name: 'Sample tablet', amount: '1 tablet', note: null, times: ['06:00'] }] : [],
+    consultations: [{ id: 'synthetic-visit-1', seen_on: '2026-11-03', place: 'Sample health center', seen_by: 'Sample nurse', notes: 'Sample notes.', next_visit_on: '2026-12-01', author_role: 'patient' }],
+    medicines: row.counted ? [{ id: 'synthetic-med-1', name: 'Sample tablet', amount: '1 tablet', note: null, entered_by_role: 'patient', times: ['06:00'] }] : [],
     weights: [{ weighed_on: '2026-11-20', kg: 51.5 }],
     weight_first: { weighed_on: '2026-10-01', kg: 50 },
     household: null,
@@ -253,7 +253,8 @@ export async function stubApi(context: BrowserContext, me: Me | null = PATIENT, 
         const record = samplePatient(shared[1]!);
         if (!listed || !record) return error(route, 404, 'not_found');
         const rest = shared[2] ?? '';
-        if (rest === '' && method === 'GET') return json(route, 200, { ...record, consultations: [...stub.notes.filter((n) => !stub.retracted.has(n.id)), ...record.consultations] });
+        // A note is a health worker's consultation (MC37's author_role).
+        if (rest === '' && method === 'GET') return json(route, 200, { ...record, consultations: [...stub.notes.filter((n) => !stub.retracted.has(n.id)).map((n) => ({ author_role: 'worker', ...n })), ...record.consultations] });
         if (rest === '/notes' && method === 'POST') return json(route, 201, { id: 'synthetic-visit-new' });
         // The health worker's own note only (T15), once; any other id is 404, as worker/db/care.ts's retract.
         const note = /^\/notes\/([\w-]+)\/retract$/.exec(rest);

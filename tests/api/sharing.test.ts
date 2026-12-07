@@ -113,6 +113,9 @@ describe("the health worker's writes (5.3; phase D's D6)", () => {
     expect((await api('POST', `${P}/questions/${asked}/answer`, { body: { answer: 'Sample record fixture again' }, cookie: worker.cookie })).json).toEqual({ error: { code: 'already_answered' } });
     const medicine = await api('POST', `${P}/medicines`, { body: { name: 'Sample record fixture tablet', times: ['08:00'] }, cookie: worker.cookie });
     expect(medicine.status).toBe(201);
+    // The record says who added it (MC37).
+    const listed = (await api('GET', P, { cookie: worker.cookie })).json.medicines as { id: string; entered_by_role: string }[];
+    expect(listed.find((m) => m.id === medicine.json.id)?.entered_by_role).toBe('worker');
     const today = (await api('GET', '/care', { cookie: patient })).json.today;
     expect((await api('POST', `${P}/medicines/${medicine.json.id}/end`, { body: { ends_on: today }, cookie: worker.cookie })).status).toBe(200);
     expect(rows("SELECT action FROM audit_log WHERE actor_id = ? AND action NOT IN ('record_viewed', 'signup', 'consent_agreed') ORDER BY id", worker.id).map((row) => (row as { action: string }).action)).toEqual([

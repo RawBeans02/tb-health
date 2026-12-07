@@ -165,6 +165,29 @@ test.describe('the record', () => {
   });
 
   for (const lang of ['en', 'fil'] as const) {
+    test(`each medicine and visit says who added it: the patient or their health worker; a result doesn't (MC37) (${lang})`, async ({ page }) => {
+      const stub = await stubApi(page.context());
+      stub.entries['visits'] = [...stub.entries['visits']!, { id: 'synthetic-visit-2', seen_on: '2026-10-20', place: null, seen_by: 'Sample nurse', notes: 'Sample worker notes.', next_visit_on: null, author_role: 'worker', created_at: '2026-10-20T02:00:00.000Z' }];
+      stub.entries['medicines'] = [...stub.entries['medicines']!, { id: 'synthetic-med-2', name: 'Sample syrup', amount: '5 mL', note: null, starts_on: '2026-10-01', ends_on: null, entered_by_role: 'worker', created_at: '2026-10-01T03:00:00.000Z', times: ['08:00', '20:00'] }];
+      await page.goto(lang === 'en' ? '/care' : '/fil/care');
+      await expect(page.locator('.c-hero')).toBeVisible();
+      const meta = (name: string) => records(page).locator('.c-list > li').filter({ hasText: name }).locator('.c-entry-meta');
+      await expect(meta('Sample notes.')).toHaveText(new RegExp(`, ${myCare.byYou[lang]}$`));
+      await expect(meta('Sample worker notes.')).toHaveText(new RegExp(`, ${myCare.byHw[lang]}$`));
+      // The visit's Remove is described by its date and place and its title, as before.
+      await expect(records(page).getByRole('button', { name: myCare.remove[lang] })).toHaveAccessibleDescription(/^\S.* Sample nurse$/);
+      await expect(records(page).getByRole('button', { name: myCare.remove[lang] })).not.toHaveAccessibleDescription(new RegExp(myCare.byYou[lang]));
+      await page.getByRole('button', { name: myCare.tabR[lang], exact: true }).click();
+      await expect(records(page).locator('.c-list > li')).toHaveCount(1);
+      await expect(records(page).locator('.c-entry-meta')).not.toContainText(myCare.byYou[lang]);
+      await page.getByRole('button', { name: myCare.tabM[lang], exact: true }).click();
+      await expect(meta('Sample tablet')).toHaveText(new RegExp(`, ${myCare.byYou[lang]}$`));
+      await expect(meta('Sample syrup')).toHaveText(new RegExp(`, ${myCare.byHw[lang]}$`));
+      expect(await axe(page)).toEqual([]);
+    });
+  }
+
+  for (const lang of ['en', 'fil'] as const) {
     test(`shows the failed state, and Try again loads it: a server failure gives W30's line, not the connection's, and the emergency line (${lang})`, async ({ page }) => {
       const stub = await stubApi(page.context());
       stub.fail.set('/care', 503);

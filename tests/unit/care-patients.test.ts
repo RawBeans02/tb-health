@@ -123,11 +123,14 @@ describe("the record's groups (Doctor.dc.html:94-139, :349; DB20)", () => {
         { id: 'q1', text: 'Sample question', asked_at: '2026-11-19T01:00:00.000Z', answer: null, answered_by_name: null, answered_at: null },
         { id: 'q2', text: 'Sample question', asked_at: '2026-11-18T01:00:00.000Z', answer: 'Sample answer', answered_by_name: 'Sample nurse', answered_at: '2026-11-19T01:00:00.000Z' },
       ],
-      medicines: [{ id: 'm1', name: 'Sample tablet', amount: '1 tablet', note: null, times: ['07:00', '19:30'] }],
+      medicines: [
+        { id: 'm1', name: 'Sample tablet', amount: '1 tablet', note: null, entered_by_role: 'patient', times: ['07:00', '19:30'] },
+        { id: 'm2', name: 'Sample syrup', amount: null, note: null, entered_by_role: 'worker', times: ['08:00'] },
+      ],
       results: [{ id: 'r1', result_on: '2026-11-02', kind: 'xpert', text: 'Sample result' }],
       consultations: [
-        { id: 'v1', seen_on: '2026-11-03', place: 'Sample health center', seen_by: null, notes: 'Sample notes.', next_visit_on: '2026-12-01', mine: false },
-        { id: 'v2', seen_on: '2026-11-02', place: null, seen_by: 'Sample nurse', notes: 'Sample note.', next_visit_on: null, mine: true },
+        { id: 'v1', seen_on: '2026-11-03', place: 'Sample health center', seen_by: null, notes: 'Sample notes.', next_visit_on: '2026-12-01', author_role: 'patient', mine: false },
+        { id: 'v2', seen_on: '2026-11-02', place: null, seen_by: 'Sample nurse', notes: 'Sample note.', next_visit_on: null, author_role: 'worker', mine: true },
       ],
       weights: [{ weighed_on: '2026-11-20', kg: 52.5 }, { weighed_on: '2026-11-01', kg: 50 }],
       weight_first: { weighed_on: '2026-11-01', kg: 50 },
@@ -142,12 +145,16 @@ describe("the record's groups (Doctor.dc.html:94-139, :349; DB20)", () => {
       { meta: 'Asked Nov 19, 2026, Not answered yet', title: 'Sample question', body: '', questionId: 'q1' },
       { meta: 'Asked Nov 18, 2026, Answered Nov 19, 2026', title: 'Sample question', body: 'Sample answer' },
     ]);
-    expect(items['Medicines']).toEqual([{ meta: '7:00 AM, 7:30 PM', title: 'Sample tablet', body: '1 tablet' }]);
+    // Who added each medicine and consultation, after its line's date or times (MC37).
+    expect(items['Medicines']).toEqual([
+      { meta: '7:00 AM, 7:30 PM', title: 'Sample tablet', body: '1 tablet', by: 'Added by the patient' },
+      { meta: '8:00 AM', title: 'Sample syrup', body: '', by: 'Added by a health worker' },
+    ]);
     expect(items['Results']).toEqual([{ meta: 'Nov 2, 2026', title: 'Sputum test (Xpert)', body: 'Sample result' }]);
     // The health worker's own note carries its id, for its Remove (T15; MC20); another's doesn't.
     expect(items['Consultations']).toEqual([
-      { meta: 'Nov 3, 2026, Sample health center', title: 'Consultation', body: 'Sample notes. Next visit: Dec 1, 2026.' },
-      { meta: 'Nov 2, 2026', title: 'Sample nurse', body: 'Sample note.', noteId: 'v2' },
+      { meta: 'Nov 3, 2026, Sample health center', title: 'Consultation', body: 'Sample notes. Next visit: Dec 1, 2026.', by: 'Added by the patient' },
+      { meta: 'Nov 2, 2026', title: 'Sample nurse', body: 'Sample note.', by: 'Added by a health worker', noteId: 'v2' },
     ]);
     expect(items['Weight']).toEqual([
       { meta: 'Nov 20, 2026', title: '52.5 kg', body: 'Up 2.5 kg since Nov 1, 2026' },

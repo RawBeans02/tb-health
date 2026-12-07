@@ -754,7 +754,7 @@ The role is never chosen at log-in (13.14): it comes from the account.
 | `POST /worker/share-code` | WORKER | none | 200 a new `share_code`; the old one stops working |
 | `GET /worker/patients` | WORKER | none | Each shared patient: id, display name, stage and month, the last 7 days' states, `status`, `reasons`; counts per filter |
 | `POST /worker/patients` | WORKER | `patient_code` | 201 the patient's id. Redeems a patient's one-time code and creates the share |
-| `GET /worker/patients/{pid}` | SHARED | none | The record as the design's detail shows it. Audited as `record_viewed` |
+| `GET /worker/patients/{pid}` | SHARED | none | The record as the design's detail shows it, each consultation and medicine with who added it (`author_role`, `entered_by_role`; MC37). Audited as `record_viewed` |
 | `DELETE /worker/patients/{pid}` | SHARED | none | 204. The worker ends the share |
 | `POST /worker/patients/{pid}/notes` | SHARED | `notes`, `next_visit_on` | 201 (a consultation by a worker, dated today) |
 | `POST /worker/patients/{pid}/notes/{id}/retract` | SHARED, and `id` is a note this worker wrote | none | 200. As the patient's retract: 404 for any other entry, another worker's note or the patient's own visit included; 409 `already_retracted` the second time; a next visit the note set moves (B7). Audited as `entry_retracted` |
@@ -776,7 +776,7 @@ The role is never chosen at log-in (13.14): it comes from the account.
 
 *As built for correcting an entry (MC20):*
 - **A health worker's own note:** `POST /worker/patients/{pid}/notes/{id}/retract` is the patient's retract (`worker/db/care.ts` `retract`) with two more statements first in its batch: the share check (review TB-R22) and the `entry_retracted` row, written only on the retract's own condition, so a 404, a 409 or a race writes none. The worker's export lists it as `consultation_retracted`.
-- **`mine`:** `GET /worker/patients/{pid}` gives each consultation `mine`, true on the caller's own notes, which is the page's switch for Remove. It never says who wrote a note.
+- **`mine`:** `GET /worker/patients/{pid}` gives each consultation `mine`, true on the caller's own notes, which is the page's switch for Remove. It never says which health worker wrote a note: `author_role` (MC37) says only whether the patient or a health worker added it.
 - **The patient's retracts** are unchanged and still not audited (B9).
 
 **Admin** (all `ADMIN`)
@@ -836,8 +836,9 @@ The first admin isn't made through sign-up. A one-time seed command, run by the 
   - Mark and Undo pressed on a later date send nothing: the new day loads first, and focus goes to the dose's control as the new day shows it.
   - Mark and Undo send the day the page shows as `dose_on`. A phone whose clock is behind the server's gets 409 `day_changed`, and the page loads the new day.
   - With a sheet open, a new day that doesn't load (no answer, a 5xx) leaves the page and the sheet as they were, with what was typed; the page asks again once the sheet has closed.
+- **Who added each medicine and visit (MC37):** its date or times line ends with "Added by you" or "Added by your health worker" in My care, and "Added by the patient" or "Added by a health worker" in My patients. Other entries don't say.
 - **Correcting an entry (MC20):**
-  - In My care, Remove shows on the patient's own visits and results (`author_role` patient) and on each unanswered question; in My patients, on the health worker's own notes (`mine`). Each is described by its row's date line and title.
+  - In My care, Remove shows on the patient's own visits and results (`author_role` patient) and on each unanswered question; in My patients, on the health worker's own notes (`mine`). Each is described by its row's date line and title, without who added it (MC37).
   - It opens a confirmation sheet, with no PIN: W77 (W80 for a note) as the title, the entry as its row shows it, W78 and W79 (W81), then Cancel and Remove.
   - Taken back, or gone already (404, 409): the row leaves at once, the sheet closes, the page reloads, and focus goes to the list's Add (Add a question, Add a note). With the sheet closed before the answer came, focus lost with the row goes there once the page has reloaded, and focus the person has moved on stays. A 401 signs out, a 403 reloads, and anything else keeps the sheet open with W2.
 
@@ -1294,7 +1295,7 @@ Decisions 1 to 6 block phase B. Decision 9 blocks the handover. Decision 7 (the 
 | 1 | **Log-in method** | Mobile number with an SMS code at sign-up and PIN reset, a 6-digit PIN daily, with the lockout and pepper in T2. The alpha uses no SMS at all (test code, T18). Production needs an SMS provider with a cost per message, chosen by you (no prices checked here). Session lengths as in T3. | Phase B entirely; production's running cost |
 | 2 | **Health worker verification** | You, as admin, issue each invitation for one phone number and facility. Before verifying, you call the facility on its listed number to confirm the person works there. You record how, never an ID number. At Amazing Labs, a named person does this. | Invitations (phase B); sharing (phase D) |
 | 3 | **Stage names** | The preview's five, provisionally, until the doctor confirms: Checking symptoms, Getting tested, Treatment: first 2 months, Treatment: months 3 to 6, Treatment completed. | The stage `CHECK` list in migration 0004 |
-| 4 | **Who enters medicines** (and, new, who changes the stage) | Both, as the preview does, each labelled with who entered it. A patient can end only their own entries; a health worker can end any. Whether a patient may change their own stage is part of the same answer (13.16). MC26 narrows it: a patient can't set "Treatment completed". | Medicine and stage routes (phase C) |
+| 4 | **Who enters medicines** (and, new, who changes the stage) | Both, as the preview does, each labelled with who entered it. A patient can end only their own entries; a health worker can end any. Whether a patient may change their own stage is part of the same answer (13.16). MC26 narrows it: a patient can't set "Treatment completed". MC37 adds the labels to medicines and visits. | Medicine and stage routes (phase C) |
 | 5 | **Privacy ownership** | Name a DPO before any real record exists. The privacy notice, consent text and retention periods are written with them. Section 3.4 has placeholders. | The consent screen's wording and version (phase B); production |
 | 6 | **Under-18s** | Adults only in version 1: an "I am 18 or older" tick, no birth date, a guardian flow later after advice. | The sign-up form (phase B) |
 | 9 | **Handover** | Before the first real patient, as the build plan recommends. You name who at Amazing Labs holds admin access to GitHub and Cloudflare. | Production; any real data |

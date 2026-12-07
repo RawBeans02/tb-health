@@ -672,7 +672,7 @@ export default function Patients(props: PatientsProps) {
           // MC20: the note as its row shows it, then W81. No fields, so Remove is the one choice.
           <>
             <div class="c-entry">
-              {removal.meta && <span class="c-entry-meta">{removal.meta}</span>}
+              {removal.meta && <span class="c-entry-meta">{removal.meta + (removal.by ? `, ${removal.by}` : '')}</span>}
               <span class="c-name c-wrap-any">{removal.title}</span>
               {removal.body && <span class="c-body-17 c-wrap-any">{removal.body}</span>}
             </div>
@@ -843,8 +843,10 @@ export default function Patients(props: PatientsProps) {
                     <div class="c-row c-row--top">
                       <div class="c-entry">
                         {item.meta && (
-                          <span class="c-entry-meta" id={item.noteId ? `note-${item.noteId}-meta` : undefined}>
-                            {item.meta}
+                          // Who added it joins the line (MC37), outside the part a note's Remove is described by.
+                          <span class="c-entry-meta">
+                            <span id={item.noteId ? `note-${item.noteId}-meta` : undefined}>{item.meta}</span>
+                            {item.by && `, ${item.by}`}
                           </span>
                         )}
                         <span class="c-name c-wrap-any" id={item.questionId ? `q-${item.questionId}` : item.noteId ? `note-${item.noteId}-title` : undefined}>

@@ -134,7 +134,8 @@ export interface PatientRecord {
   questions: { id: string; text: string; asked_at: number; answer: string | null; answered_by_name: string | null; answered_at: number | null }[];
   results: { id: string; result_on: string; kind: ResultKind; text: string; author_role: string }[];
   consultations: { id: string; seen_on: string; place: string | null; seen_by: string | null; notes: string; next_visit_on: string | null; author_role: string; mine: boolean }[];
-  medicines: { id: string; name: string; amount: string | null; note: string | null; starts_on: string; ends_on: string | null; times: string[] }[];
+  /** `entered_by_role`: who added it, the patient or a health worker (MC37). */
+  medicines: { id: string; name: string; amount: string | null; note: string | null; starts_on: string; ends_on: string | null; entered_by_role: string; times: string[] }[];
   weights: { weighed_on: string; kg_tenths: number }[];
   weightFirst: { weighed_on: string; kg_tenths: number } | null;
   household: { total: number; under_5: number; checked: HouseholdChecked } | null;
@@ -177,7 +178,7 @@ export async function patientRecord(db: Db, scope: PatientScope, workerId: strin
       .bind(id, SHOWN.list, workerId),
     db
       .prepare(
-        `SELECT m.id, m.name, m.amount, m.note, m.starts_on, m.ends_on, t.time_of_day FROM medicines m JOIN medicine_times t ON t.medicine_id = m.id
+        `SELECT m.id, m.name, m.amount, m.note, m.starts_on, m.ends_on, m.entered_by_role, t.time_of_day FROM medicines m JOIN medicine_times t ON t.medicine_id = m.id
          WHERE m.patient_id = ?1 AND (m.ends_on IS NULL OR m.ends_on >= ?2) ORDER BY m.created_at, m.id, t.time_of_day`,
       )
       .bind(id, to),
@@ -191,8 +192,8 @@ export async function patientRecord(db: Db, scope: PatientScope, workerId: strin
   ]);
   const person = rowsOf<{ display_name: string; treatment_start_on: string | null; planned_months: number | null; updated_at: number | null }>(results, 0)[0];
   const medicines = new Map<string, PatientRecord['medicines'][number]>();
-  for (const row of rowsOf<{ id: string; name: string; amount: string | null; note: string | null; starts_on: string; ends_on: string | null; time_of_day: string }>(results, 11)) {
-    const medicine = medicines.get(row.id) ?? { id: row.id, name: row.name, amount: row.amount, note: row.note, starts_on: row.starts_on, ends_on: row.ends_on, times: [] };
+  for (const row of rowsOf<{ id: string; name: string; amount: string | null; note: string | null; starts_on: string; ends_on: string | null; entered_by_role: string; time_of_day: string }>(results, 11)) {
+    const medicine = medicines.get(row.id) ?? { id: row.id, name: row.name, amount: row.amount, note: row.note, starts_on: row.starts_on, ends_on: row.ends_on, entered_by_role: row.entered_by_role, times: [] };
     medicine.times.push(row.time_of_day);
     medicines.set(row.id, medicine);
   }

@@ -127,7 +127,8 @@ export async function getPatient(ctx: Ctx): Promise<Response> {
     questions: record.questions.map((row) => ({ id: row.id, text: row.text, asked_at: iso(row.asked_at), answer: row.answer, answered_by_name: row.answered_by_name, answered_at: iso(row.answered_at) })),
     results: record.results,
     consultations: record.consultations,
-    medicines: record.medicines.map((row) => ({ id: row.id, name: row.name, amount: row.amount, note: row.note, times: row.times })),
+    // Who added each, as each consultation's author_role says it (MC37).
+    medicines: record.medicines.map((row) => ({ id: row.id, name: row.name, amount: row.amount, note: row.note, entered_by_role: row.entered_by_role, times: row.times })),
     weights: record.weights.map((row) => ({ weighed_on: row.weighed_on, kg: kg(row.kg_tenths) })),
     weight_first: record.weightFirst ? { weighed_on: record.weightFirst.weighed_on, kg: kg(record.weightFirst.kg_tenths) } : null,
     household: record.household,

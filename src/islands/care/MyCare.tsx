@@ -67,9 +67,11 @@ export interface CareRecord {
 
 /** GET /care/records: the first page of one kind, newest first (B20: no "Show more" yet, W11). */
 type RecordKind = 'visits' | 'results' | 'medicines';
-type Visit = { id: string; seen_on: string; place: string | null; seen_by: string | null; notes: string; next_visit_on: string | null; author_role: 'patient' | 'worker' };
-type Result = { id: string; result_on: string; kind: Kind; text: string; author_role: 'patient' | 'worker' };
-type Entry = Visit | Result | { id: string; name: string; amount: string | null; note: string | null; ends_on: string | null; times: string[]; entered_by_role: 'patient' | 'worker' };
+/** Who added an entry (`author_role`, `entered_by_role`). */
+type Role = 'patient' | 'worker';
+type Visit = { id: string; seen_on: string; place: string | null; seen_by: string | null; notes: string; next_visit_on: string | null; author_role: Role };
+type Result = { id: string; result_on: string; kind: Kind; text: string; author_role: Role };
+type Entry = Visit | Result | { id: string; name: string; amount: string | null; note: string | null; ends_on: string | null; times: string[]; entered_by_role: Role };
 type Question = CareRecord['questions'][number];
 
 /**
@@ -918,15 +920,19 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
     qr: t.qrTitle,
     remove: t.removeH,
   };
+  /** Who added a medicine or a visit (MC37), after its date or times line. Only a role the API sent: no label is better than a wrong one. */
+  const addedBy = (role: Role | undefined) => (role === 'patient' ? `, ${t.byYou}` : role === 'worker' ? `, ${t.byHw}` : '');
   /**
    * A visit's or a result's lines as its row shows them, and again in its Remove sheet. In the row,
    * `id` gives the date and the title ids, which its Remove is described by (as Stop sharing names its share).
+   * A visit's line ends with who added it (MC37), outside the date's id, so its Remove is described as before.
    */
   const entryLines = (entry: Visit | Result, id?: string) =>
     'seen_on' in entry ? (
       <div class="c-entry">
-        <span class="c-entry-meta" id={id ? `${id}-date` : undefined}>
-          {[fmtDate(entry.seen_on, lang), entry.place].filter(Boolean).join(', ')}
+        <span class="c-entry-meta">
+          <span id={id ? `${id}-date` : undefined}>{[fmtDate(entry.seen_on, lang), entry.place].filter(Boolean).join(', ')}</span>
+          {addedBy(entry.author_role)}
         </span>
         <span class="c-name" id={id ? `${id}-title` : undefined}>
           {entry.seen_by || t.consult}
@@ -1250,8 +1256,10 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
                     ) : (
                       <>
                         <div class="c-entry">
-                          <span class="c-entry-meta" id={`med-${entry.id}-times`}>
-                            {entry.times.map(fmtTime).join(', ')}
+                          {/* Who added it ends the times line (MC37), outside the times' id. */}
+                          <span class="c-entry-meta">
+                            <span id={`med-${entry.id}-times`}>{entry.times.map(fmtTime).join(', ')}</span>
+                            {addedBy(entry.entered_by_role)}
                           </span>
                           <span class="c-name" id={`med-${entry.id}-name`}>
                             {entry.name}
