@@ -1,6 +1,15 @@
 # JR resume — TB Health
 
-## Now (6 Dec 2026, 06:10 PST): the calm colours (V38) done on `build/19-calm-colours`, waiting on the lead and the owner
+## Now (7 Dec 2026): the passed-date note (V39) built on `build/20-passed-date`, stopped for one line in V39
+- **The work:** the lead's brief `_local/JR-NOTE-BRIEF.md`, in the worktree `~/Documents/tb-health_work/tb-health-calm`, on the lead's eb28c71 (V39). The report is `_local/JR-NOTE-REPORT.md`, ending in a STATUS line.
+- **Commits:** `3272ee6` (the note, `launch-check`, the four docs lines, the tests) and `c7ea556` (the no-JS check reads the rendered text).
+- **What it does:** once a clinic's accreditation date is before today in Asia/Manila, its place page shows the note under "Accreditation until". `PlaceDetails` decides it in the browser (the rule is `accrPassed` in `src/lib/place-details.ts`), so the offline shell shows it the same way, and without JavaScript the date shows and the note doesn't. The key is `place.accrPassed`. `launch-check` prints the counts under "For information" (V39).
+- **Stopped on one thing:** V39 doesn't quote the note's two lines, so `parity.test.ts` fails `place.accrPassed` (en and fil), as it would any string citing a decision that doesn't quote it. `docs/decisions.md` is the lead's; the report gives the bullet to paste into V39. Then parity passes with no code change.
+- **The proof** (logs `_local/logs-note/`): unit 2,851 of 2,853 (the two parity lines); `npm run check` 0 errors; `build:sample`; `check-dashes`; `launch-check`; Chromium `place`, `places`, `no-js`, `qa`, `dark`, `shell` passed (the guard stopped `qa` three times and `dark` once for memory first); WebKit `place` passed. Screens: `_local/screens-note/`.
+- **Next:** the lead pastes the V39 line and reruns parity. The rest of the map (`_local/JR-MAP-BRIEF.md`) waits for the lead's word; don't start it.
+- **Nothing pushed or deployed.**
+
+## Before (6 Dec 2026, 06:10 PST): the calm colours (V38) done on `build/19-calm-colours`, waiting on the lead and the owner
 - **The work:** the lead's brief `_local/JR-COLOURS-BRIEF.md` and answers `_local/JR-COLOURS-ANSWERS.md`, in the worktree `~/Documents/tb-health_work/tb-health-calm`, on top of 836d552. The report is `_local/JR-COLOURS-REPORT.md`, ending in a STATUS line.
 - **Commits:** `2d98dc2` and `3e0629f` (task 1, the palette, with the lead's answers 3 and 4), `d846a79` (task 2, TB red's roles: titles `--title`, "you are here" `--here`, the wordmark `--brand`, Learn's "Myth" label `--secondary`), `cab9cf3` (task 3, the map's markers and the comments), `0f8f1f2` and `dccc3e9` (task 4, the tests). Task 5 changed nothing: every docs hit is a dated record, an answered question or the owner queue.
 - **The proof passed** at the tip (logs `_local/logs/p-*`):
