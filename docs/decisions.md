@@ -4,6 +4,32 @@ Decisions the owner made, recorded by the TB Health lead. Question numbers refer
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 7 December 2026 (owner, in chat with the lead)
+
+### MC37. The pilot's part 2 goes in: D2, D3 and D4
+- **The question** (the lead, 7 Dec 2026, after 14:56): "Add the pilot's three small changes (part 2) to V1.2.0?", with the answers "Yes, add them" and "Skip them". V1.2.0 is the pilot's release.
+  - The message with it described the changes: only the health worker can mark "Treatment completed", and a patient can't undo it; the emergency line also shows beside How I feel and Questions, and on the error and offline screens; each medicine and visit shows who added it.
+  - It also said the work takes the builder about a day, which leaves the clinic map less time.
+- **The answer:** "Yes, add them" (by 15:03, from `date`).
+- **What it decides,** as the lead recommended (the batch specs' decisions 1 to 3):
+  - **D2: a patient can't move off a "Treatment completed" that a health worker set.**
+    - `postStage` refuses a patient's change while the stage in effect today is `done`, with a 409 and a new code.
+    - My care hides "Update my stage" at `done`.
+    - The line shows in the stage sheet, under the four stages a patient can choose, and at `done` in place of "Update my stage": "Your health worker records when your treatment is completed."
+  - **D3: the emergency line repeats** beside How I feel and Questions, on My care's failed view and on the offline page. It doesn't go in the sheets.
+    - It's the existing `safety` line, so there are no new words. Its wording stays C7's, which waits for the doctor.
+  - **D4: each medicine and visit says who added it.**
+    - In My care: "Added by you" and "Added by your health worker".
+    - In My patients: "Added by the patient" and "Added by a health worker".
+    - "Marked by the patient" isn't added.
+- **The words:** the English lines are the lead's drafts from the batch specs, approved with the changes. The owner can change any of them. The Filipino is the lead's draft, FIL-REVIEW until a native speaker signs off:
+  - "Ang health worker mo ang nagtatala kapag tapos na ang gamutan mo."
+  - "Ikaw ang nagdagdag" and "Ang health worker mo ang nagdagdag";
+  - "Ang pasyente ang nagdagdag" and "Isang health worker ang nagdagdag".
+- **What it doesn't decide:**
+  - E1 (the specs' decision 4), which waits on the doctor;
+  - the release, which waits for the owner's yes, as every release does.
+
 ## 4 December 2026, later (owner, in chat with the lead)
 
 ### MC33. My Care V3 is built after the pilot's freeze
