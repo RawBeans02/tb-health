@@ -1,6 +1,20 @@
 # JR resume — TB Health
 
-## Now (7 Dec 2026, 22:10): the clinic map (V39, V40) for V1.3.0 on `build/20-find-map`: Parts 1 and 2 done, waiting on the lead
+## Now (7 Dec 2026, 23:00): the clinic map's fix-up on `build/20-find-map`: done, stopped at the `dist/` check for the lead
+- **The work:** the lead's review of `772e465`, `_local/JR-MAP-FIXUP-BRIEF.md`: approved with a fix-up. Report: the "Fix-up" section of `_local/JR-MAP-REPORT.md`, ending in a STATUS line.
+- **Done in `b425d44`:**
+  - The tie-break: `cityTowns` in `src/lib/core/geo.ts`, used by `buildGazetteer` and prepare-data's join. Rizal (Marcos) is Dr. Jose P. Rizal; Kabuntalan (Tumbao) stays Kabuntalan.
+  - Row 2049 reads "Northern Kabuntalan".
+  - `clinic-towns.test.ts` takes the map package's folder from `TBPH_MAP_PACKAGE` and skips its boundaries tests, saying so, without it.
+  - The count rule and the Manila rule are unchanged, as the lead answered.
+- **The proof at `b425d44` passed:**
+  - unit 2,947 with the package set; check; dashes;
+  - both builds with the budgets, and `region-counts.json` identical;
+  - place, places and home on Chromium and WebKit.
+- **Stopped at `dist/` (report F1):** 7 chunks and 192 pages changed by renamed chunk names only, beyond the brief's expectation. Also for the lead (F2): two older docs still name the notes folder.
+- **Every node, npm or npx command goes through the guard.** No new heavy step on Tue 8 Dec from 21:00 to 22:10. Nothing pushed or deployed.
+
+## Before (7 Dec 2026, 22:10): the clinic map (V39, V40) for V1.3.0 on `build/20-find-map`: Parts 1 and 2 done, waiting on the lead
 - **The work:** the lead's brief `_local/JR-MAP-BRIEF.md` (its top boxes win), in the worktree `tb-health-calm`, on the lead's base `14d0830` (`build/21-site-words`, V41). The report is `_local/JR-MAP-REPORT.md`, ending in a STATUS line.
 - **Part 2, done:** `89ba1a1` (task 6: one teal pin per town, the count from 10 places, a 44 px tap area, `data-markers` counting towns) and `0da5455` (task 7: your town first, "about {km} away", the count line "{n} places").
 - **The review's fixes:** `772e465`.
