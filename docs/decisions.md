@@ -4,6 +4,46 @@ Decisions the owner (Rovince) made, recorded by the TB Health lead. Question num
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 6 December 2026 (owner, in chat with the lead)
+
+### V39. The clinic map (v3.5): one pin per town, your town first, DOH's region names, and the passed-date note
+- **Where it comes from:**
+  - A package from the owner's design chat, sent to the lead on 6 Dec 2026 with no words of the owner's own. It holds a builder's prompt, a prototype page, and the TB PH masterlist's tabs as data.
+  - Then the masterlist itself, which holds public data only.
+- **The question** (the lead, 6 Dec 2026): "When should the JR build the new clinic map?", with the answers "After the freeze" and "Right after colours". The lead recommended after the freeze.
+- **The owner's answer:** "Right after colours" (6 Dec 2026, by 00:57).
+- **The second question** (the lead, 6 Dec 2026): "Where should each town's pin sit?", with the answers "Town centres" and "As designed".
+  - The lead recommended town centres. The package's points sit deep inside each town, so for big towns they land far from where people are: Puerto Princesa's clinics land 48 km from the city proper.
+- **The owner's answer:** "Town centres" (6 Dec 2026, by 01:44).
+- **The third question** (the lead, 6 Dec 2026): "From 1 Jan, keep the passed-date note as designed until PhilHealth's next list?", with the answers "Yes, keep it" and "Ask my agent".
+  - From 1 January, 1,621 of the 2,097 clinics pass their accreditation date.
+  - The lead recommended keeping it: the note is accurate and tells people to call.
+- **The owner's answer:** "Yes, keep it" (6 Dec 2026, by 01:47).
+  - The note stays accurate without a newer list, since it says the list is from 30 September 2026.
+  - It uses the page's normal note style, not red (V38).
+- **What the package's prompt says:**
+  - the Find TB care pages only: every other page, its sections and their order, and the graphs stay as they are;
+  - the same 2,097 clinics, from PhilHealth's list of 30 September 2026, with region names as DOH's NHFR files give them;
+  - each clinic at a point inside its town or city, not at its address, with one pin per town showing its count. The pin is teal when the town has a government clinic and amber when it has private clinics only;
+  - the person's own town first, then other towns by distance between town points;
+  - new notes on the list and the place page, a note when a clinic's accreditation date has passed, and a map credit for the boundaries (NAMRIA and PSA, through OCHA COD-AB);
+  - services stay "Call to confirm" until confirmed;
+  - pins by patient numbers behind a flag, off; a barangay map later.
+- **Lead's notes** (defaults, not the owner's decisions):
+  - **Town points** (the owner's choice): each town's point is today's town centre where it falls inside the matched town, for 1,040 of the 1,256 towns with a clinic; elsewhere it is the package's point. Every point is inside its town.
+  - Today's map stays (Leaflet on OpenStreetMap, Q5), with the town pins as a layer, as the prompt allows. No new outside service.
+  - Directions keep today's three buttons and "Copy address for Sakay.ph", searching by the clinic's name and address.
+  - No emails: `prepare-data` drops them by design. Every place id stays (Q6). The Data page's chart keeps today's grouping.
+  - The patient options and the barangay map aren't built. Real counts need a data-sharing approval, the privacy officer's threshold and a place to keep real data first.
+  - New lines are drafted in Filipino and flagged FIL-REVIEW, unless the design chat sends them.
+  - **Open:** the design boards; "your town" after Use my location; the amber; the Data page's chart.
+  - **When:** right after the colours batch. The pilot's work comes first whenever both are waiting. The owner sees it in light and dark, in English and Filipino, before any release, and a release waits for the owner's yes.
+  - **7 Dec 2026:** the owner set TB Health to finish by Sat 12 Dec (in Acc Admin's chat, about 12:20). The passed-date note is built first, on its own, since it keeps the list honest once nobody updates it. The rest of the map (about 3 to 5 builder-days) waits for the owner's word, and is cut if it can't fit.
+
+### What this changes in earlier records
+- **Q12 (lapsed accreditations) and D24 (shown as listed until Q12):** Q12 is answered. A clinic whose accreditation date has passed shows the note, which the package's prompt supplied and the owner kept ("Yes, keep it"). D24 is replaced.
+- **Q8 (the footer's credit for clinic positions)** and **the owner's decision of 4 Nov 2026 (a city at the mean of its clinics' pins):** unchanged until the town points are built. Then the footer keeps "Clinic positions: © OpenStreetMap contributors" and adds "Map: boundaries from NAMRIA and PSA (OCHA COD-AB)", and every clinic in a town shares the town's point.
+
 ## 5 December 2026 (owner, in chat with the lead)
 
 ### V38. The calm colours replace the live palette, on the public site and in My care
