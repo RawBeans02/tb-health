@@ -476,18 +476,21 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
   }, [sheet === null]);
   const set = (name: string) => (event: Event) => setForm((f) => ({ ...f, [name]: (event.currentTarget as HTMLInputElement).value }));
 
-  /** Sends a sheet's change; on success closes it and reloads, on failure keeps it open with what was typed (P:801). */
-  async function send(key: number, request: Promise<ApiAnswer<unknown>>, fieldError: (fields: Readonly<Record<string, string>>) => string, refused?: (answer: ApiAnswer<unknown>) => string) {
+  /**
+   * Sends a sheet's change; on success closes it and reloads, on failure keeps it open with what was typed (P:801).
+   * `movedOn`: a refusal that means the record has moved on, so trying again can't help: it closes and reloads too.
+   */
+  async function send(key: number, request: Promise<ApiAnswer<unknown>>, fieldError: (fields: Readonly<Record<string, string>>) => string, refused?: (answer: ApiAnswer<unknown>) => string, movedOn?: (answer: ApiAnswer<unknown>) => boolean) {
     setBusy(true);
     setSheetError('');
     const answer = await request;
     // Closed while the server answered: the answer changes nothing on screen but the record.
     if (counter.current !== key) {
-      if (answer.ok) void refresh();
+      if (answer.ok || movedOn?.(answer)) void refresh();
       return;
     }
     setBusy(false);
-    if (answer.ok) {
+    if (answer.ok || movedOn?.(answer)) {
       close();
       // If the redraw takes the sheet's opener away, focus goes to the page heading.
       focusNext.current = 'heading';
@@ -675,7 +678,8 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
       const stage = form.stage as Stage | undefined;
       // Nothing chosen, or the stage it was: nothing to send.
       if (!stage || stage === record?.stage) return close();
-      return void send(sheet.key, api('POST', '/care/stage', { stage }), () => '');
+      // A health worker recorded Treatment completed since the page loaded (MC37): the record shows it.
+      return void send(sheet.key, api('POST', '/care/stage', { stage }), () => '', undefined, (answer) => !answer.ok && answer.error.code === 'treatment_completed');
     }
     if (sheet.kind === 'consultation') {
       if (!v('date') || !v('notes')) return setSheetError(t.eConsult);
@@ -1091,10 +1095,14 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
               <span class="c-muted">{fill(t.dayOf, { d: String(r.progress.day), t: String(r.progress.total) })}</span>
             </div>
           )}
-          {/* At "done", set by a health worker, the sheet opens with nothing chosen (MC26). */}
-          <button type="button" class="c-cap c-start" onClick={() => open('stage', { stage: r.stage && r.stage !== 'done' ? r.stage : '' })}>
-            {t.changeStage}
-          </button>
+          {/* At "done", which only a health worker records (MC26), the patient can't change it: the line takes Update my stage's place (MC37). */}
+          {r.stage === 'done' ? (
+            <p class="c-muted">{t.doneByHw}</p>
+          ) : (
+            <button type="button" class="c-cap c-start" onClick={() => open('stage', { stage: r.stage ?? '' })}>
+              {t.changeStage}
+            </button>
+          )}
         </section>
 
         {/* The month view (MC:152-164): from the month treatment started to this month. */}
@@ -1535,12 +1543,16 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
               </Field>
             ))}
           {sheet.kind === 'stage' && (
-            <PickList
-              multiple={false}
-              choices={PATIENT_STAGES.map((stage) => ({ key: stage, label: stages[stage] }))}
-              chosen={form.stage ? [form.stage as Stage] : []}
-              onPick={(stage) => setForm({ stage })}
-            />
+            <>
+              <PickList
+                multiple={false}
+                choices={PATIENT_STAGES.map((stage) => ({ key: stage, label: stages[stage] }))}
+                chosen={form.stage ? [form.stage as Stage] : []}
+                onPick={(stage) => setForm({ stage })}
+              />
+              {/* Under the four, why Treatment completed isn't one of them (MC37). */}
+              <p class="c-muted">{t.doneByHw}</p>
+            </>
           )}
         </FormSheet>
       )}

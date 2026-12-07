@@ -130,10 +130,14 @@ describe("the health worker's writes (5.3; phase D's D6)", () => {
     ]);
   });
 
-  it('sets Treatment completed, which only a health worker records (MC26)', async () => {
+  it("sets Treatment completed, which only a health worker records (MC26) and the patient can't move off (MC37)", async () => {
     const pid = rows<{ patient_id: string }>('SELECT patient_id FROM shares WHERE worker_id = ? AND revoked_at IS NULL', worker.id)[0]?.patient_id ?? '';
     const P = `/worker/patients/${pid}`;
     expect((await api('POST', `${P}/stage`, { body: { stage: 'done' }, cookie: worker.cookie })).status).toBe(201);
+    expect((await api('GET', '/care', { cookie: patient })).json.stage).toBe('done');
+    const refused = await api('POST', '/care/stage', { body: { stage: 'continuation' }, cookie: patient });
+    expect([refused.status, refused.json]).toEqual([409, { error: { code: 'treatment_completed' } }]);
+    expect(apiHeaders(refused)).toEqual(API_HEADERS);
     expect((await api('GET', '/care', { cookie: patient })).json.stage).toBe('done');
     // Back, as other files mark this patient's doses.
     expect((await api('POST', `${P}/stage`, { body: { stage: 'intensive' }, cookie: worker.cookie })).status).toBe(201);

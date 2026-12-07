@@ -441,9 +441,9 @@ test.describe('sheets', () => {
     await expect(sheet(page).locator('[role="radio"][tabindex="0"]')).toHaveCount(1);
   });
 
-  test.describe("the stage sheet offers four stages: Treatment completed is a health worker's to record (MC26)", () => {
+  test.describe("the stage sheet offers four stages: Treatment completed is a health worker's to record (MC26), and a patient can't move off it (MC37)", () => {
     for (const lang of ['en', 'fil'] as const) {
-      test(`lists the four a patient can choose (${lang})`, async ({ page }) => {
+      test(`lists the four a patient can choose, and under them who records Treatment completed (${lang})`, async ({ page }) => {
         await openRecord(page, lang === 'en' ? '/care' : '/fil/care');
         await page.getByRole('button', { name: myCare.changeStage[lang] }).click();
         const four = (['screening', 'testing', 'intensive', 'continuation'] as const).map((stage) => careStage[stage][lang]);
@@ -451,20 +451,39 @@ test.describe('sheets', () => {
         await expect(radios).toHaveCount(4);
         for (const [i, label] of four.entries()) await expect(radios.nth(i)).toHaveAccessibleName(label);
         await expect(sheet(page).getByRole('radio', { name: careStage.done[lang] })).toHaveCount(0);
+        await expect(sheet(page).locator('[role="radiogroup"] ~ p')).toHaveText(myCare.doneByHw[lang]);
+        expect(await axe(page)).toEqual([]);
+      });
+
+      test(`at Treatment completed, set by a health worker, the line takes the place of Update my stage (${lang})`, async ({ page }) => {
+        const stub = await stubApi(page.context());
+        stub.record.stage = 'done';
+        await page.goto(lang === 'en' ? '/care' : '/fil/care');
+        await expect(page.locator('.c-hero')).toBeVisible();
+        const card = page.locator('section[aria-labelledby="stage-h"]');
+        await expect(card.locator('.c-stage')).toHaveText(careStage.done[lang]);
+        await expect(card.getByText(myCare.doneByHw[lang])).toBeVisible();
+        await expect(card.getByRole('button')).toHaveCount(0);
+        await expect(page.getByRole('button', { name: myCare.changeStage[lang] })).toHaveCount(0);
+        expect(stub.writes).toEqual([]);
       });
     }
 
-    test('at Treatment completed, set by a health worker, it opens with nothing chosen, and Save sends nothing', async ({ page }) => {
-      const stub = await stubApi(page.context());
-      stub.record.stage = 'done';
-      await page.goto('/care');
-      await expect(page.locator('.c-hero')).toBeVisible();
+    test('a change sent after a health worker recorded Treatment completed is refused: the sheet closes and the record shows "done"', async ({ page }) => {
+      const stub = await openRecord(page);
       await page.getByRole('button', { name: en('changeStage') }).click();
-      await expect(sheet(page).getByRole('radio')).toHaveCount(4);
-      await expect(sheet(page).getByRole('radio', { checked: true })).toHaveCount(0);
+      // Meanwhile, the health worker records Treatment completed.
+      stub.record.stage = 'done';
+      await sheet(page).getByRole('radio', { name: careStage.continuation.en }).click();
       await sheet(page).getByRole('button', { name: en('save') }).click();
       await expect(sheet(page)).toHaveCount(0);
-      expect(stub.writes.filter((w) => w.path === '/care/stage')).toEqual([]);
+      expect(stub.writes.filter((w) => w.path === '/care/stage').map((w) => w.body)).toEqual([{ stage: 'continuation' }]);
+      const card = page.locator('section[aria-labelledby="stage-h"]');
+      await expect(card.locator('.c-stage')).toHaveText(careStage.done.en);
+      await expect(card.getByText(en('doneByHw'))).toBeVisible();
+      await expect(page.getByRole('button', { name: en('changeStage') })).toHaveCount(0);
+      // Nothing to try again: no error line.
+      await expect(page.locator('[role="alert"]')).toHaveCount(0);
     });
   });
 });

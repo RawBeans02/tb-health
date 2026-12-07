@@ -156,6 +156,35 @@ describe("the patient's day: medicines, doses and the stage (5.3)", () => {
     expect(care.json.stage).toBe('done');
     expect(care.json.doses).toEqual([]);
   });
+
+  it("can't move off Treatment completed, whoever set it (MC37): 409 treatment_completed, with nothing written; a health worker still can", async () => {
+    const { db, raw, a, worker } = await world();
+    await addShare(db, { patientId: A } as unknown as PatientScope, W, 1, 'r');
+    expect((await worker('POST', `/worker/patients/${A}/stage`, { stage: 'done' })).status).toBe(201);
+    const state = () => ({
+      stages: raw.prepare('SELECT stage, set_by_role FROM stage_changes WHERE patient_id = ? ORDER BY created_at').all(A),
+      patient: raw.prepare('SELECT treatment_start_on, updated_at FROM patients WHERE user_id = ?').get(A),
+    });
+    const before = state();
+    expect(before.stages).toEqual([{ stage: 'done', set_by_role: 'worker' }]);
+    // Later the same day, so a touch would show.
+    vi.setSystemTime(manila('2026-11-20', '11:00'));
+    for (const stage of ['screening', 'testing', 'intensive', 'continuation']) {
+      expect([stage, await a('POST', '/care/stage', { stage })]).toEqual([stage, { status: 409, json: { error: { code: 'treatment_completed' } } }]);
+    }
+    // Its own "done" is still MC26's 422: the fields are checked first.
+    expect(await a('POST', '/care/stage', { stage: 'done' })).toEqual({ status: 422, json: { error: { code: 'validation', fields: { stage: 'invalid' } } } });
+    expect(state()).toEqual(before);
+    expect((await a('GET', '/care')).json.stage).toBe('done');
+    // A health worker moves them on, and the patient can change it again.
+    expect((await worker('POST', `/worker/patients/${A}/stage`, { stage: 'continuation' })).status).toBe(201);
+    expect((await a('POST', '/care/stage', { stage: 'intensive' })).status).toBe(201);
+    expect((await a('GET', '/care')).json.stage).toBe('intensive');
+    // A "done" a patient set before MC26 (the alpha's made-up rows) holds them too.
+    raw.prepare("INSERT INTO stage_changes (id, patient_id, stage, effective_on, set_by, set_by_role, created_at) VALUES ('madeUpStageDone', ?, 'done', '2026-11-20', ?, 'patient', ?)").run(A, A, Date.now() + 1);
+    expect((await a('POST', '/care/stage', { stage: 'continuation' })).status).toBe(409);
+    expect((await a('GET', '/care')).json.stage).toBe('done');
+  });
 });
 
 describe('the month and the records (5.3)', () => {

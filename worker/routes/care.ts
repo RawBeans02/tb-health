@@ -189,7 +189,8 @@ const PATIENT_STAGES = STAGES.filter((stage) => stage !== 'done');
 /**
  * POST /care/stage: from today (plan 5.3; decision 4, D4: patients may change their own). A
  * patient's "done" is refused as a stage they can't choose, 422 `stage: invalid` (MC26); a health
- * worker sets it through POST /worker/patients/{pid}/stage.
+ * worker sets it through POST /worker/patients/{pid}/stage. While "done" is in force, any change
+ * is refused, 409 `treatment_completed` (MC37): only a health worker moves the patient off it.
  */
 export async function postStage(ctx: Ctx): Promise<Response> {
   const fields = new Fields(ctx.body, ['stage']);

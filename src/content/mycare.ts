@@ -153,6 +153,8 @@ export const myCare = {
   // Who added each medicine and visit (MC37), in its row's date or times line.
   byYou: { en: "Added by you", fil: "Ikaw ang nagdagdag", origin: 'decision', src: ['decision:MC37', 'decision:MC37'], flags: ['FIL-REVIEW', 'REVIEW'], note: "A medicine or a visit the patient added: the owner's English (MC37); the lead's Filipino draft, for the Filipino review." },
   byHw: { en: "Added by your health worker", fil: "Ang health worker mo ang nagdagdag", origin: 'decision', src: ['decision:MC37', 'decision:MC37'], flags: ['FIL-REVIEW', 'REVIEW'], note: "A medicine or a visit a health worker added: the owner's English (MC37); the lead's Filipino draft, for the Filipino review." },
+  // A patient can't move off Treatment completed (MC37): in the stage card at "done", and in the stage sheet.
+  doneByHw: { en: "Your health worker records when your treatment is completed.", fil: "Ang health worker mo ang nagtatala kapag tapos na ang gamutan mo.", origin: 'decision', src: ['decision:MC37', 'decision:MC37'], flags: ['FIL-REVIEW', 'REVIEW'], note: "In place of Update my stage at Treatment completed, and under the stage sheet's four stages: the owner's English (MC37); the lead's Filipino draft, for the Filipino review." },
 } satisfies Dict;
 
 /** The stages (MyCare.dc.html STAGE; the Worker's labels.ts, STAGES). Provisional names (decision 3, C6). */

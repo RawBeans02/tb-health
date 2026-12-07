@@ -253,10 +253,6 @@ export async function undoDose(db: Db, scope: PatientScope, timeId: string, toda
 
 // --- Medicines and the stage (decision 4: patients may add both) -----------------------------
 
-/** The prototype sets the treatment start at the first medicine, or the first move into treatment (B6). */
-const startTreatment = (db: Db, scope: PatientScope, today: string): Stmt =>
-  db.prepare('UPDATE patients SET treatment_start_on = coalesce(treatment_start_on, ?2) WHERE user_id = ?1').bind(scope.patientId, today);
-
 export interface NewMedicine {
   name: string;
   amount: string | null;
@@ -329,16 +325,30 @@ export async function endMedicine(db: Db, scope: PatientScope, by: { userId: str
   throw new HttpError(422, 'validation', { ends_on: 'before_start' });
 }
 
-/** Sets the stage from today (plan 5.3): history is never rewritten (4.3). */
+/**
+ * Sets the stage from today (plan 5.3): history is never rewritten (4.3). A patient can't move off
+ * Treatment completed (MC37): while the stage in force today is `done`, whoever set it, their change
+ * is refused, 409 `treatment_completed`. One guarded insert, so a health worker's "done" that lands
+ * just before it still holds; the treatment start and the patient's touch follow only if it went
+ * in, so a refused change writes nothing and moves nothing. A health worker's change always goes in.
+ */
 export async function setStage(db: Db, scope: PatientScope, by: { userId: string; role: Role }, stage: Stage, today: string, now: number, also: Also = none): Promise<void> {
   const id = randomId();
-  await db.batch([
+  // The stage in force today, as stageOn works it out (worker/record.ts) and takeDose reads it.
+  const notDone = by.role === 'patient' ? " WHERE coalesce((SELECT stage FROM stage_changes WHERE patient_id = ?2 AND effective_on <= ?4 ORDER BY effective_on DESC, created_at DESC LIMIT 1), '') <> 'done'" : '';
+  const added = 'EXISTS (SELECT 1 FROM stage_changes WHERE id = ?3 AND patient_id = ?1)';
+  const results = await db.batch([
     ensure(db, scope, now),
-    db.prepare('INSERT INTO stage_changes (id, patient_id, stage, effective_on, set_by, set_by_role, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(id, scope.patientId, stage, today, by.userId, by.role, now),
+    db
+      .prepare(`INSERT INTO stage_changes (id, patient_id, stage, effective_on, set_by, set_by_role, created_at) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7${notDone} RETURNING id`)
+      .bind(id, scope.patientId, stage, today, by.userId, by.role, now),
     ...also(id),
-    ...(stage === 'intensive' || stage === 'continuation' ? [startTreatment(db, scope, today)] : []),
-    ...touchBy(db, scope, by, now),
+    // The prototype sets the treatment start at the first medicine, or the first move into treatment (B6).
+    ...(stage === 'intensive' || stage === 'continuation' ? [db.prepare(`UPDATE patients SET treatment_start_on = coalesce(treatment_start_on, ?2) WHERE user_id = ?1 AND ${added}`).bind(scope.patientId, today, id)] : []),
+    // The patient's touch (G2-13), as touchBy's, for a change that went in.
+    ...(by.role === 'patient' ? [db.prepare(`UPDATE patients SET updated_at = ?2 WHERE user_id = ?1 AND ${added}`).bind(scope.patientId, now, id)] : []),
   ]);
+  if (returned(results, 1).length === 0) throw new HttpError(409, 'treatment_completed');
 }
 
 // --- Consultations, results and questions --------------------------------------------------------
