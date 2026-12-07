@@ -39,6 +39,14 @@ The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
   - **Open:** the design boards; "your town" after Use my location; the amber; the Data page's chart.
   - **When:** right after the colours batch. The pilot's work comes first whenever both are waiting. The owner sees it in light and dark, in English and Filipino, before any release, and a release waits for the owner's yes.
   - **7 Dec 2026:** the owner set TB Health to finish by Sat 12 Dec (in Acc Admin's chat, about 12:20). The passed-date note is built first, on its own, since it keeps the list honest once nobody updates it. The rest of the map (about 3 to 5 builder-days) waits for the owner's word, and is cut if it can't fit.
+- **The fourth question** (the lead, 7 Dec 2026): "Build the rest of the clinic map, with checkpoints that drop it if it slips?", with the answers "Yes, build it" and "Keep it cut".
+- **The owner's answer:** "Yes, build it" (7 Dec 2026, by 14:49).
+  - The checkpoints: Part 1 by Wed 9 Dec at night, and both parts by Thu 10 Dec at night. Then come the lead's review, the owner's look and a release on Fri 11 Dec.
+  - A missed checkpoint drops the rest of the map. The passed-date note goes out either way.
+  - Later that day the owner moved the finish to Fri 11 Dec (in chat with the lead, by 15:10).
+- **The note's words** (the place page, under "Accreditation until"):
+  - the package's English, which the owner kept: "This date has passed. The list is from 30 September 2026, so check by phone that the clinic renewed its accreditation."
+  - the lead's Filipino, FIL-REVIEW: "Lumipas na ang petsang ito. Update noong 30 Setyembre 2026 ang listahan, kaya tumawag muna para kumpirmahin kung na-renew ng clinic ang accreditation nito."
 
 ### What this changes in earlier records
 - **Q12 (lapsed accreditations) and D24 (shown as listed until Q12):** Q12 is answered. A clinic whose accreditation date has passed shows the note, which the package's prompt supplied and the owner kept ("Yes, keep it"). D24 is replaced.

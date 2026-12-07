@@ -312,7 +312,7 @@ There is no CI: TB Health uses no GitHub Actions (V21, 11 Nov 2026), and every c
   - Leaflet bundled from npm instead of unpkg;
   - `?source=` dropped from the manifest (nothing reads it);
   - unused fields (`email`, `maps_url`, `source_row`, `region_as_listed`, per-row `source`) dropped from the published facility JSON (least data).
-- **D24** Lapsed accreditations are shown as listed, with their "Accreditation until" date (prototype), until Q12 is answered. *Replaced 7 Dec 2026* (V39): Q12 is answered, and a passed date also shows the passed-date note on the place page.
+- **D24** Lapsed accreditations are shown as listed, with their "Accreditation until" date (prototype), until Q12 is answered. *Replaced 6 Dec 2026* (V39): Q12 is answered, and a passed date also shows the passed-date note on the place page.
 - **D25** One English manifest; shortcut names stay English; shortcuts reach Filipino pages through the saved-choice redirect.
 
 ### 7.3 Open items I'm tracking but not resolving
