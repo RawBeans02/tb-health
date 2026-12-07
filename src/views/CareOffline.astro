@@ -3,8 +3,9 @@
 // language, at a care page's address when the network fails, since the care pages and the API
 // are never stored (T11). A care build precaches it (scripts/build-sw.mjs); it holds no data.
 // Laid out as the site's own offline page (Offline.astro), with its heading, and My care's line
-// in place of the lead. It uses the site's stylesheets only, never care.css: B23 keeps care-only
-// files out of the precache, and this page must work with nothing but the precache.
+// in place of the lead, then the emergency line (MC37). It uses the site's stylesheets only, never
+// care.css: B23 keeps care-only files out of the precache, and this page must work with nothing
+// but the precache.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { chrome } from '../content/chrome.ts';
 import { meta } from '../content/meta.ts';
@@ -25,6 +26,7 @@ const { lang } = Astro.props;
         <div class="notice-head">
           <h1 class="h1">{offline.h1[lang]}</h1>
           <p class="lede">{myCare.offline[lang]}</p>
+          <p class="footnote">{myCare.safety[lang]}</p>
         </div>
         <div class="notice-actions">
           <a class="btn btn--primary" href={href('home', lang)}>{chrome.nav_home[lang]}</a>

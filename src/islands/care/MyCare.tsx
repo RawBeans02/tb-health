@@ -3,8 +3,9 @@
 // server worked out (due, taken, missed, progress). One language's strings (B14).
 //
 // States (MC:42-75): loading, failed (errText with no answer, W30's line for a failure; Try
-// again), signed out, a health worker (docLede, with goDoctor to My patients), and the patient's
-// record. A signed-in account that can't open My care (an admin, no consent, an unverified or
+// again; the emergency line, MC37), signed out, a health worker (docLede, with goDoctor to My
+// patients), and the patient's record, where the emergency line also shows in How I feel and
+// Questions (MC37). A signed-in account that can't open My care (an admin, no consent, an unverified or
 // suspended worker) gets W4 (wrongRole).
 //
 // Sharing (phase D): the record's card lists who can see it, with Stop sharing, and the code
@@ -823,6 +824,8 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
         <button type="button" class="c-cap" onClick={retry}>
           {t.retry}
         </button>
+        {/* With no record to show, the emergency line still does, as in the other short states (MC37). */}
+        <p class="c-muted">{t.safety}</p>
       </div>
     );
   }
@@ -1037,6 +1040,8 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
           {!feelToday && r.feeling_last && <p class="c-muted c-wrap-any">{fill(t.feelLast, { d: fmtDate(r.feeling_last.feel_on, lang), x: feelNames(r.feeling_last) })}</p>}
           {feelToday?.flagged && <p class="c-err">{t.feelToday2}</p>}
           {feelToday && !feelToday.flagged && feelToday.items.some((item) => item !== 'fine') && <p class="c-muted c-16">{t.feelTellHw}</p>}
+          {/* The emergency line beside how they feel, as at the end of the page; not in the sheet (MC37). */}
+          <p class="c-safety">{t.safety}</p>
           <button type="button" class="c-cap c-start" onClick={() => open('feel', { items: feelToday ? feelToday.items.join(',') : '', note: feelToday?.note ?? '' })}>
             {feelToday ? t.feelEdit : t.feelAdd}
           </button>
@@ -1307,6 +1312,8 @@ export default function MyCare({ lang, t, stages, kinds, dow, feel, why, checked
           ) : (
             <p class="c-muted c-17">{t.qNote}</p>
           )}
+          {/* And beside the questions (MC37). */}
+          <p class="c-safety">{t.safety}</p>
           <button type="button" class="c-cap c-start" data-act="add-question" ref={addQuestion} onClick={() => open('question', { text: '' })}>
             {t.qAdd}
           </button>

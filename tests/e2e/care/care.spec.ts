@@ -47,7 +47,8 @@ test.describe('the record', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(en('h1'));
     await expect(page.getByText('Hello, Sample Patient')).toBeVisible();
     await expect(page.locator('.tb-banner > span')).toHaveText(en('banner'));
-    await expect(page.getByText(en('safety'))).toBeVisible();
+    // The end of the page's: the last of the line's copies, as How I feel and Questions repeat it (MC37).
+    await expect(page.getByText(en('safety')).last()).toBeVisible();
     await expect(page.locator('.c-dose .c-name')).toHaveText('Sample tablet');
     await expect(page.locator('.c-time').first()).toHaveText('6:00 AM');
     await expect(page.getByText('You missed a dose on Saturday, November 21')).toBeVisible();
@@ -63,10 +64,26 @@ test.describe('the record', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'fil');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(fil('h1'));
     await expect(page.locator('.tb-banner > span')).toHaveText(fil('banner'));
-    await expect(page.getByText(fil('safety'))).toBeVisible();
+    await expect(page.getByText(fil('safety')).last()).toBeVisible();
     await expect(page.getByRole('button', { name: fil('take') })).toBeVisible();
     expect(await axe(page)).toEqual([]);
   });
+
+  for (const lang of ['en', 'fil'] as const) {
+    test(`repeats the emergency line in How I feel and in Questions, but not in their sheets (MC37) (${lang})`, async ({ page }) => {
+      await openRecord(page, lang === 'en' ? '/care' : '/fil/care');
+      for (const card of ['feel-h', 'q-h']) await expect(page.locator(`section[aria-labelledby="${card}"]`).getByText(myCare.safety[lang])).toBeVisible();
+      // The two cards' and the end of the page's.
+      await expect(page.getByText(myCare.safety[lang])).toHaveCount(3);
+      for (const opener of [myCare.feelAdd[lang], myCare.qAdd[lang]]) {
+        await page.getByRole('button', { name: opener }).click();
+        await expect(sheet(page)).toBeVisible();
+        await expect(sheet(page).getByText(myCare.safety[lang])).toHaveCount(0);
+        await sheet(page).getByRole('button', { name: myCare.cancel[lang] }).click();
+        await expect(sheet(page)).toHaveCount(0);
+      }
+    });
+  }
 
   test("marks today's dose, then undoes it @phone", async ({ page }) => {
     const stub = await openRecord(page);
@@ -148,12 +165,15 @@ test.describe('the record', () => {
   });
 
   for (const lang of ['en', 'fil'] as const) {
-    test(`shows the failed state, and Try again loads it: a server failure gives W30's line, not the connection's (${lang})`, async ({ page }) => {
+    test(`shows the failed state, and Try again loads it: a server failure gives W30's line, not the connection's, and the emergency line (${lang})`, async ({ page }) => {
       const stub = await stubApi(page.context());
       stub.fail.set('/care', 503);
       await page.goto(lang === 'en' ? '/care' : '/fil/care');
       await expect(page.getByRole('alert')).toContainText(account.eUnavailable[lang]);
       await expect(page.getByRole('alert')).not.toContainText(myCare.errText[lang]);
+      // MC37: the emergency line on the failed view too.
+      await expect(page.getByRole('alert').getByText(myCare.safety[lang])).toBeVisible();
+      expect(await axe(page)).toEqual([]);
       stub.fail.delete('/care');
       await page.getByRole('button', { name: myCare.retry[lang] }).click();
       await expect(page.locator('.c-hero')).toBeVisible();
@@ -165,12 +185,13 @@ test.describe('the record', () => {
     test.use({ expectedErrors: [/^Failed to load resource/] });
 
     for (const lang of ['en', 'fil'] as const) {
-      test(`keeps "check your connection" (${lang})`, async ({ page }) => {
+      test(`keeps "check your connection", with the emergency line (${lang})`, async ({ page }) => {
         await stubApi(page.context());
         await page.route('**/api/v1/care', (route) => route.abort('internetdisconnected'));
         await page.goto(lang === 'en' ? '/care' : '/fil/care');
         await expect(page.getByRole('alert')).toContainText(myCare.errText[lang]);
         await expect(page.getByRole('alert')).not.toContainText(account.eUnavailable[lang]);
+        await expect(page.getByRole('alert').getByText(myCare.safety[lang])).toBeVisible();
       });
     }
   });
@@ -698,6 +719,21 @@ test.describe('signing up (C11)', () => {
   });
 });
 
+test.describe("My care's offline page (6.4, W15)", () => {
+  for (const [path, lang] of [
+    ['/care/offline', 'en'],
+    ['/fil/care/offline', 'fil'],
+  ] as const) {
+    test(`shows the emergency line after the offline line (MC37) (${lang})`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(offline.h1[lang]);
+      await expect(page.getByText(myCare.offline[lang])).toBeVisible();
+      await expect(page.locator('.notice-head > p')).toHaveText([myCare.offline[lang], myCare.safety[lang]]);
+      expect(await axe(page)).toEqual([]);
+    });
+  }
+});
+
 test.describe('with the service worker on', () => {
   test.use({ serviceWorkers: 'allow' });
   // In WebKit, Playwright can't route a service worker's own requests, so the stub can't answer
@@ -718,6 +754,8 @@ test.describe('with the service worker on', () => {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(offline.h1[lang]);
       await expect(page.getByText(myCare.offline[lang])).toBeVisible();
+      // MC37: the emergency line, from the precache alone.
+      await expect(page.getByText(myCare.safety[lang])).toBeVisible();
       await expect(page.locator('.c-hero, .c-form')).toHaveCount(0);
     }
     await page.context().setOffline(false);

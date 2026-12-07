@@ -825,6 +825,7 @@ The first admin isn't made through sign-up. A one-time seed command, run by the 
 - **Islands like the rest of the site:** three Preact islands (Account, MyCare, Patients) ported from the preview's `renderVals()` classes, as PLAN section 3 ports the other pages. Copy is in the typed EN/FIL dictionaries, with FIL-REVIEW and REVIEW flags.
 - **States:** loading (skeleton), failed (message and Try again) and empty are real states, as designed. The preview's `view` switch isn't shipped. My care's failed view, and My patients' list and record, say "check your connection" only when no answer came; for an answer that is a failure (a 5xx, the kill switch's 503) they show W30's line (G2-14).
 - **On every signed-in page:** the banner "Test version: don't enter real health information." (in the alpha) and the emergency line. The banner's copy is in HANDOFF; the line is the preview's `safety` string. A browser test checks both on every page.
+  - *As built after MC37:* My care repeats the line in the How I feel and Questions cards (not in their sheets), and shows it on its failed view. The offline page shows it after its own line.
 - **`noindex` on every `/care` page,** in all builds.
 - **My patients keeps the record and each sheet on their patient (G2-6):**
   - On a wide screen, the record the page opened by itself stays open, by the patient's id, while that patient is in the list, whatever a reload, a re-sort or a chip does. Only once they've left the list (DB22) does the first row open. A phone still opens on the list.
@@ -905,7 +906,7 @@ The first admin isn't made through sign-up. A one-time seed command, run by the 
 Today's `src/sw.ts` caches **every same-origin page** (network first) and **every other same-origin GET** (stale-while-revalidate). Left as is, it would save API answers and signed-in pages. Before any API exists:
 - **Not cached:** a `NetworkOnly` route for `/api/*`, `/care*` and `/fil/care*`, registered before the page route. Workbox routes handle GET only by default, so writes already pass straight through.
 - **Not precached:** `precachePages` in `src/lib/offline.ts` leaves the care pages out.
-- **Offline:** a care page shows a short bilingual "My care needs a connection" page, precached, with no data in it.
+- **Offline:** a care page shows a short bilingual "My care needs a connection" page, precached, with no data in it. It ends with the emergency line (MC37).
 - **Headers:** API answers send `Cache-Control: no-store`. The `/care` HTML sends it too, via `_headers`.
 - **Nothing stored on the device** but `tbph-lang`. Records live only in the island's memory.
 - **Log out:**

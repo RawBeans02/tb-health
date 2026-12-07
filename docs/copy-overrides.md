@@ -231,3 +231,6 @@ The owner made design v3 the design to build (V24) and asked for the Learn figur
 ### MC20: correcting an entry (2 December 2026)
 - The owner's English and the lead's Filipino drafts, quoted in `docs/decisions.md` MC20: `myCare.removeH` (W77), `myCare.removeText` (W78) and `myCare.removeFix` (W79) for the patient's confirmation sheet, and `myPatients.removeH` (W80) and `myPatients.removeText` (W81) for a health worker's, for their own note.
 - **No design source:** the design has no control for correcting a visit, a result or a question (`MyCare.dc.html` sets `canRemove: false` on them), and no confirmation for any removal. The row's control and the sheet's confirm button are the design's "Remove" (`myCare.remove`). My patients takes that string from My care's dictionary, and W2 (`myCare.eMark`) for a failure, as it already takes W1 (`myCare.eSave`); it has no copy of "Remove" of its own. Its sheet's Cancel is its own (`myPatients.cancel`).
+
+### MC37: the pilot's part 2 (7 December 2026)
+- **The emergency line repeats:** `myCare.safety`, in the design's words, also shows in the How I feel and Questions cards (not in their sheets), on My care's failed view and on its offline page.
