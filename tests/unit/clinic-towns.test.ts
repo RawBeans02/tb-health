@@ -151,6 +151,16 @@ describe('the join (prepare-data joinTowns)', () => {
     });
   });
 
+  it("offers the same counts in the Find pages' region filter (task 3)", async () => {
+    const { filterPlaces, NO_FILTERS, regionOptions } = await import('../../src/lib/core/places.ts');
+    const places = joined.rows.map((row) => prepare(row));
+    const counts = Object.fromEntries(regionOptions(places).map((r) => [r.name, filterPlaces(places, { ...NO_FILTERS, region: r.code }, null, true).rows.length]));
+    const table: Record<string, number> = {};
+    for (const row of joined.rows) table[row.doh_region!] = (table[row.doh_region!] ?? 0) + 1;
+    expect(counts).toEqual(table);
+    expect(Object.keys(counts)).toHaveLength(18);
+  });
+
   it('joins the 93-row sample the same way, with no failures', () => {
     const s = join(sample);
     expect(s.failures).toEqual([]);

@@ -17,6 +17,12 @@ export interface PlaceFilters {
 
 export const NO_FILTERS: PlaceFilters = { q: '', svc: '', region: '', prov: '', sector: '' };
 
+/**
+ * A place's region on the Find pages: DOH's (V39, data/clinic-towns.json), or PhilHealth's for a
+ * row without one (synthetic). Call and the Data page's chart keep PhilHealth's (`code`).
+ */
+export const regionOf = (p: Place): string => p.dohCode || p.code;
+
 export interface Listed {
   p: Place;
   d: number | null;
@@ -31,7 +37,7 @@ export function filterPlaces(list: readonly Place[], f: PlaceFilters, origin: Po
   const tokens = norm(f.q).split(' ').filter(Boolean);
   const base = list.filter(
     (p) =>
-      (!f.region || p.code === f.region) &&
+      (!f.region || regionOf(p) === f.region) &&
       (!f.prov || p.prov === f.prov) &&
       (!f.sector || (f.sector === 'gov') === p.gov) &&
       tokens.every((t) => contains(p.key, t)),
@@ -48,16 +54,19 @@ export function filterPlaces(list: readonly Place[], f: PlaceFilters, origin: Po
   return { rows, noXray };
 }
 
-/** Regions in the list, by name. */
+/** Regions in the list, by name: DOH's names, where a place has one (V39). */
 export function regionOptions(list: readonly Place[]): { code: string; name: string }[] {
   const byCode = new Map<string, string>();
-  for (const p of list) if (!byCode.has(p.code)) byCode.set(p.code, p.region || p.code);
+  for (const p of list) {
+    if (p.dohRegion) byCode.set(p.dohCode, p.dohRegion);
+    else if (!byCode.has(p.code)) byCode.set(p.code, p.region || p.code);
+  }
   return [...byCode].map(([code, name]) => ({ code, name })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** Provinces and cities, within a region when one is chosen. */
 export function provinceOptions(list: readonly Place[], region: string): string[] {
-  return [...new Set(list.filter((p) => !region || p.code === region).map((p) => p.prov).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  return [...new Set(list.filter((p) => !region || regionOf(p) === region).map((p) => p.prov).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
 
 /** Filters counted on the "Filters (n)" button: search, region, province and type (not the service). */

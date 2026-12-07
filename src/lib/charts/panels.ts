@@ -41,6 +41,8 @@ export interface Panel {
   id: string;
   takeaway?: string;
   caption?: string;
+  /** A second caption line, under the first (d14, V40). */
+  caption2?: string;
   source?: string;
   srcLinks?: { name: string; url: string; sep: string }[];
   svgs?: Chart[];
@@ -187,7 +189,7 @@ export function buildPanels(d: any, lang: Lang, cw: number, wide: boolean, state
         caption = (f.sample ? fill(tx.d14_sample, { n: String(f.n), r: String(has.length) }) : '') + (none.length ? tx.d14_8 + none.map((r: any) => r.name).join('; ') + '.' : '');
         tables = [tbl(t1, [tx.d12_6, tx.d14_9], has.map((r: any) => [r.name, fmt(r.n)]).concat(none.map((r: any) => [r.name, tx.d14_10])))];
       }
-      out.push({ id: 'd14', th: light, takeaway: tx.d15_1, caption, svgs, tables,
+      out.push({ id: 'd14', th: light, takeaway: tx.d15_1, caption, caption2: tx.d14_doh, svgs, tables,
         source: tx.d15_2 }); }
 
     { const m = d.end_tb_milestones;

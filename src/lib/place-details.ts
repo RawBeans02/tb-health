@@ -19,7 +19,8 @@ export function placeDetails(p: Place, t: Labels, lang: Lang): { label: string; 
   return [
     { label: t.hoursLabel, value: p.hours || t.hoursNotListed },
     ...(p.phone ? [{ label: t.phoneLabel, value: p.phone }] : []),
-    { label: t.regionLabel, value: p.region || p.code },
+    // DOH's region (V39, V40), or PhilHealth's for a row without one (synthetic).
+    { label: t.regionLabel, value: p.dohRegion || p.region || p.code },
     ...(ISO_DATE.test(p.accr) ? [{ label: t.accrLabel, value: formatDate(p.accr, lang) }] : []),
   ];
 }

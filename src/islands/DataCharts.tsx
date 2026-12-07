@@ -126,6 +126,7 @@ function PanelView({ p, title, tx, top, open, toggle, measure }: { p: Panel; tit
         <ChartFigure key={i} g={g} />
       ))}
       {p.caption && <p class="panel-caption">{p.caption}</p>}
+      {p.caption2 && <p class="panel-caption">{p.caption2}</p>}
       <p class="panel-source">
         {p.source} <Links list={p.srcLinks ?? []} />
       </p>

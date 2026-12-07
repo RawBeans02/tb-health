@@ -242,6 +242,16 @@ export const charts = {
   d20_title: ui("Regional snapshots", "Mga sulyap mula sa mga rehiyon", file),
   months: { en: 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec', fil: 'Ene Peb Mar Abr May Hun Hul Ago Set Okt Nob Dis', origin: 'ui', src: ['derived', 'derived'], flags: ['FIL-REVIEW'], note: 'The prototype month arrays (Data.dc.html, monthly chart), joined by spaces.' },
   d13_caption: ui('Lab-confirmed lung TB per 100,000 adults. Lines: 95% confidence intervals. Dashed line: all adults, {n} per 100,000.', 'Lung TB na nakumpirma sa laboratoryo bawat 100,000 nasa hustong gulang. Guhit: 95% confidence interval. Putol-putol na guhit: lahat ng nasa hustong gulang, {n} bawat 100,000.', file),
+  // V40: under the chart's caption. The chart keeps PhilHealth's grouping (region-counts.json); Find
+  // TB care shows DOH's regions, so Western Visayas is 133 here and 98 there.
+  d14_doh: {
+    en: "Regions here are as PhilHealth groups them. Find TB care uses DOH's regions, so some counts differ.",
+    fil: 'Ang mga rehiyon dito ay ayon sa pagpapangkat ng PhilHealth. Mga rehiyon ng DOH ang gamit sa Hanapin ang gamutan, kaya iba ang ilang bilang.',
+    origin: 'ui',
+    src: ['decision:V40', 'decision:V40'],
+    flags: ['FIL-REVIEW'],
+    note: "V40 (7 Dec 2026): the design chat's second caption line for the clinics-per-region chart, under today's caption. The chart keeps PhilHealth's grouping; the Find pages use DOH's regions (data/clinic-towns.json).",
+  },
   d14_sample: ui('Sample list: {n} clinics from {r} regions, until the full PhilHealth list is loaded. ', 'Halimbawang listahan: {n} clinic mula sa {r} rehiyon, habang wala pa ang buong listahan ng PhilHealth. ', file),
   d16_positivity: ui('Positivity: {pos} of {tests} rapid tests in {year} found TB ({pct}%).', 'Positivity: {pos} sa {tests} na mabilis na test noong {year} ang nakakita ng TB ({pct}%).', file),
   d16_testsIn: ui('rapid tests in {year}', 'mabilis na test noong {year}', file),

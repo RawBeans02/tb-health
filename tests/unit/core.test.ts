@@ -437,4 +437,40 @@ describe('filterPlaces (Places)', () => {
     expect(provinceOptions(list, 'R2')).toEqual(['Beta']);
     expect(activeFilters({ ...NO_FILTERS, q: ' x ', region: 'R1', svc: 'test' })).toBe(2);
   });
+
+  it("filters and names regions by DOH's regions where a place has one (V39, V40)", async () => {
+    const { filterPlaces, NO_FILTERS, provinceOptions, regionOf, regionOptions } = await import('../../src/lib/core/places.ts');
+    // PhilHealth groups Gamma under R6; DOH puts it in NIR. A synthetic row without DOH fields keeps R6.
+    const doh = { doh_region_code: 'NIR', doh_region: 'Negros Island (NIR)' };
+    const mixed = [
+      prepare(row({ id: 'W1', region_code: 'R6', region: 'Region VI', province_or_city_group: 'Delta' })),
+      prepare(row({ id: 'X1', region_code: 'R6', region: 'Region VI', province_or_city_group: 'Gamma', ...doh })),
+      prepare(row({ id: 'X2', region_code: 'R7', region: 'Region VII', province_or_city_group: 'Gamma', ...doh })),
+    ];
+    expect(mixed.map(regionOf)).toEqual(['R6', 'NIR', 'NIR']);
+    const ids = (region: string) => filterPlaces(mixed, { ...NO_FILTERS, region }, null, true).rows.map((r) => r.p.id);
+    expect(ids('NIR')).toEqual(['X1', 'X2']);
+    expect(ids('R6')).toEqual(['W1']);
+    expect(ids('R7')).toEqual([]);
+    expect(regionOptions(mixed)).toEqual([
+      { code: 'NIR', name: 'Negros Island (NIR)' },
+      { code: 'R6', name: 'Region VI' },
+    ]);
+    expect(provinceOptions(mixed, 'NIR')).toEqual(['Gamma']);
+    expect(provinceOptions(mixed, 'R6')).toEqual(['Delta']);
+    // A DOH name wins over a fallback name seen first for the same code.
+    const named = [
+      prepare(row({ id: 'A', region_code: 'NCR', region: 'NCR' })),
+      prepare(row({ id: 'B', region_code: 'NCR', region: 'NCR', doh_region_code: 'NCR', doh_region: 'Metro Manila (NCR)' })),
+    ];
+    expect(regionOptions(named)).toEqual([{ code: 'NCR', name: 'Metro Manila (NCR)' }]);
+  });
+
+  it("shows DOH's region name on the place page, else the row's own (V40)", () => {
+    const labels = { hoursLabel: 'Hours', hoursNotListed: 'Not listed', phoneLabel: 'Phone', regionLabel: 'Region', accrLabel: 'Until' };
+    const region = (p: ReturnType<typeof prepare>) => placeDetails(p, labels, 'en').find((d) => d.label === 'Region')?.value;
+    expect(region(prepare(row({ region_code: 'R6', region: 'Region VI', doh_region_code: 'NIR', doh_region: 'Negros Island (NIR)' })))).toBe('Negros Island (NIR)');
+    expect(region(prepare(row({ region_code: 'R6', region: 'Region VI' })))).toBe('Region VI');
+    expect(region(prepare(row({ region_code: 'R6' })))).toBe('R6');
+  });
 });

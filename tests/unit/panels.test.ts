@@ -61,6 +61,15 @@ describe('buildPanels', () => {
     const d14 = buildPanels(data, 'en', 640, true, state(), pick(charts, 'en')).find((p) => p.id === 'd14')!;
     expect(d14.caption).toContain('Sample list: 93 clinics from 2 regions');
   });
+
+  it("d14 keeps PhilHealth's grouping and says so in a second caption line (V40)", () => {
+    for (const lang of ['en', 'fil'] as const) {
+      const d14 = buildPanels(data, lang, 640, true, state(), pick(charts, lang)).find((p) => p.id === 'd14')!;
+      expect(d14.caption2).toBe(charts.d14_doh[lang]);
+    }
+    expect(charts.d14_doh.en).toBe("Regions here are as PhilHealth groups them. Find TB care uses DOH's regions, so some counts differ.");
+    expect(buildPanels(data, 'en', 640, true, state(), pick(charts, 'en')).filter((p) => p.caption2).map((p) => p.id)).toEqual(['d14']);
+  });
 });
 
 describe('chart colours are tokens (step 15.2, V7)', () => {
