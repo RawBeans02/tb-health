@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { buildClinicTowns, decodeTowns, DOH_REGIONS, insideTown } from '../../scripts/import-clinic-towns.mjs';
 import { assignPlaceIds, joinTowns, nameCheck, regionCounts, townLabels } from '../../scripts/prepare-data.mjs';
 import { prepare, type FacilityRow } from '../../src/lib/core/facility.ts';
-import { buildGazetteer, km, type GazEntry } from '../../src/lib/core/geo.ts';
+import { buildGazetteer, km, matchPlace, type GazEntry } from '../../src/lib/core/geo.ts';
 
 type Row = FacilityRow & { source_row?: number };
 interface Entry {
@@ -235,7 +235,15 @@ describe('typed places (the gazetteer) with the town points', () => {
       expect(inTown.length * 2).toBeGreaterThanOrEqual(clinics.length);
       expect([g.lat, g.lng]).toEqual([inTown[0].lat, inTown[0].lng]);
     }
-    expect(after.filter((g) => g.kind === 'prov').every((g) => !g.town)).toBe(true);
+    // A province has none, except a city group named as a city with all its clinics in one town.
+    expect(after.filter((g) => g.kind === 'prov' && g.town).map((g) => [g.name, g.town])).toEqual([
+      ['City of Manila', MANILA],
+      ['Lapu-Lapu City', '0731100000'],
+      ['Malabon City', '1380400000'],
+      ['Navotas City', '1380900000'],
+      ['San Juan City', '1381400000'],
+      ['Taguig City', '1381500000'],
+    ]);
   });
 
   it("puts the City of Manila's 15 districts in one town", () => {
@@ -254,6 +262,46 @@ describe('typed places (the gazetteer) with the town points', () => {
       expect(city(after, name, prov).town).toBe(clinics[0].town_code);
     }
     expect(city(after, 'Rizal (Marcos)', 'Palawan').town).toBe('1705301000'); // Aborlan
+  });
+
+  it('finds the same place for each typed text as before: every label, and addresses in Metro Manila (the 30 km rule)', () => {
+    const same = (text: string) => expect([text, matchPlace(text, after)?.label ?? null]).toEqual([text, matchPlace(text, before)?.label ?? null]);
+    for (const g of after) same(g.label);
+    for (const text of [
+      // place-match.test.ts's texts with "Metro Manila", "NCR" or ", Manila", where the first reading's place is
+      // checked against the City of Manila's: 30 km, or the 25 km ring.
+      'Diliman, Quezon, Metro Manila',
+      'East Avenue, Diliman, Brgy. Pinyahan, Quezon, Metro Manila',
+      'Diliman, Quezon, NCR',
+      'Quezon Ave., Metro Manila',
+      'Makati Ave., Metro Manila',
+      'Pasig Blvd, Pasig, Metro Manila',
+      '425 Pasig Blvd., Brgy. Bagong Ilog, Pasig, Metro Manila',
+      'Caloocan Ave., Caloocan, Metro Manila',
+      'Brgy. Caloocan, Caloocan, Metro Manila',
+      'Cubao, Metro Manila',
+      'BGC, Metro Manila',
+      'Alabang, Metro Manila',
+      'Brgy. Bagumbayan, Metro Manila',
+      'Quezon City, Metro Manila',
+      'Brgy. San Jose, Quezon',
+      'Cubao, Quezon',
+      'Brgy. San Isidro, Rizal, Metro Manila',
+      'Brgy. Malate, Metro Manila',
+      'Pasig, Santa Lucia, Metro Manila',
+      'Makati, Manila',
+      'Brgy. San Isidro, Marikina, Manila',
+      '123 Mabini St., Malate, Manila',
+      'Dagupan Health Center, Tondo, Manila',
+      'San Miguel City of Manila',
+      'Brgy. 105, Ermita',
+      'Manila',
+      'Metro Manila',
+      'NCR',
+      'Taguig',
+      'Brgy. Western Bicutan, Taguig',
+    ])
+      same(text);
   });
 
   it("doesn't move any place across matchPlace's 25 km ring around the City of Manila", () => {

@@ -4,13 +4,17 @@
 // emptied field doesn't reuse an old location fix (Q4), and the referral note shows only
 // when no confirmed X-ray site exists at all (Q13, README:293).
 import { offers, type Place, type Service } from './facility.ts';
-import { km, matchPlace, type GazEntry, type Point } from './geo.ts';
+import { km, matchPlace, placeKey, type GazEntry, type Point } from './geo.ts';
 import { contains, norm } from './text.ts';
 
 /** Where the route starts: the visitor's location, a matched city or province, or unmatched text. */
 export type Origin =
   | (Point & { gps: true })
-  /** `town`: the typed place's PSGC town, when it is a city or town (V39, V40); none for a province. */
+  /**
+   * `town`: the typed place's PSGC town, when it is a city or town (V39, V40); none for a province.
+   * A city group's town ("Manila", "Taguig City") only when typed by its own name, not when the
+   * text only lands there ("Cubao, Metro Manila" plans from the City of Manila, but isn't in it).
+   */
   | (Point & { gps?: false; prov: string; label: string; town?: string })
   | { text: string; label: string };
 
@@ -35,7 +39,15 @@ export function resolveOrigin({ text, gps, myLocation }: OriginInput, gaz: reado
   if (gps && isMine) return { lat: gps.lat, lng: gps.lng, gps: true };
   if (!typed || isMine) return null;
   const g = matchPlace(typed, gaz);
-  return g ? { lat: g.lat, lng: g.lng, prov: g.prov, label: g.label, ...(g.town ? { town: g.town } : {}) } : { text: typed, label: typed };
+  if (!g) return { text: typed, label: typed };
+  const town = g.town && (g.kind === 'city' || byOwnName(typed, g)) ? g.town : undefined;
+  return { lat: g.lat, lng: g.lng, prov: g.prov, label: g.label, ...(town ? { town } : {}) };
+}
+
+/** The text is the place's name or label, perhaps with ", Metro Manila" or ", NCR" after it. */
+function byOwnName(typed: string, g: GazEntry): boolean {
+  const t = placeKey(typed.replace(/,\s*(metro manila|ncr)\s*$/i, ''));
+  return t === g.key || t === g.key2 || t === g.full || g.aka.includes(t);
 }
 
 export interface Candidate {

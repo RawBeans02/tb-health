@@ -158,7 +158,7 @@ export function createMap(L: LeafletApi, el: HTMLElement): PlacesMap {
   const Renderer = rendererClass(L) as unknown as typeof L.Canvas;
   const map = L.map(el, { scrollWheelZoom: false, dragging: !matchMedia('(pointer: coarse)').matches, renderer: new Renderer(), preferCanvas: true, zoomAnimation: !still, fadeAnimation: !still, markerZoomAnimation: !still });
   // The count in the site's own font, 700 at 11px, as the prototype's .cnt.
-  const Pin = pinClass(L, `700 11px ${getComputedStyle(el).fontFamily}`) as unknown as new (latlng: Leaflet.LatLngExpression, options: Leaflet.CircleMarkerOptions & { count: number }) => Leaflet.CircleMarker;
+  const Pin = pinClass(L, `700 11px ${getComputedStyle(document.body).fontFamily}`) as unknown as new (latlng: Leaflet.LatLngExpression, options: Leaflet.CircleMarkerOptions & { count: number }) => Leaflet.CircleMarker;
   const Tiles = tileLayerClass(L) as unknown as typeof L.TileLayer;
   new Tiles('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 18,

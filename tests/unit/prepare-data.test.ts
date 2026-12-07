@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   assignPlaceIds,
   compareIds,
+  joinTowns,
   placeKey,
   regionCounts,
   slim,
@@ -13,6 +14,7 @@ import {
   validateClaims,
   validateFacilities,
 } from '../../scripts/prepare-data.mjs';
+import { km } from '../../src/lib/core/geo.ts';
 
 const sample = JSON.parse(readFileSync('data/tb-dots-facilities-SAMPLE.json', 'utf8'));
 const claims = JSON.parse(readFileSync('data/claims.json', 'utf8'));
@@ -181,13 +183,32 @@ describe('worstFullFacilities (step 15.4)', () => {
     expect(moved.some((r: { phone?: string }) => !String(r.phone ?? '').trim())).toBe(true);
   });
 
-  it('changes only where the worst rows are: just north of the point given, marked synthetic', () => {
+  it('changes only where the worst rows are: on the point given, marked synthetic', () => {
     for (const r of moved) {
       const original = real.find((x: { id: string }) => x.id === r.id);
       expect({ ...r, lat: original.lat, lng: original.lng, geo_precision: original.geo_precision }).toEqual(original);
-      expect(r.lat - at.lat).toBeGreaterThan(0);
-      expect(r.lat - at.lat).toBeLessThan(0.001);
-      expect(r.lng).toBe(at.lng);
+      expect([r.lat, r.lng]).toEqual([at.lat, at.lng]);
     }
+  });
+
+  it("with the town points (V39): drops only the town code, so the moved rows lead Home's route and leave their towns' pins", () => {
+    // What the build gives it: the joined list, where Quezon City's own clinics sit on its point too.
+    const joined = joinTowns(real, JSON.parse(readFileSync('data/clinic-towns.json', 'utf8'))).rows;
+    const quezonCity = joined.find((r: { city_municipality: string }) => r.city_municipality === 'Quezon City');
+    const here = { lat: quezonCity.lat, lng: quezonCity.lng };
+    const worst = worstFullFacilities(joined, here);
+    const movedJoined = worst.filter((r: { geo_precision?: string }) => r.geo_precision === 'synthetic');
+    expect(movedJoined.map((r: { id: string }) => r.id)).toEqual(moved.map((r: { id: string }) => r.id));
+    for (const r of movedJoined) {
+      const original = joined.find((x: { id: string }) => x.id === r.id);
+      const kept = { ...original, lat: here.lat, lng: here.lng, geo_precision: 'synthetic' };
+      delete kept.town_code;
+      expect(r).toEqual(kept);
+      expect(r.town).toBe(original.town);
+    }
+    // Home's route sorts by distance, keeping the list's order on a tie: the moved rows come first.
+    const byDistance = worst.filter((r: { lat: number | null }) => r.lat !== null).sort((a, b) => km(here, a) - km(here, b));
+    expect(byDistance.slice(0, movedJoined.length)).toEqual(movedJoined);
+    expect(worst.filter((r: { town_code?: string; lat: number; lng: number }) => r.town_code && km(here, r) === 0).length).toBeGreaterThan(0);
   });
 });

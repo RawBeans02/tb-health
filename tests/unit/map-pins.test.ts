@@ -71,8 +71,9 @@ describe('townPins', () => {
     expect(real).toHaveLength(1256);
     expect(real.reduce((n, pin) => n + pin.places.length, 0)).toBe(2097);
     for (const pin of real) expect(new Set(pin.places.map((p) => p.townCode))).toEqual(new Set([pin.places[0].townCode]));
-    // The counts the boards' sizes come from: how many pins carry a count, and how many are at 17 px.
-    expect(real.filter((pin) => pin.r >= COUNT_RADIUS).length).toBeGreaterThan(0);
+    // Unfiltered: 19 towns with 10 places or more carry a count; one, Quezon City (74), is at 17 px.
+    expect(real.filter((pin) => pin.r >= COUNT_RADIUS)).toHaveLength(19);
+    expect(real.filter((pin) => pin.r === 17).map((pin) => [pin.places[0].town, pin.places.length])).toEqual([['Quezon City', 74]]);
     expect(real.every((pin, i) => i === 0 || real[i - 1].r >= pin.r)).toBe(true);
   });
 });

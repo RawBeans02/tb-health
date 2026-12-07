@@ -1,6 +1,7 @@
 // Your town first (V40; the lead's brief, task 7). With a typed town, its places come first,
 // marked by town code, never by name; then the others by distance between town points, then by
-// name. A typed province, or "Use my location", marks none.
+// name. A typed province, or "Use my location", marks none; a city group in one town ("Manila")
+// only when typed by its own name.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { joinTowns } from '../../scripts/prepare-data.mjs';
@@ -101,6 +102,23 @@ describe('with the full list (data/clinic-towns.json)', () => {
       const others = result.rows.filter((r) => r.p.city === 'San Jose' && r.p.townCode !== g.town);
       expect(others.length).toBeGreaterThan(0);
       expect(others.every((r) => !r.here && r.d !== null && r.d > 0)).toBe(true);
+    }
+  });
+
+  it('typed by its own name, a city group in one town is that town: "Manila", "Taguig City"', () => {
+    const typedTown = (text: string) => {
+      const origin = resolveOrigin({ text, gps: null, myLocation: [] }, data.gaz);
+      const result = filterPlaces(data.list, NO_FILTERS, origin && isPoint(origin) ? origin : null, true);
+      return { label: origin && 'label' in origin ? origin.label : null, town: origin && 'town' in origin ? origin.town : undefined, townFirst: result.townFirst, here: result.rows.filter((r) => r.here).length };
+    };
+    const MANILA = { label: 'City of Manila', town: '1380600000', townFirst: true, here: 54 };
+    for (const text of ['Manila', 'manila', 'City of Manila', 'Manila, Metro Manila']) expect([text, typedTown(text)]).toEqual([text, MANILA]);
+    expect(typedTown('Taguig City')).toEqual({ label: 'Taguig City', town: '1381500000', townFirst: true, here: 41 });
+    expect(typedTown('Taguig City, NCR')).toEqual({ label: 'Taguig City', town: '1381500000', townFirst: true, here: 41 });
+    expect(typedTown('San Juan City')).toEqual({ label: 'San Juan City', town: '1381400000', townFirst: true, here: 9 });
+    // A text that only lands on the City of Manila (the Metro Manila reading) isn't in it: no town, distances for all.
+    for (const text of ['Metro Manila', 'Cubao, Metro Manila', 'BGC, Metro Manila', 'Alabang, Metro Manila', 'Brgy. Bagumbayan, Metro Manila']) {
+      expect([text, typedTown(text)]).toEqual([text, { label: 'City of Manila', town: undefined, townFirst: false, here: 0 }]);
     }
   });
 

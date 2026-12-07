@@ -382,14 +382,21 @@ export function worstRows(rows) {
 }
 
 /**
- * The full list with the worst rows first, moved about 11 m apart just north of `at` (Quezon
- * City's point in the gazetteer) and marked `synthetic`, so Home's demo search routes to them
- * and Places lists them first. Nothing else changes: their ids, so their place pages, stay.
+ * The full list with the worst rows first, moved onto `at` (Quezon City's point in the gazetteer)
+ * and marked `synthetic`, so Home's demo search routes to them and Places lists them first. Since
+ * the town points (V39), Quezon City's own clinics sit on that point too: at the same distance, the
+ * list's order puts the moved rows first. A moved row keeps its town's name and DOH region but not
+ * its town code, so its town's pin on the map stays in its town. Nothing else changes: their ids,
+ * so their place pages, stay.
  */
 export function worstFullFacilities(rows, at) {
   const worst = worstRows(rows);
   const round = (x) => Math.round(x * 1e5) / 1e5;
-  const moved = worst.map((row, i) => ({ ...row, lat: round(at.lat + (i + 1) * 0.0001), lng: round(at.lng), geo_precision: 'synthetic' }));
+  const moved = worst.map((row) => {
+    const out = { ...row, lat: round(at.lat), lng: round(at.lng), geo_precision: 'synthetic' };
+    delete out.town_code;
+    return out;
+  });
   return [...moved, ...rows.filter((row) => !worst.includes(row))];
 }
 
@@ -490,7 +497,7 @@ function writeWorst(published, gazEntries, { wanted, real }) {
     const facilities = worstFullFacilities(published.facilities, at);
     const moved = facilities.filter((row) => row.geo_precision === 'synthetic').length;
     const bytes = writeJson(out.worst, { ...published, meta: { ...published.meta, worst: true }, facilities });
-    console.log(`prepare-data: worst-case list (dev and npm run build:worst only) → ${relative(root, out.worst)} ${kb(bytes.length)}: ${moved} worst rows first, moved next to ${WORST_NEAR}`);
+    console.log(`prepare-data: worst-case list (dev and npm run build:worst only) → ${relative(root, out.worst)} ${kb(bytes.length)}: ${moved} worst rows first, moved onto ${WORST_NEAR}'s point`);
     return;
   }
   if (wanted) console.warn('prepare-data: --with-worst needs the real list; no worst-case list written.');

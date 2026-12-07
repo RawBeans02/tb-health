@@ -24,7 +24,9 @@ export interface GazEntry extends Point {
   kind: 'city' | 'prov';
   /**
    * A city's PSGC town (V39): the town most of its clinics are in; on a tie, the first listed
-   * clinic's. None for a province, or for a city whose clinics have no town (synthetic rows).
+   * clinic's. None for a city whose clinics have no town (synthetic rows), nor for a province,
+   * except a city group named as a city whose clinics are all in one town ("City of Manila",
+   * "Taguig City"): resolveOrigin carries that one only when it is typed by its own name.
    */
   town?: string;
   /** Normalised abbreviations that also find it ("qc"), from data/place-abbreviations.json. */
@@ -39,6 +41,9 @@ export interface GazEntry extends Point {
 
 export type GazBase = Pick<GazEntry, 'name' | 'prov' | 'kind' | 'lat' | 'lng' | 'town'> & { aka?: string[] };
 
+/** A city group named as a city: "City of Manila", "Taguig City" (not a province). */
+const CITY_GROUP = /^city of | city$/i;
+
 /**
  * One entry per city at the mean of its clinics' pins (owner decision, 4 Nov 2026; the
  * prototype used the first clinic's pin, so the nearest read "about 1 km"). Since the town points
@@ -46,7 +51,8 @@ export type GazBase = Pick<GazEntry, 'name' | 'prov' | 'kind' | 'lat' | 'lng' | 
  * takes the town most of them are in (on a tie, the first listed clinic's) and sits at its point:
  * the mean, for a city in one town. Plus one per
  * province at the mean of its cities, unless a town in it has the province's name and so
- * its label: that town stands for both ("Leyte" in Leyte, "Bulacan" in Bulacan). A town
+ * its label: that town stands for both ("Leyte" in Leyte, "Bulacan" in Bulacan). A city group
+ * named as a city whose cities are all in one town takes that town ("City of Manila"). A town
  * named like a province elsewhere ("Isabela, Basilan") has its own label and doesn't hide
  * that province. Abbreviations attach to the entry their target finds by name, with or
  * without "City". Sorted by label. Built by prepare-data.
@@ -77,16 +83,21 @@ export function buildGazetteer(places: readonly Place[], abbreviations: Record<s
     return { name: c.name, prov: c.prov, lat: at.lat, lng: at.lng, kind: 'city', town };
   });
   const labels = new Set(out.map((c) => withKeys(c).label));
-  const provinces = new Map<string, { lat: number; lng: number; n: number }>();
+  const provinces = new Map<string, { lat: number; lng: number; n: number; towns: Set<string | undefined> }>();
   for (const c of out) {
-    const sum = provinces.get(c.prov) ?? { lat: 0, lng: 0, n: 0 };
+    const sum = provinces.get(c.prov) ?? { lat: 0, lng: 0, n: 0, towns: new Set<string | undefined>() };
     sum.lat += c.lat;
     sum.lng += c.lng;
     sum.n += 1;
+    sum.towns.add(c.town);
     provinces.set(c.prov, sum);
   }
   for (const [name, sum] of provinces) {
-    if (name && !labels.has(name)) out.push({ name, prov: name, lat: sum.lat / sum.n, lng: sum.lng / sum.n, kind: 'prov' });
+    if (!name || labels.has(name)) continue;
+    // A city group named as a city, all in one town, is that town: the City of Manila's districts are Manila.
+    const [town] = sum.towns;
+    const one = sum.towns.size === 1 && town && CITY_GROUP.test(name);
+    out.push({ name, prov: name, lat: sum.lat / sum.n, lng: sum.lng / sum.n, kind: 'prov', ...(one ? { town } : {}) });
   }
   const entries = fromCompact(out);
   for (const [abbreviation, target] of Object.entries(abbreviations)) {
