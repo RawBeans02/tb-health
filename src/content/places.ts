@@ -45,8 +45,52 @@ export const places = {
   list: ui('List', 'Listahan', file),
   map: ui('Map', 'Mapa', file),
   sortDist: ui('Sort by distance', 'Ayusin ayon sa layo', file),
-  count: pack('{n} centers', '{n} na center', 460),
-  countOne: ui('1 center', '{n} na center', file),
+  // V40: the count line. "{n} places" replaces the pack's "{n} centers" (an override).
+  count: {
+    en: '{n} places',
+    fil: '{n} lugar',
+    origin: 'override',
+    src: ['decision:V40', 'decision:V40'],
+    flags: ['FIL-REVIEW'],
+    note: 'Pack :460 (EN and FIL): "{n} centers" / "{n} na center". V40 (7 Dec 2026): the design chat\'s count line, as on the boards.',
+  },
+  countOne: {
+    en: '1 place',
+    fil: '1 lugar',
+    origin: 'ui',
+    src: ['decision:V40', 'decision:V40'],
+    flags: ['FIL-REVIEW'],
+    note: "V40 (7 Dec 2026): the count line for one place, in place of the prototype's \"1 center\" (Places.dc.html).",
+  },
+  // V40: after the count, lighter, when a typed town's places come first (Places.tsx).
+  townFirst: {
+    en: 'your town first',
+    fil: 'una ang bayan mo',
+    origin: 'ui',
+    src: ['decision:V40', 'decision:V40'],
+    flags: ['FIL-REVIEW'],
+    note: 'V40 (7 Dec 2026): after the count and " · ", lighter, as on the boards. For the reviewer, V40: "bayan" must cover cities too.',
+  },
+  // V40: a row in the typed town, before " · " and today's sector words ("In Quezon City · Government
+  // (free TB care)" on the boards). {town} is the row's town as the list names it (Place.town).
+  rowInTown: {
+    en: 'In {town}',
+    fil: 'Sa {town}',
+    origin: 'ui',
+    src: ['decision:V40', 'decision:V40'],
+    flags: ['FIL-REVIEW'],
+    note: "V40 (7 Dec 2026): only for a row whose town code is the typed place's town (never by name: 219 of the 1,256 towns share a name).",
+  },
+  // V40: every other row's distance, between town points, or from the person after "Use my location".
+  // Home keeps care.about ("The nearest is {distance} away.").
+  aboutAway: {
+    en: 'about {km} away',
+    fil: 'mga {km} ang layo',
+    origin: 'ui',
+    src: ['decision:V40', 'decision:V40'],
+    flags: ['FIL-REVIEW'],
+    note: 'V40 (7 Dec 2026): {km} carries its unit ("12 km"), so the design chat\'s "about {km} km away" drops one "km".',
+  },
   empty: pack(
     'No centers match your search. Try a nearby city, or clear the filters.',
     'Walang tumugma sa hinanap mo. Subukan ang kalapit na lungsod, o i-clear ang mga filter.',

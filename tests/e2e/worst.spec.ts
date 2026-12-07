@@ -20,7 +20,7 @@ import { scrollSettled } from './helpers.ts';
 import { places as text } from '../../src/content/places.ts';
 import { buildDataset, type FacilitiesFile } from '../../src/lib/core/data.ts';
 import { km, matchPlace } from '../../src/lib/core/geo.ts';
-import { filterPlaces, NO_FILTERS, type PlaceFilters } from '../../src/lib/core/places.ts';
+import { filterPlaces, NO_FILTERS, regionOf, type PlaceFilters } from '../../src/lib/core/places.ts';
 import { harnessProbe, outsideProblems } from './probes.ts';
 
 const DIR = process.env.WORST_DIR ? resolve(process.env.WORST_DIR) : '';
@@ -51,9 +51,10 @@ const count = (f: Partial<PlaceFilters>) => filterPlaces(list, { ...NO_FILTERS, 
 const byLength = [...list].sort((a, b) => b.name.length - a.name.length);
 const one = byLength.slice(0, 20).find((p) => count({ q: p.name }) === 1);
 const byProv = new Map<string, { region: string; prov: string; n: number }>();
+// By the region the filter shows, DOH's where a place has one (V40).
 for (const p of list) {
-  const key = `${p.code}|${p.prov}`;
-  byProv.set(key, { region: p.code, prov: p.prov, n: (byProv.get(key)?.n ?? 0) + 1 });
+  const key = `${regionOf(p)}|${p.prov}`;
+  byProv.set(key, { region: regionOf(p), prov: p.prov, n: (byProv.get(key)?.n ?? 0) + 1 });
 }
 const over20 = [...byProv.values()].filter((g) => g.n > 20).sort((a, b) => a.n - b.n)[0];
 const basco = data ? matchPlace('Basco', data.gaz) : null;
@@ -163,7 +164,7 @@ for (const scheme of ['light', 'dark'] as const) {
           // From Basco, the region furthest away: distances in the thousands, by distance.
           if (furthest) {
             await page.goto(url(lang, '/places', 'data=worst&near=Basco'), { waitUntil: 'networkidle' });
-            await filter(page, { region: furthest.code });
+            await filter(page, { region: regionOf(furthest) });
             await expect(page.locator('.places-results .facility-dist').first()).toHaveText(/\d,\d{3} km/);
             await check(page, shot('places-far'));
           }

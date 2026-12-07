@@ -10,7 +10,7 @@ test.describe('on a phone @phone', () => {
 
   test('the Filters sheet opens, and closes by swipe (Pixel) or Done', async ({ page, browserName, context }) => {
     await page.goto('/places');
-    await expect(page.locator('.places-toolbar h2')).toHaveText('93 centers');
+    await expect(page.locator('.places-toolbar h2')).toHaveText('93 places');
     await page.getByRole('button', { name: 'Filters', exact: true }).tap();
     const dialog = page.getByRole('dialog', { name: 'Filters' });
     await expect(dialog).toBeVisible();

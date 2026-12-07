@@ -150,6 +150,8 @@ export function FacilityRow(props: {
   chips: readonly { status: Status; label: string; prefix?: string }[];
   heading: 'h3' | 'h4';
   t: FacilityStrings;
+  /** The badge's words, when not just the sector's: "In {town} · …" on Places (V40). */
+  badge?: string;
 }) {
   const { place: p, t } = props;
   const Heading = props.heading;
@@ -165,7 +167,7 @@ export function FacilityRow(props: {
         {props.chips.map((c, i) => (
           <Chip key={i} status={c.status} label={c.label} prefix={c.prefix} />
         ))}
-        <SectorBadge gov={p.gov} label={p.gov ? t.gov : t.priv} />
+        <SectorBadge gov={p.gov} label={props.badge ?? (p.gov ? t.gov : t.priv)} />
       </div>
       <p class="facility-address">{p.address}</p>
       <p class="facility-hours">{p.hours ? t.hours.replace('{hours}', p.hours) : t.noHours}</p>

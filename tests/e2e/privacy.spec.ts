@@ -36,7 +36,7 @@ test('a location fix and the map: only OpenStreetMap is added, and no coordinate
   await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1X1 }));
   const seen = hosts(page);
   await page.goto('/places');
-  await expect(page.locator('.places-toolbar h2')).toHaveText('93 centers');
+  await expect(page.locator('.places-toolbar h2')).toHaveText('93 places');
   const before = await storage(page);
   await page.getByRole('button', { name: 'Use my location' }).click();
   await expect(page.getByRole('switch')).toBeVisible();

@@ -134,7 +134,7 @@ export default function Places(props: Props) {
   const origin = data ? resolveOrigin({ text: from, gps, myLocation }, data.gaz) : null;
   const point = origin && isPoint(origin) ? origin : null;
   const fromGps = !!point && 'gps' in point && point.gps === true;
-  const { rows, noXray } = data ? filterPlaces(data.list, filters, point, byDistance) : { rows: [], noXray: false };
+  const { rows, noXray, townFirst } = data ? filterPlaces(data.list, filters, point, byDistance) : { rows: [], noXray: false, townFirst: false };
   const placeHref = (id: string) => href('place', lang, { id });
 
   // The map: Leaflet loads only when "Map" is chosen, and is removed when it isn't.
@@ -216,13 +216,15 @@ export default function Places(props: Props) {
   }
 
   const count = activeFilters(filters);
-  const countLabel = data ? (rows.length === 1 ? t.countOne.replace('{n}', '1') : fill(t.count, { n: number(rows.length) })) : '';
+  const countLabel = data ? (rows.length === 1 ? t.countOne : fill(t.count, { n: number(rows.length) })) : '';
   const shown = rows.slice(0, limit);
   const regions = data ? regionOptions(data.list) : [];
   const provinces = data ? provinceOptions(data.list, filters.region) : [];
+  // Every other row's distance, between town points or from the person (V40). Nothing is
+  // precise since the town points (V39), so this is always "about {km} away".
   const showDistance = (d: number | null, precise: boolean) => {
     const label = distanceLabel(d, precise && fromGps);
-    return label ? (label.approx ? fill(t.about, { km: label.km }) : label.km) : '';
+    return label ? (label.approx ? fill(t.aboutAway, { km: label.km }) : label.km) : '';
   };
 
   const filterFields = (prefix: string) => (
@@ -325,6 +327,7 @@ export default function Places(props: Props) {
             <div class="places-toolbar">
               <h2 ref={countRef} class="h2 tabular" aria-live="polite" tabIndex={-1}>
                 {countLabel}
+                {townFirst && <span class="places-count-note"> · {t.townFirst}</span>}
               </h2>
               <div class="places-tools">
                 <button ref={filtersButton} type="button" class="btn btn--soft btn--md filters-button" aria-haspopup="dialog" onClick={() => setSheet('open')}>
@@ -411,14 +414,16 @@ export default function Places(props: Props) {
 
             {view === 'list' && shown.length > 0 && (
               <ul ref={listRef} class="group" role="list">
-                {shown.map(({ p, d }) => {
+                {shown.map(({ p, d, here }) => {
                   const keys = filters.svc ? [filters.svc] : SERVICES.filter((k) => p.svc[k] !== 'no');
                   return (
                     <FacilityRow
                       key={p.id}
                       place={p}
                       href={placeHref(p.id)}
-                      distance={d === null ? '' : showDistance(d, p.precise)}
+                      // In the typed town: "In {town} · " and the sector, with no distance (V40).
+                      distance={here || d === null ? '' : showDistance(d, p.precise)}
+                      badge={here ? `${fill(t.rowInTown, { town: p.town })} · ${p.gov ? t.gov : t.priv}` : undefined}
                       chips={keys.map((k) => ({ status: p.svc[k], label: statusLabel(t, p.svc[k]), prefix: filters.svc ? undefined : `${t[`svc_${k}`]}:` }))}
                       heading="h3"
                       t={t}

@@ -10,7 +10,8 @@ const rows = (page: Page) => page.locator('.places-results .facility');
 async function ready(page: Page, path = '/places') {
   await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1X1 }));
   await page.goto(path);
-  await expect(count(page)).toHaveText('93 centers');
+  // A typed town in the URL (?near=) puts its places first, and the count says so (V40).
+  await expect(count(page)).toHaveText(/^93 places( · your town first)?$/);
 }
 
 test.describe('list', () => {
@@ -47,11 +48,11 @@ test.describe('list', () => {
     expect(provinces).toContain('Benguet');
     expect(provinces).not.toContain('Quezon City');
     await panel.getByLabel('Search by city, municipality or facility name').fill('baguio');
-    await expect(count(page)).toHaveText(/^\d+ centers?$/);
+    await expect(count(page)).toHaveText(/^(\d+ places|1 place)$/);
     for (const address of await page.locator('.facility-address').allInnerTexts()) expect(address).toContain('Baguio');
 
     await panel.getByRole('button', { name: 'Clear filters' }).click();
-    await expect(count(page)).toHaveText('93 centers');
+    await expect(count(page)).toHaveText('93 places');
     await expect(panel.getByRole('button', { name: 'Clear filters' })).toHaveCount(0);
   });
 
@@ -59,7 +60,7 @@ test.describe('list', () => {
     await ready(page, '/places?svc=xray');
     await expect(page.getByRole('group', { name: 'Service' }).getByRole('button', { name: 'Chest X-ray' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.info-line').filter({ hasText: 'No confirmed X-ray site near you yet.' })).toBeVisible();
-    await expect(count(page)).toHaveText('93 centers');
+    await expect(count(page)).toHaveText('93 places');
     expect((await rows(page).first().locator('.chip').allInnerTexts()).map((text) => text.trim())).toEqual(['Call to confirm']);
   });
 
@@ -67,11 +68,11 @@ test.describe('list', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await ready(page);
     await page.locator('.filters-panel').getByLabel('Search by city, municipality or facility name').fill('zzzz');
-    await expect(count(page)).toHaveText('0 centers');
+    await expect(count(page)).toHaveText('0 places');
     const empty = page.locator('.empty-panel');
     await expect(empty).toContainText('No centers match your search. Try a nearby city, or clear the filters.');
     await empty.getByRole('button', { name: 'Clear filters' }).click();
-    await expect(count(page)).toHaveText('93 centers');
+    await expect(count(page)).toHaveText('93 places');
   });
 
   test('shows the offline line when the browser is offline', async ({ page }) => {
@@ -94,7 +95,10 @@ test.describe('list', () => {
     await ready(page, '/places?svc=test&near=Quezon+City&loc=gps');
     await expect(page.locator('#near')).toHaveValue('Quezon City');
     await expect(page.getByRole('link', { name: 'Back to your route' })).toHaveAttribute('href', '/?near=Quezon+City&loc=gps');
-    await expect(page.locator('.facility-dist').first()).toHaveText(/^about \d+ km$/);
+    // Your town first (V40): Quezon City's places lead, "In Quezon City", then the others' distances.
+    await expect(count(page)).toHaveText(/^\d+ places · your town first$/);
+    await expect(page.locator('.facility .badge').first()).toHaveText(/^In Quezon City · (Government \(free TB care\)|Private \(fees may apply\))$/);
+    await expect(page.locator('.facility-dist').first()).toHaveText(/^about \d+ km away$/);
     await expect(page.getByRole('switch', { name: 'Sort by distance' })).toHaveAttribute('aria-checked', 'true');
   });
 });
@@ -138,7 +142,7 @@ test.describe('filters sheet (below 1080px)', () => {
     const dialog = page.getByRole('dialog', { name: 'Filters' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('heading', { name: 'Filters' })).toBeFocused();
-    await expect(dialog.locator('.sheet-count')).toHaveText('93 centers');
+    await expect(dialog.locator('.sheet-count')).toHaveText('93 places');
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden');
     expect(await page.evaluate(() => (document.querySelector('.places') as HTMLElement).inert && (document.querySelector('.site-header') as HTMLElement).inert)).toBe(true);
 
@@ -148,7 +152,7 @@ test.describe('filters sheet (below 1080px)', () => {
     expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))).toBe(true);
 
     await dialog.getByRole('group', { name: 'Type' }).getByRole('button', { name: 'Government' }).click();
-    await expect(dialog.locator('.sheet-count')).not.toHaveText('93 centers');
+    await expect(dialog.locator('.sheet-count')).not.toHaveText('93 places');
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeFocused();
@@ -351,7 +355,7 @@ test.describe('language', () => {
     expect(new URL(page.url()).pathname).toBe('/fil/places');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hanapin ang gamutan malapit sa iyo');
     await expect(page.getByRole('group', { name: 'Serbisyo' }).getByRole('button', { name: 'Libreng gamot' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(count(page)).toHaveText('93 na center');
+    await expect(count(page)).toHaveText('93 lugar');
     for (const link of await page.locator('.facility-name a').all()) expect(await link.getAttribute('href')).toMatch(/^\/fil\/place\//);
   });
 });
@@ -395,7 +399,7 @@ test.describe('map markers (audit B7)', () => {
     // The heading counts every row; the map, the towns of those with a location (B76, V40). A
     // row with no town (synthetic) is pinned at its own point.
     const located = new Set(file.facilities.filter((r) => typeof r.lat === 'number').map((r) => r.town_code || `${r.lat},${r.lng}`)).size;
-    await expect(count(page)).toHaveText(`${file.facilities.length.toLocaleString('en-US')} centers`);
+    await expect(count(page)).toHaveText(`${file.facilities.length.toLocaleString('en-US')} places`);
     let t = Date.now();
     await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click();
     await expect(page.locator('.map')).toHaveAttribute('data-markers', String(located));
@@ -548,7 +552,7 @@ test.describe('focus after updates (audit B8)', () => {
       await expect(page.locator('.results-error')).toBeVisible();
       await page.unroute('**/data/facilities.json');
       await page.locator('.results-error').getByRole('button', { name: 'Try again' }).click();
-      await expect(count(page)).toHaveText('93 centers');
+      await expect(count(page)).toHaveText('93 places');
       await expect(count(page)).toBeFocused();
     });
   });
@@ -668,7 +672,7 @@ test.describe('sheet drag (audit B30)', () => {
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', points: { x: number; y: number; id: number }[]) =>
       cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
     await page.goto('/places');
-    await expect(page.locator('.places-toolbar h2')).toHaveText('93 centers');
+    await expect(page.locator('.places-toolbar h2')).toHaveText('93 places');
     await page.getByRole('button', { name: 'Filters', exact: true }).click();
     await expect(page.locator('.sheet.is-shown')).toBeVisible();
     await page.waitForTimeout(300);

@@ -70,7 +70,7 @@ test.describe('phone app', () => {
       await expect(page.locator('main h1')).toHaveText('Hanapin ang daan papunta sa gamutan sa TB.');
 
       await page.goto('/places?svc=test');
-      await expect(page.locator('.places-toolbar h2')).not.toHaveText('0 centers');
+      await expect(page.locator('.places-toolbar h2')).not.toHaveText('0 places');
       await expect(page.locator('.places-results .facility').first()).toBeVisible();
       // The line's "saved list" is true: the list came from the saved file.
       await expect(page.locator('.offline-line')).toHaveText(/You're offline\. Showing the saved list of centers\./);

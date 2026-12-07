@@ -10,7 +10,8 @@ import { contains, norm } from './text.ts';
 /** Where the route starts: the visitor's location, a matched city or province, or unmatched text. */
 export type Origin =
   | (Point & { gps: true })
-  | (Point & { gps?: false; prov: string; label: string })
+  /** `town`: the typed place's PSGC town, when it is a city or town (V39, V40); none for a province. */
+  | (Point & { gps?: false; prov: string; label: string; town?: string })
   | { text: string; label: string };
 
 export function isPoint(origin: Origin): origin is Extract<Origin, Point> {
@@ -34,7 +35,7 @@ export function resolveOrigin({ text, gps, myLocation }: OriginInput, gaz: reado
   if (gps && isMine) return { lat: gps.lat, lng: gps.lng, gps: true };
   if (!typed || isMine) return null;
   const g = matchPlace(typed, gaz);
-  return g ? { lat: g.lat, lng: g.lng, prov: g.prov, label: g.label } : { text: typed, label: typed };
+  return g ? { lat: g.lat, lng: g.lng, prov: g.prov, label: g.label, ...(g.town ? { town: g.town } : {}) } : { text: typed, label: typed };
 }
 
 export interface Candidate {

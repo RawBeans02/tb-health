@@ -26,14 +26,23 @@ export const regionOf = (p: Place): string => p.dohCode || p.code;
 export interface Listed {
   p: Place;
   d: number | null;
+  /** In the typed town (V40): its town code is the typed place's, never by name. */
+  here?: boolean;
 }
 
 /**
  * The places to list. With the X-ray filter and no confirmed X-ray site among the other
- * matches, it lists those matches instead and says so (`noXray`). Sorted by distance when
- * there's an origin and the switch is on; places without coordinates go last.
+ * matches, it lists those matches instead and says so (`noXray`). Sorted when there's an origin
+ * and the switch is on: a typed town's places first (V40), then by distance between town
+ * points, places without coordinates last, then by name. `townFirst`: the typed town's places
+ * lead the list.
  */
-export function filterPlaces(list: readonly Place[], f: PlaceFilters, origin: Point | null, byDistance: boolean): { rows: Listed[]; noXray: boolean } {
+export function filterPlaces(
+  list: readonly Place[],
+  f: PlaceFilters,
+  origin: (Point & { town?: string }) | null,
+  byDistance: boolean,
+): { rows: Listed[]; noXray: boolean; townFirst: boolean } {
   const tokens = norm(f.q).split(' ').filter(Boolean);
   const base = list.filter(
     (p) =>
@@ -49,9 +58,23 @@ export function filterPlaces(list: readonly Place[], f: PlaceFilters, origin: Po
     noXray = true;
     shown = base;
   }
-  const rows = shown.map((p) => ({ p, d: origin && p.lat !== null && p.lng !== null ? km(origin, { lat: p.lat, lng: p.lng }) : null }));
-  if (origin && byDistance) rows.sort((a, b) => Number(a.d === null) - Number(b.d === null) || (a.d ?? 0) - (b.d ?? 0));
-  return { rows, noXray };
+  const town = origin?.town ?? '';
+  const rows: Listed[] = shown.map((p) => ({
+    p,
+    d: origin && p.lat !== null && p.lng !== null ? km(origin, { lat: p.lat, lng: p.lng }) : null,
+    here: !!town && p.townCode === town,
+  }));
+  const sorted = !!origin && byDistance;
+  if (sorted) {
+    rows.sort(
+      (a, b) =>
+        Number(!!b.here) - Number(!!a.here) ||
+        Number(a.d === null) - Number(b.d === null) ||
+        (a.d ?? 0) - (b.d ?? 0) ||
+        a.p.name.localeCompare(b.p.name, 'en'),
+    );
+  }
+  return { rows, noXray, townFirst: sorted && !!rows[0]?.here };
 }
 
 /** Regions in the list, by name: DOH's names, where a place has one (V39). */

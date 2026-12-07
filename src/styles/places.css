@@ -97,15 +97,21 @@
 
 .places-toolbar .h2 {
   letter-spacing: -0.01em;
-  /* The count is empty until the list loads. Reserving one line and the width of the
-     longest count ("2,140 centers", "2,140 na center") keeps the tools where they will be
-     when it arrives (CLS). */
+  /* The count is empty until the list loads. Reserving one line and the width of a long
+     count (13ch for "2,140 centers", 15ch for "2,140 na center", wider than V40's "2,097
+     places" and "2,097 lugar") keeps the tools where they will be when it arrives (CLS). */
   min-width: min(13ch, 100%);
   min-height: 1lh;
 }
 
 :lang(fil) .places-toolbar .h2 {
   min-width: min(15ch, 100%);
+}
+
+/* V40: " · your town first", lighter, after the count. */
+.places-count-note {
+  font-weight: 400;
+  color: var(--muted);
 }
 
 .places-tools {

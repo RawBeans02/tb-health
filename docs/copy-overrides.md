@@ -54,6 +54,12 @@ Since step 16 that file is the design v3 drop's pack (V24, V30): the same path, 
 - {town} is the clinic's town as the list names it. Since V39 every clinic is pinned at its town's point (`data/clinic-towns.json`), not at its address.
 - Home and the list keep the pack's note (`care.dataNote`), as does the place page for a place with no town (synthetic rows).
 
+### `places.count`: "{n} places" (V40)
+- **Pack :460 (Places, result count):** "{n} centers" / "{n} na center".
+- **Ships (V40 in decisions.md):** "{n} places" / "{n} lugar", and "1 place" / "1 lugar" for one (`places.countOne`, which was the prototype's "1 center"). The Filipino is for review (FIL-REVIEW).
+- When a typed town's places come first, the line goes on, lighter: " · your town first" / " · una ang bayan mo" (`places.townFirst`).
+- The list's other "centers" lines ("Show more centers", the empty state, the sample note) are as they were: V40 changes only the count line.
+
 ## The owner's own wording (`decision` strings)
 
 Strings whose wording the owner gave in `docs/decisions.md`; the parity test finds each one, in quotes, in the decision it names (by id, such as V4, not by line).

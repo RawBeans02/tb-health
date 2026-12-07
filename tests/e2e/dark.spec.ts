@@ -130,7 +130,7 @@ test.describe('glass in dark mode', () => {
 test.describe("the owner's answers of 11 November 2026 (docs/decisions.md)", () => {
   test('a selected segment and the current language: an Ink fill with Surface text in dark (V17); light is unchanged', async ({ page }) => {
     await page.goto('/places');
-    await expect(page.locator('.places-toolbar h2')).toHaveText('93 centers');
+    await expect(page.locator('.places-toolbar h2')).toHaveText('93 places');
     const segment = page.locator('.segmented button[aria-pressed="true"]').first();
     const language = page.locator('.lang-toggle a[aria-current]').first();
     const looks = [
@@ -152,7 +152,7 @@ test.describe("the owner's answers of 11 November 2026 (docs/decisions.md)", () 
     await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1X1 }));
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('/places');
-    await expect(page.locator('.places-toolbar h2')).toHaveText('93 centers');
+    await expect(page.locator('.places-toolbar h2')).toHaveText('93 places');
     await expect(glass).toHaveCSS('background-color', 'rgba(22, 22, 24, 0.76)');
     await expect(bar).toHaveCSS('background-color', 'rgba(22, 22, 24, 0.76)');
     await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click();
@@ -341,7 +341,7 @@ test.describe('kept light on purpose (V7)', () => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1X1 }));
     await page.goto('/places');
-    await expect(page.locator('.places-toolbar h2')).toHaveText('93 centers');
+    await expect(page.locator('.places-toolbar h2')).toHaveText('93 places');
     await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click();
     await expect(page.locator('.map')).toHaveAttribute('data-markers', '44'); // one pin per town (V40)
     // Tiles: no filter anywhere on the way to them.
