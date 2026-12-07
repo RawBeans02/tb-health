@@ -1,6 +1,14 @@
 # JR resume — TB Health
 
-## Now (7 Dec 2026, 17:20): the website's words (V41) built by the lead on `build/21-site-words`
+## Now (7 Dec 2026, 20:50): the clinic map (V39, V40) for V1.3.0 on `build/20-find-map`: Part 1 done, Part 2 next
+- **The work:** the lead's brief `_local/JR-MAP-BRIEF.md` (its top boxes win), in the worktree `tb-health-calm`, on the lead's base `14d0830` (`build/21-site-words`, V41). The report is `_local/JR-MAP-REPORT.md`, ending in a STATUS line. Gates: Part 1 by Wed 9 Dec night, both parts by Thu 10 Dec night.
+- **Part 1, done, one commit per task:** `a79ca24` (the towns joined by row at town centres: `data/clinic-towns.json`, `scripts/import-clinic-towns.mjs`, the join in `prepare-data`), `3e8c4d3` (directions never use a town point; amended from `89964d2` for a type fix), `1e09ec0` (DOH's region names, the Data chart's second caption), `7e1efcc` (the notes and "· in {town}"), `1523038` (the footer's boundaries credit).
+- **Part 1's proof passed at `1523038`:** unit 2,915; check 0 errors; `check-dashes`; `build` and `build:sample` with the budgets (`_local/map-budgets-part1.txt`); `region-counts.json` byte-identical; `dist/` list in `_local/logs-map/dist-p1-changed.txt`; `places`, `place`, `home` on Chromium and WebKit, `data` on Chromium. Logs: `_local/logs-map/`.
+- **Next, Part 2:** task 6 (one teal pin per town in `src/islands/placesMap.ts`, the count inside the bigger pins, a 44 px tap area, `data-markers` counting towns) and task 7 (your town first, "about {km} away", the count line), then the full proof, the screens after (`_local/map-screens-after`) and the report.
+- **Every node, npm or npx command goes through the guard**, waiting outside the lock first. No new heavy step on Tue 8 Dec from 21:00 for about an hour.
+- **Nothing pushed or deployed.**
+
+## Before (7 Dec 2026, 17:20): the website's words (V41) built by the lead on `build/21-site-words`
 - **The owner's answers** (7 Dec, by 16:45) to the design chat's replies are V40 (the map), V41 (the note's and the website's words) and V42 (the rest), in `docs/decisions.md` at ed81384. This branch builds V41 on ed81384, in one commit. Local; nothing pushed or deployed.
 - **What changes:**
   - the passed-date note says what the list shows, with the clinic's date (`{date}`);
