@@ -26,9 +26,20 @@ The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
   - The urgent screen and the summary image keep their own colours (V7).
   - **When:** its own batch. The lead first set it for after the pilot's freeze. Then the owner gave the Jr. Builder to TB Health ("to finish everything we planned, you can have jr builder", 5 Dec 2026) and, asked what it should work on first, chose "Colours and fixes" (5 Dec 2026, by 19:45). So it starts before the freeze, right after the pilot's small fixes, and the pilot's work comes first whenever both are waiting. The owner sees it in light and dark, in English and Filipino, before any release, and a release waits for the owner's yes.
   - **My care** takes the same palette in its own build, keeping V3's status colours for its labels (MC36, on My care's branch).
+  - **The build's questions, answered by the lead** (6 Dec 2026, 04:39; recorded 7 Dec), each under the rules above:
+    - Learn's "Myth" label, on phones, takes Secondary, like the wide layout's column heading for the same word, since TB red is for errors, illness figures and 911. "Fact" stays teal, and the words carry the meaning.
+    - Learn's figures (L1 to L4 and L9, and L3's label for the red day) stay TB red: they show the illness.
+    - The light control edge takes `#838388`: 3.00:1 on the separator, and 3.61:1 at worst on the header's glass. Calm's `#86868B` is 2.89:1 on the separator. The chevron keeps calm's `#86868B`.
+    - `--rule` takes calm's values, `#D1D1D6` and dark `#38383A`.
+    - The browser bar (`--chrome` and the theme-color metas) keeps design v3's colours for now, as the package keeps the manifest's colours. Whether it takes calm's is the owner's choice, asked with the screens.
+    - The urgent screen's 911 hover keeps `#F1F3F4`. The map's popups take calm's light ink and teal text, and stay light in dark mode (V7).
+    - V19's accepted values, measured again: the dot story's died and fell-ill dots in dark are 2.99:1 apart (2.50:1 before) and stay accepted; d2's "Missed" label now passes in dark, at 4.56:1.
+    - The tests carry calm's values as literals, citing V38. The manifest keeps `#F1F3F4`, which no longer equals the page's colour.
 
 ### What this changes in earlier records
 - **V25 (the live palette stays):** replaced by V38. Its rule that the review themes and the header's switch don't ship stands.
+- **Q10 (Check's question titles in TB red):** page titles, Check's question titles among them, take the page-title colour (`--title`), which the package gives every page title.
+- **The owner queue's D3, its first item (Check's progress bar at 2.97:1 in dark):** cleared. With the calm colours, the bar's teal is 3.52:1 at worst in dark, and the atmosphere test holds it to 3:1 again.
 
 ## 22 November 2026 (owner, in the Account Admin's chat)
 

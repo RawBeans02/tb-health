@@ -2,7 +2,17 @@
 
 The builder's release audit in the SOT format (`design/design_handoff_tb_ph/reference/ultimate-build-source-of-truth.md`). It brings the lead's interim audit (`docs/audit-2026-11-05.md`, snapshot 6f759ff) up to the current build: that audit's findings, N/A rationale and Check routing result stand unless a row below says otherwise. What waits on the owner is in `docs/owner-queue.md`; the release steps are in `docs/HANDOVER.md`.
 
-The first four sections are current: step 17, design v3 on the public pages (`docs/step-17-design-v3.md`), checked on 19 and 20 November 2026 and released on 22 November 2026 (`docs/release-2026-11-22.md`); step 16, the Learn figures and Design v2's shorter copy and motion (`docs/step-16-learn-visuals.md`), checked on 18 November 2026 and released with it; step 15, the v8 fix pass (`docs/step-15-fix-pass.md`), checked at 15.7 on 12 November 2026; and the launch of 9 November. From "Audit record" on, the document is step 14's audit of 5 November, kept as it was, except the rows step 15 changed, which say so.
+A note on the calm colours (V38) comes first. The four sections after it are current: step 17, design v3 on the public pages (`docs/step-17-design-v3.md`), checked on 19 and 20 November 2026 and released on 22 November 2026 (`docs/release-2026-11-22.md`); step 16, the Learn figures and Design v2's shorter copy and motion (`docs/step-16-learn-visuals.md`), checked on 18 November 2026 and released with it; step 15, the v8 fix pass (`docs/step-15-fix-pass.md`), checked at 15.7 on 12 November 2026; and the launch of 9 November. From "Audit record" on, the document is step 14's audit of 5 November, kept as it was, except the rows step 15 changed, which say so.
+
+## The calm colours (V38, 7 December 2026)
+
+The calm colours replaced design v3's palette on the public pages (V38; `build/19-calm-colours`, 2d98dc2 to 0cb87eb). The sections below record design v3's values as they were then. Where they differ, V38 holds:
+- step 17's "no existing value changed" (V25): every themed value changed, apart from V38's departures (the light control edge, the light dots, the dark teal hover and the browser bar);
+- step 17's accepted risk, Check's progress bar at 2.97:1 in dark: cleared. It's 3.52:1 at worst, and `atmosphere.spec.ts` holds it to 3:1 again;
+- step 16's note on `tokens.test.ts`: the test now carries calm's values as literals, from the design chat's `theme.css` of 5 Dec 2026. The motion curves still come from v8's `theme.css`;
+- step 15.7's dark ink, `#E7ECEF`: now calm's `#F5F5F7`.
+
+The proof at 0cb87eb: the unit suite (2,840 tests), `npm run check`, `build:sample`, every public browser file on Chromium (axe in light and dark among them), the WebKit files, and 80 screen pairs in light and dark with no change of size. One WebKit run of `dark.spec.ts` failed once, on a fetch of `facilities.json` that the next page load cancelled ("access control checks"), and passed on the rerun.
 
 ## Step 17: design v3 on the public pages (QA 19 and 20 November 2026)
 
