@@ -31,6 +31,15 @@ export interface FacilityRow {
   lng?: number | string | null;
   geo_precision?: string;
   source_updated?: string;
+  /** The clinic's PSGC town (V39, data/clinic-towns.json): its code, and the name people know ({town}). */
+  town_code?: string;
+  town?: string;
+  /**
+   * DOH's region (V39): the Find pages' region filter and the place page show it. region_code and
+   * region stay PhilHealth's: Call dials by region_code, and the Data page's chart counts by it.
+   */
+  doh_region_code?: string;
+  doh_region?: string;
 }
 
 export interface Place {
@@ -53,12 +62,21 @@ export interface Place {
   gov: boolean;
   code: string;
   region: string;
+  /** The PSGC town's code and its name as people know it ({town}); '' for a row with no town (synthetic). */
+  townCode: string;
+  town: string;
+  /** DOH's region code and name; '' for a row without (synthetic), which then shows PhilHealth's. */
+  dohCode: string;
+  dohRegion: string;
   kind: string;
   accr: string;
   hours: string;
   lat: number | null;
   lng: number | null;
-  /** Geocoded to the street address or confirmed: exact distances and coordinate directions. */
+  /**
+   * Geocoded to the street address or confirmed: exact distances and coordinate directions. A town
+   * point (geo_precision `town`, V39) never is: it is inside the town, not at the clinic.
+   */
   precise: boolean;
   svc: Record<Service, Status>;
   /** Normalised keys for matching: name + city + province, city, province. */
@@ -102,6 +120,10 @@ export function prepare(row: FacilityRow): Place {
     gov: /gov/i.test(row.sector ?? ''),
     code: row.region_code ?? '',
     region: row.region ?? '',
+    townCode: row.town_code ?? '',
+    town: row.town ?? '',
+    dohCode: row.doh_region_code ?? '',
+    dohRegion: row.doh_region ?? '',
     kind: row.facility_kind ?? '',
     accr: String(row.accreditation_expiry ?? '').trim(),
     hours: String(row.hours ?? '').trim(),

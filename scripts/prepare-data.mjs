@@ -20,12 +20,16 @@
 //   public/data/facilities-worst.json only with --with-worst; every other run deletes it
 //
 // data/place-abbreviations.json lists widely used short names ("QC") that find a place.
+// data/clinic-towns.json gives each row of the real list and the sample its town (V39, V40): its
+// PSGC code, the town's point and DOH's region, joined by source_row (scripts/import-clinic-towns.mjs
+// writes it). Synthetic and worst-case rows have no row there, so they keep their own points.
 //   src/generated/region-counts.json  facilities per region, for the Data page (d14)
 //
 // Place ids (Q6) come from the normalised name + city + province. data/place-ids.json is
 // the last accepted list of ids: each run reports ids added and removed since then, and
 // suggests renames. data/place-aliases.json maps old ids to current ones so old links work.
 
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,6 +51,7 @@ const out = {
 const idRegistryPath = join(dataDir, 'place-ids.json');
 const aliasesPath = join(dataDir, 'place-aliases.json');
 const abbreviationsPath = join(dataDir, 'place-abbreviations.json');
+const clinicTownsPath = join(dataDir, 'clinic-towns.json');
 
 const SYNTHETIC_ROWS = 2100;
 
@@ -62,7 +67,9 @@ const SERVICE_VALUES = {
 const REGION_CODES = ['NCR', 'CAR', 'R1', 'R2', 'R3', 'R4A', 'R4B', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'NIR', 'BARMM'];
 const SECTORS = ['Government', 'Private'];
 const KINDS = ['health_center', 'hospital', 'clinic'];
-const GEO_PRECISION = ['', 'address', 'name', 'city', 'confirmed', 'approx_city_design_only', 'synthetic'];
+// `town` (V39): a point inside the clinic's town or city, not at its address (data/clinic-towns.json),
+// so the place isn't `precise`: distances are to the town, and directions search by name and address.
+const GEO_PRECISION = ['', 'address', 'name', 'city', 'confirmed', 'approx_city_design_only', 'synthetic', 'town'];
 // Generous box around the Philippines; anything outside is a geocoding error.
 const PH_BOUNDS = { minLat: 4.2, maxLat: 21.5, minLng: 116.0, maxLng: 127.0 };
 
@@ -158,6 +165,69 @@ export function validateFacilities(rows) {
     }
   });
   return { errors, warnings };
+}
+
+/** data/clinic-towns.json's check of a clinic's name: 12 hex digits of the sha256 of its normalised name. */
+export function nameCheck(name) {
+  return createHash('sha256').update(norm(name)).digest('hex').slice(0, 12);
+}
+
+/** {town} where PSGC's name isn't the one people know (the lead's brief, task 4): the City of Manila is "Manila". */
+export const TOWN_LABELS = { '1380600000': 'Manila' };
+
+/** A town's name without "City of" or "City", to compare a listed name with PSGC's ("Danao City", "City of Danao"). */
+const townKey = (name) => norm(name).replace(/^city of /, '').replace(/ city$/, '');
+
+/**
+ * {town}, the name people know, for each town code: the name its clinics are listed under; where
+ * they're listed under several, the one that matches PSGC's name ("Aborlan" for Aborlan, whose
+ * hospital is listed under Rizal (Marcos)); TOWN_LABELS first. A town listed under several names,
+ * none of them PSGC's, is a failure: a refreshed list needs a person to choose.
+ */
+export function townLabels(members) {
+  const failures = [];
+  const labels = new Map();
+  for (const [code, { psgc, listed }] of members) {
+    const names = [...new Set(listed)];
+    const matching = names.filter((name) => townKey(name) === townKey(psgc));
+    const label = TOWN_LABELS[code] ?? (names.length === 1 ? names[0] : matching.length === 1 ? matching[0] : null);
+    if (label) labels.set(code, label);
+    else failures.push(`town ${code} (${psgc}): listed as ${names.map((n) => JSON.stringify(n)).join(', ')}; add the name people know to TOWN_LABELS`);
+  }
+  return { labels, failures };
+}
+
+/**
+ * Joins data/clinic-towns.json into the real list or the sample by source_row (V39): each row takes
+ * its town's code, point and name ({town}) and DOH's region, with geo_precision `town`. Every other
+ * field stays as it is, region_code and region among them (Call dials by region_code, and the Data
+ * page's chart counts by it). A row with no entry, or whose name isn't the entry's, is a failure.
+ */
+export function joinTowns(rows, clinicTowns) {
+  const failures = [];
+  const byRow = new Map(clinicTowns.rows.map((t) => [t.row, t]));
+  const members = new Map();
+  const found = rows.map((row, i) => {
+    const at = `facility ${i} (${row.id})`;
+    const t = row.source_row === undefined || row.source_row === null ? undefined : byRow.get(row.source_row);
+    if (!t) failures.push(`${at}: source_row ${JSON.stringify(row.source_row)} has no entry in data/clinic-towns.json`);
+    else if (t.name_check !== nameCheck(row.name)) failures.push(`${at}: its name ${JSON.stringify(row.name)} isn't the one data/clinic-towns.json has for row ${row.source_row}`);
+    else {
+      const m = members.get(t.town_code) ?? { psgc: t.psgc_name, listed: [] };
+      m.listed.push(row.city_municipality ?? '');
+      members.set(t.town_code, m);
+      return t;
+    }
+    return null;
+  });
+  const { labels, failures: unnamed } = townLabels(members);
+  failures.push(...unnamed);
+  const joined = rows.map((row, i) => {
+    const t = found[i];
+    if (!t) return row;
+    return { ...row, lat: t.lat, lng: t.lng, geo_precision: 'town', town_code: t.town_code, town: labels.get(t.town_code) ?? '', doh_region_code: t.region_code, doh_region: t.region };
+  });
+  return { rows: joined, failures };
 }
 
 export function slim(row) {
@@ -347,10 +417,18 @@ function main() {
   const sample = !synthetic && (forcedSample || !existsSync(realPath));
   const sourcePath = synthetic || sample ? samplePath : realPath;
   const source = readJson(sourcePath);
-  // The worst-case rows go first, so the Places list shows them (B51).
-  const rows = worst ? [...worstCaseFacilities(source.facilities), ...source.facilities] : synthetic ? syntheticFacilities(source.facilities) : source.facilities;
-
   const failures = [];
+  // The real list and the sample take their towns (V39); synthetic rows keep their own points, and so
+  // do the worst-case rows, made from the sample's rows as listed.
+  let listed = source.facilities;
+  if (!synthetic || worst) {
+    const join = joinTowns(source.facilities, readJson(clinicTownsPath));
+    if (join.failures.length) fail(join.failures);
+    listed = join.rows;
+  }
+  // The worst-case rows go first, so the Places list shows them (B51).
+  const rows = worst ? [...worstCaseFacilities(source.facilities), ...listed] : synthetic ? syntheticFacilities(source.facilities) : listed;
+
   if (!Array.isArray(rows) || rows.length === 0) failures.push('facility list is empty');
   const facilityCheck = validateFacilities(rows ?? []);
   failures.push(...facilityCheck.errors);
@@ -375,7 +453,7 @@ function main() {
   const round = (x) => Math.round(x * 1e5) / 1e5;
   const abbreviations = existsSync(abbreviationsPath) ? readJson(abbreviationsPath).abbreviations : {};
   const gazEntries = buildGazetteer(withIds.map(prepare), abbreviations);
-  const gazetteer = gazEntries.map(({ name, prov, kind, lat, lng, aka }) => ({ name, prov, kind, lat: round(lat), lng: round(lng), ...(aka.length ? { aka } : {}) }));
+  const gazetteer = gazEntries.map(({ name, prov, kind, lat, lng, town, aka }) => ({ name, prov, kind, lat: round(lat), lng: round(lng), ...(town ? { town } : {}), ...(aka.length ? { aka } : {}) }));
   const found = gazEntries.flatMap((g) => g.aka);
   console.log(`prepare-data: abbreviations: ${found.length} of ${Object.keys(abbreviations).length} match a place in this list${found.length ? ` (${found.join(', ')})` : ''}`);
 

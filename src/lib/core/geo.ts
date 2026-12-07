@@ -22,6 +22,11 @@ export interface GazEntry extends Point {
   name: string;
   prov: string;
   kind: 'city' | 'prov';
+  /**
+   * A city's PSGC town (V39): the town most of its clinics are in; on a tie, the first listed
+   * clinic's. None for a province, or for a city whose clinics have no town (synthetic rows).
+   */
+  town?: string;
   /** Normalised abbreviations that also find it ("qc"), from data/place-abbreviations.json. */
   aka: string[];
   /** Shown in the field and written to the URL as `near`: "Bangued, Abra" or "Quezon City". */
@@ -32,11 +37,14 @@ export interface GazEntry extends Point {
   full: string;
 }
 
-export type GazBase = Pick<GazEntry, 'name' | 'prov' | 'kind' | 'lat' | 'lng'> & { aka?: string[] };
+export type GazBase = Pick<GazEntry, 'name' | 'prov' | 'kind' | 'lat' | 'lng' | 'town'> & { aka?: string[] };
 
 /**
  * One entry per city at the mean of its clinics' pins (owner decision, 4 Nov 2026; the
- * prototype used the first clinic's pin, so the nearest read "about 1 km"), plus one per
+ * prototype used the first clinic's pin, so the nearest read "about 1 km"). Since the town points
+ * (V39) every clinic in a town shares its town's point, so a city whose clinics all have a town
+ * takes the town most of them are in (on a tie, the first listed clinic's) and sits at its point:
+ * the mean, for a city in one town. Plus one per
  * province at the mean of its cities, unless a town in it has the province's name and so
  * its label: that town stands for both ("Leyte" in Leyte, "Bulacan" in Bulacan). A town
  * named like a province elsewhere ("Isabela, Basilan") has its own label and doesn't hide
@@ -44,17 +52,30 @@ export type GazBase = Pick<GazEntry, 'name' | 'prov' | 'kind' | 'lat' | 'lng'> &
  * without "City". Sorted by label. Built by prepare-data.
  */
 export function buildGazetteer(places: readonly Place[], abbreviations: Record<string, string> = {}): GazEntry[] {
-  const cities = new Map<string, { name: string; prov: string; lat: number; lng: number; n: number }>();
+  type Town = { n: number; lat: number; lng: number };
+  const cities = new Map<string, { name: string; prov: string; lat: number; lng: number; n: number; towns: Map<string, Town>; untowned: number }>();
   for (const p of places) {
     if (p.lat === null || p.lng === null || !p.city) continue;
     const id = `${p.city}|${p.prov}`;
-    const sum = cities.get(id) ?? { name: p.city, prov: p.prov, lat: 0, lng: 0, n: 0 };
+    const sum = cities.get(id) ?? { name: p.city, prov: p.prov, lat: 0, lng: 0, n: 0, towns: new Map<string, Town>(), untowned: 0 };
     sum.lat += p.lat;
     sum.lng += p.lng;
     sum.n += 1;
+    if (p.townCode) {
+      const town = sum.towns.get(p.townCode) ?? { n: 0, lat: p.lat, lng: p.lng };
+      town.n += 1;
+      sum.towns.set(p.townCode, town);
+    } else sum.untowned += 1;
     cities.set(id, sum);
   }
-  const out: GazBase[] = [...cities.values()].map((c) => ({ name: c.name, prov: c.prov, lat: c.lat / c.n, lng: c.lng / c.n, kind: 'city' }));
+  const out: GazBase[] = [...cities.values()].map((c) => {
+    if (!c.towns.size || c.untowned) return { name: c.name, prov: c.prov, lat: c.lat / c.n, lng: c.lng / c.n, kind: 'city' };
+    // The town most of its clinics are in; Map order is row order, so a tie keeps the first listed clinic's.
+    let best: [string, Town] | null = null;
+    for (const entry of c.towns) if (!best || entry[1].n > best[1].n) best = entry;
+    const [town, at] = best!;
+    return { name: c.name, prov: c.prov, lat: at.lat, lng: at.lng, kind: 'city', town };
+  });
   const labels = new Set(out.map((c) => withKeys(c).label));
   const provinces = new Map<string, { lat: number; lng: number; n: number }>();
   for (const c of out) {
