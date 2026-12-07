@@ -18,6 +18,10 @@ export const test = base.extend<{ expectedErrors: RegExp[]; fixedNow: Date | nul
    * A fixed Date for every page of the test's context (Playwright's clock.setFixedTime: timers keep
    * running), or null for the real clock. Opt-in: the clock also stands in for setTimeout,
    * requestAnimationFrame and performance, so it's on only where a spec asks for it.
+   * Leaflet times its tile fade-in and its animated pans with Date, so under a fixed Date the
+   * Places map's tiles stay transparent and an animated pan never ends (no moveend). No check here
+   * needs either. A map test that does should leave fixedNow off, or try clock.setSystemTime,
+   * which starts Date at the given time and lets it run (not tried here).
    */
   fixedNow: [null, { option: true }],
   context: async ({ context, fixedNow }, use) => {
