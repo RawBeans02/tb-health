@@ -524,12 +524,14 @@ summary.c-privacy {
   outline: none;
 }
 
+/* The page title takes --title, as theme.css's .c-h1 (--tb-title) and every page title since V38
+   (Q10): TB red is for errors, illness figures and 911. */
 .c-h1 {
   font-weight: 700;
   font-size: var(--text-h1);
   line-height: 1.06;
   letter-spacing: -0.022em;
-  color: var(--tb-red);
+  color: var(--title);
   text-wrap: balance;
 }
 
