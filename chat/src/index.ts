@@ -1,7 +1,8 @@
 // The chatbot proof's Worker (decision V42, quote mode). Routes:
 //   GET  /, /fil        the page, in English or Filipino
 //   POST /, /fil        the page's form without its script: the page with the answer
-//   POST /api/ask       {"question": "...", "lang": "en" | "fil"} -> JSON (the page's script, the scorer)
+//   POST /api/ask       {"question": "...", "lang": "en" | "fil"} -> JSON (the page's script, the scorer);
+//                       an error, or a "none" that came from a stop, adds "reason" (JSON only)
 //   GET  /health        {"ok":true,"enabled":...,"provider":...,"passages":...,"build":...}
 //   GET  /app.css, /app.js
 // Privacy (RA 10173): questions come by POST only and are never logged, stored or put in a URL;
@@ -11,7 +12,7 @@ import { css, js, renderPage, type AnswerView } from './page.ts';
 import { getPassage, passages, type Lang } from './passages.ts';
 import { createClaudeProvider } from './providers/claude.ts';
 import { stubProvider } from './providers/stub.ts';
-import type { Provider } from './providers/types.ts';
+import { ERROR_REASONS, ProviderFailure, Stop, type ErrorReason, type Provider, type StopReason } from './providers/types.ts';
 
 export interface Env {
   /** The kill switch, a secret: "on" turns the chat on; anything else, or no secret, is off. */
@@ -63,8 +64,15 @@ const notAllowed = (allow: string) => respond('Method not allowed', 405, 'text/p
 
 type Reply =
   | { http: 200; body: { status: 'answer'; passage_id: string; lang: Lang; text: string } }
-  | { http: 200; body: { status: 'none'; passage_id: 'none'; lang: Lang; text: string } }
-  | { http: 400 | 503; body: { status: 'invalid' | 'too_long' | 'off' | 'error' } };
+  | { http: 200; body: { status: 'none'; passage_id: 'none'; lang: Lang; text: string; reason?: StopReason } }
+  | { http: 503; body: { status: 'error'; reason: ErrorReason } }
+  | { http: 400 | 503; body: { status: 'invalid' | 'too_long' | 'off' } };
+
+/** The error's reason, from the closed list only; anything else, a plain Error included, is "other". */
+function failureReason(error: unknown): ErrorReason {
+  const reason = error instanceof ProviderFailure ? error.reason : 'other';
+  return (ERROR_REASONS as readonly string[]).includes(reason) ? reason : 'other';
+}
 
 /** One question in, one approved passage (or the "none" line) out. The provider's words never pass. */
 export async function ask(env: Env, deps: Deps, question: unknown, lang: Lang): Promise<Reply> {
@@ -76,12 +84,17 @@ export async function ask(env: Env, deps: Deps, question: unknown, lang: Lang): 
   let picked: unknown;
   try {
     picked = await deps.provider(env).pick(q);
-  } catch {
-    // No detail of the error reaches the page or the logs.
-    return { http: 503, body: { status: 'error' } };
+  } catch (error) {
+    // The reason is the only detail: no message, provider status code or request ID, here or in the logs.
+    // Always 503, so the provider's own status code doesn't show.
+    return { http: 503, body: { status: 'error', reason: failureReason(error) } };
   }
+  const none = { status: 'none', passage_id: 'none', lang, text: copy.none[lang] } as const;
+  // Only a picked "none" has no reason. A stop keeps its own; any other ID that isn't a passage is "unreadable".
+  if (picked === 'none') return { http: 200, body: none };
+  if (picked instanceof Stop) return { http: 200, body: { ...none, reason: picked.reason } };
   const passage = getPassage(picked);
-  if (!passage) return { http: 200, body: { status: 'none', passage_id: 'none', lang, text: copy.none[lang] } };
+  if (!passage) return { http: 200, body: { ...none, reason: 'unreadable' } };
   return { http: 200, body: { status: 'answer', passage_id: passage.id, lang, text: passage[lang] } };
 }
 

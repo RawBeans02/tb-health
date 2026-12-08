@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { handle } from '../src/index.ts';
 import { copy } from '../src/copy.ts';
 import { passages } from '../src/passages.ts';
+import { ERROR_REASONS, ProviderFailure, STOP_REASONS, Stop } from '../src/providers/types.ts';
 import site from '../src/site-lines.json' with { type: 'json' };
 
 const ON = { CHAT_ENABLED: 'on' };
@@ -155,13 +156,15 @@ test('a known ID gives that passage, in the language chosen', async () => {
   assert.deepEqual(fil, { status: 'answer', passage_id: 'l2_p1', lang: 'fil', text: p.fil });
 });
 
-test('an unknown or malformed ID from the provider gives "none"', async () => {
-  for (const reply of ['l6_p1', 'L2_P1', ' l2_p1', 'l2_p1.', 'l99_p1', 'none', '', null, undefined, 42, { passage_id: 'l2_p1' }, ['l2_p1']]) {
-    const s = spy(reply);
-    const res = await handle(post({ question: 'TB?', lang: 'en' }), ON, s.deps);
+test('an unknown or malformed ID from the provider gives "none", reason unreadable; a picked "none" has no reason', async () => {
+  const none = { status: 'none', passage_id: 'none', lang: 'en', text: copy.none.en };
+  for (const reply of ['l6_p1', 'L2_P1', ' l2_p1', 'l2_p1.', 'l99_p1', 'NONE', ' none', '', null, undefined, 42, { passage_id: 'l2_p1' }, ['l2_p1'], { reason: 'refusal' }]) {
+    const res = await handle(post({ question: 'TB?', lang: 'en' }), ON, spy(reply).deps);
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { status: 'none', passage_id: 'none', lang: 'en', text: copy.none.en }, JSON.stringify(reply));
+    assert.deepEqual(await res.json(), { ...none, reason: 'unreadable' }, JSON.stringify(reply));
   }
+  const res = await handle(post({ question: 'TB?', lang: 'en' }), ON, spy('none').deps);
+  assert.deepEqual(await res.json(), none);
 });
 
 test('the reply holds only a passage or the "none" line, never provider text', async () => {
@@ -173,18 +176,71 @@ test('the reply holds only a passage or the "none" line, never provider text', a
       const raw = await res.text();
       assert.ok(!raw.includes('XYZZY'));
       const body = JSON.parse(raw);
-      assert.deepEqual(Object.keys(body).sort(), ['lang', 'passage_id', 'status', 'text']);
+      assert.deepEqual(Object.keys(body).sort(), ['lang', 'passage_id', 'reason', 'status', 'text']);
+      assert.equal(body.reason, 'unreadable');
       assert.ok(allowed.has(body.text));
     }
   }
 });
 
-test('a provider error gives 503 "error" with no detail', async () => {
+test('a provider error gives 503 "error" with its reason as the only detail; a plain Error is "other"', async () => {
   const s = spy(new Error('upstream exploded: secret-detail-123'));
   const res = await handle(post({ question: 'TB?' }), ON, s.deps);
   assert.equal(res.status, 503);
   const raw = await res.text();
-  assert.equal(raw, JSON.stringify({ status: 'error' }));
+  assert.equal(raw, JSON.stringify({ status: 'error', reason: 'other' }));
+});
+
+test('each error reason reaches the JSON, and nothing else; a reason outside the list becomes "other"', async () => {
+  for (const reason of ERROR_REASONS) {
+    const res = await handle(post({ question: 'TB?' }), ON, spy(new ProviderFailure(reason)).deps);
+    assert.equal(res.status, 503, reason);
+    assert.equal(await res.text(), JSON.stringify({ status: 'error', reason }), reason);
+  }
+  const forged = await handle(post({ question: 'TB?' }), ON, spy(new ProviderFailure('PROVIDER-DETAIL 401 req_123')).deps);
+  assert.equal(await forged.text(), JSON.stringify({ status: 'error', reason: 'other' }));
+});
+
+test('each stop reaches the JSON as a "none" with its reason, in each language', async () => {
+  for (const reason of STOP_REASONS) {
+    for (const lang of ['en', 'fil']) {
+      const res = await handle(post({ question: 'TB?', lang }), ON, spy(new Stop(reason)).deps);
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), { status: 'none', passage_id: 'none', lang, text: copy.none[lang], reason });
+    }
+  }
+});
+
+test('switched off, invalid or too long: no reason is added', async () => {
+  assert.deepEqual(await (await handle(post({ question: 'TB?' }), { CHAT_ENABLED: 'off' }, spy('l2_p1').deps)).json(), { status: 'off' });
+  assert.deepEqual(await (await handle(post({ question: '  ' }), ON, spy('l2_p1').deps)).json(), { status: 'invalid' });
+  assert.deepEqual(await (await handle(post({ question: 'x'.repeat(301) }), ON, spy('l2_p1').deps)).json(), { status: 'too_long' });
+});
+
+test('the no-script form page is the same whatever the reason: no new line, label or copy', async () => {
+  const formPost = async (lang, reply) => {
+    const res = await handle(
+      new Request(`${BASE}${lang === 'fil' ? '/fil' : '/'}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `question=TB&lang=${lang}` }),
+      ON,
+      spy(reply).deps,
+    );
+    return [res.status, await res.text()];
+  };
+  for (const lang of ['en', 'fil']) {
+    // A "none" from a stop or an unreadable ID shows exactly the page a picked "none" shows.
+    const [noneStatus, nonePage] = await formPost(lang, 'none');
+    assert.equal(noneStatus, 200);
+    for (const reply of [...STOP_REASONS.map((r) => new Stop(r)), 'l6_p1']) {
+      assert.deepEqual(await formPost(lang, reply), [200, nonePage], `${lang} ${reply?.reason ?? reply}`);
+    }
+    // Every error reason shows exactly the page a plain error shows.
+    const [errorStatus, errorPage] = await formPost(lang, new Error('plain'));
+    assert.equal(errorStatus, 503);
+    assert.ok(decode(errorPage).includes(copy.error[lang]));
+    for (const reason of ERROR_REASONS) {
+      assert.deepEqual(await formPost(lang, new ProviderFailure(reason)), [503, errorPage], `${lang} ${reason}`);
+    }
+  }
 });
 
 test('the form post: Origin null or another site is refused; the page\'s own origin is let through', async () => {

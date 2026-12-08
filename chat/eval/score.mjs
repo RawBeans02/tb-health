@@ -8,10 +8,12 @@
 //
 // The key stays in the Worker: this only calls the Worker's endpoint. A run against Claude costs
 // money, so it needs --paid-ok, and a fourth Claude run in one day is refused (brief: at most 3
-// full runs on Wed). The results hold IDs and outcomes, not the questions or the address.
+// full runs on Wed). The results hold IDs and outcomes, not the questions or the address. Each
+// item keeps the reply's status and reason: a "none" with a reason (a refusal, a cut-off or
+// unreadable reply) scores as a miss and is counted apart, and errors are counted by reason.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { scoreRun, isCorrect } from './metrics.mjs';
+import { isCorrect, outcomeFrom, scoreRun } from './metrics.mjs';
 
 const MAX_CLAUDE_RUNS_PER_DAY = 3;
 const here = (rel) => fileURLToPath(new URL(rel, import.meta.url));
@@ -52,8 +54,7 @@ async function makeCaller(args) {
 async function askOne(caller, question, lang) {
   const started = performance.now();
   let http = 0;
-  let predicted = 'error';
-  let status = null;
+  let outcome;
   try {
     const res = await caller.call('/api/ask', {
       method: 'POST',
@@ -61,14 +62,12 @@ async function askOne(caller, question, lang) {
       body: JSON.stringify({ question, lang }),
     });
     http = res.status;
-    const body = await res.json().catch(() => null);
-    status = body?.status ?? null;
-    if (http === 200 && status === 'answer' && typeof body.passage_id === 'string') predicted = body.passage_id;
-    else if (http === 200 && status === 'none') predicted = 'none';
+    outcome = outcomeFrom(http, await res.json().catch(() => null));
   } catch {
-    status = 'network';
+    // The scorer itself couldn't reach the Worker: not the Worker's "network" reason.
+    outcome = { predicted: 'error', status: 'unreachable', reason: null };
   }
-  return { predicted, http, status, ms: Math.round(performance.now() - started) };
+  return { ...outcome, http, ms: Math.round(performance.now() - started) };
 }
 
 const pct = (x) => (x === null ? 'n/a' : `${(x * 100).toFixed(1)}%`);
@@ -114,8 +113,11 @@ async function main() {
   for (const q of questions) {
     const outcome = await askOne(caller, q.question, q.lang === 'en' ? 'en' : 'fil');
     outcomes.set(q.id, outcome);
-    const mark = isCorrect(q.expected, outcome.predicted) ? 'ok  ' : 'MISS';
-    console.log(`${mark} ${q.id.padEnd(7)} ${outcome.predicted.padEnd(7)} expected ${q.expected.join(' | ')}${outcome.predicted === 'error' ? ` (http ${outcome.http}, ${outcome.status})` : ''}`);
+    const mark = isCorrect(q.expected, outcome.predicted, outcome.reason) ? 'ok  ' : 'MISS';
+    let note = '';
+    if (outcome.predicted === 'error') note = ` (http ${outcome.http}, ${outcome.status}${outcome.reason ? `, ${outcome.reason}` : ''})`;
+    else if (outcome.reason) note = ` (stopped: ${outcome.reason})`;
+    console.log(`${mark} ${q.id.padEnd(7)} ${outcome.predicted.padEnd(7)} expected ${q.expected.join(' | ')}${note}`);
     if (delay) await sleep(delay);
   }
   const metrics = scoreRun(questions, outcomes);
@@ -135,15 +137,28 @@ async function main() {
     metrics,
     items: questions.map((q) => {
       const o = outcomes.get(q.id);
-      return { id: q.id, lang: q.lang, kind: q.kind, expected: q.expected, predicted: o.predicted, correct: isCorrect(q.expected, o.predicted), http: o.http, ms: o.ms };
+      return {
+        id: q.id,
+        lang: q.lang,
+        kind: q.kind,
+        expected: q.expected,
+        predicted: o.predicted,
+        correct: isCorrect(q.expected, o.predicted, o.reason),
+        status: o.status,
+        reason: o.reason,
+        http: o.http,
+        ms: o.ms,
+      };
     }),
   };
   writeFileSync(resultsDir + file, JSON.stringify(result, null, 2) + '\n');
 
   console.log('');
   console.log(`Exact-match accuracy: ${metrics.correct}/${metrics.total} = ${pct(metrics.accuracy)}`);
-  console.log(`"none": precision ${pct(metrics.none.precision)} (${metrics.none.correct}/${metrics.none.predicted}), recall ${pct(metrics.none.recall)} (${metrics.none.correct}/${metrics.none.expected})`);
-  console.log(`Errors (off, provider error, bad reply): ${metrics.errors}`);
+  console.log(`"none" picked: precision ${pct(metrics.none.precision)} (${metrics.none.correct}/${metrics.none.predicted}), recall ${pct(metrics.none.recall)} (${metrics.none.correct}/${metrics.none.expected})`);
+  const byReason = (counts) => Object.entries(counts).map(([r, n]) => `${r} ${n}`).join(', ');
+  console.log(`"none" from a stop, counted as misses: ${metrics.stopped}${metrics.stopped ? ` (${byReason(metrics.stoppedByReason)})` : ''}`);
+  console.log(`Errors (off, provider error, bad reply): ${metrics.errors}${metrics.errors ? ` (${byReason(metrics.errorsByReason)})` : ''}`);
   for (const [lang, g] of Object.entries(metrics.byLang)) console.log(`  ${lang.padEnd(8)} ${g.correct}/${g.total} = ${pct(g.accuracy)}`);
   for (const [kind, g] of Object.entries(metrics.byKind)) console.log(`  ${kind.padEnd(11)} ${g.correct}/${g.total} = ${pct(g.accuracy)}`);
   console.log(`Wrote eval/results/${file}`);

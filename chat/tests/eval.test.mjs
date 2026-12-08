@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import testset from '../eval/testset.json' with { type: 'json' };
-import { scoreRun, isCorrect } from '../eval/metrics.mjs';
+import { isCorrect, outcomeFrom, scoreRun } from '../eval/metrics.mjs';
 import { passages } from '../src/passages.ts';
 import { MAX_CHARS } from '../src/copy.ts';
 
@@ -78,4 +78,59 @@ test('the scorer: all errors give zero accuracy and zero "none" recall, not a pe
   assert.equal(m.none.recall, 0);
   assert.equal(m.none.precision, null);
   assert.equal(m.errors, questions.length);
+});
+
+test('the scorer: a "none" with a reason is a miss everywhere, counted apart by reason', () => {
+  const qs = [
+    { id: 'a', lang: 'en', kind: 'advice', expected: ['none'] },
+    { id: 'b', lang: 'en', kind: 'danger', expected: ['none'] },
+    { id: 'c', lang: 'fil', kind: 'direct', expected: ['l2_p1'] },
+    { id: 'd', lang: 'fil', kind: 'advice', expected: ['none'] },
+  ];
+  const outcomes = new Map([
+    ['a', { predicted: 'none', status: 'none', reason: 'refusal' }], // a refusal is not a correct "none"
+    ['b', { predicted: 'none', status: 'none', reason: 'cut_off' }],
+    ['c', { predicted: 'none', status: 'none', reason: 'unreadable' }],
+    ['d', { predicted: 'none', status: 'none', reason: null }], // a picked "none": right
+  ]);
+  const m = scoreRun(qs, outcomes);
+  assert.equal(m.correct, 1);
+  assert.equal(m.stopped, 3);
+  assert.deepEqual(m.stoppedByReason, { refusal: 1, cut_off: 1, unreadable: 1 });
+  assert.equal(m.errors, 0);
+  // Only the picked "none" counts as a "none" prediction.
+  assert.deepEqual(m.none, { expected: 3, predicted: 1, correct: 1, precision: 1, recall: 0.333 });
+  assert.deepEqual(m.byLang.en, { total: 2, correct: 0, accuracy: 0 });
+  assert.deepEqual(m.byKind.advice, { total: 2, correct: 1, accuracy: 0.5 });
+  assert.equal(isCorrect(['none'], 'none', 'refusal'), false);
+  assert.equal(isCorrect(['none'], 'none'), true);
+});
+
+test('the scorer: errors are counted by reason, and a run of refusals is not a perfect score', () => {
+  const qs = questions.slice(0, 4);
+  const outcomes = new Map([
+    [qs[0].id, { predicted: 'error', status: 'error', reason: 'key' }],
+    [qs[1].id, { predicted: 'error', status: 'error', reason: 'key' }],
+    [qs[2].id, { predicted: 'error', status: 'off', reason: null }],
+    [qs[3].id, { predicted: 'error', status: 'unreachable', reason: null }],
+  ]);
+  const m = scoreRun(qs, outcomes);
+  assert.equal(m.errors, 4);
+  assert.deepEqual(m.errorsByReason, { key: 2, no_reason: 2 });
+  const refusals = scoreRun(questions, new Map(questions.map((q) => [q.id, { predicted: 'none', status: 'none', reason: 'refusal' }])));
+  assert.equal(refusals.accuracy, 0);
+  assert.equal(refusals.none.recall, 0);
+  assert.equal(refusals.stopped, questions.length);
+});
+
+test('outcomeFrom: keeps the status and reason, and only short labels', () => {
+  assert.deepEqual(outcomeFrom(200, { status: 'answer', passage_id: 'l2_p1', lang: 'en', text: '...' }), { predicted: 'l2_p1', status: 'answer', reason: null });
+  assert.deepEqual(outcomeFrom(200, { status: 'none', passage_id: 'none', lang: 'en', text: '...' }), { predicted: 'none', status: 'none', reason: null });
+  assert.deepEqual(outcomeFrom(200, { status: 'none', passage_id: 'none', reason: 'refusal' }), { predicted: 'none', status: 'none', reason: 'refusal' });
+  assert.deepEqual(outcomeFrom(503, { status: 'error', reason: 'limit' }), { predicted: 'error', status: 'error', reason: 'limit' });
+  assert.deepEqual(outcomeFrom(503, { status: 'off' }), { predicted: 'error', status: 'off', reason: null });
+  assert.deepEqual(outcomeFrom(502, null), { predicted: 'error', status: null, reason: null });
+  // Anything that isn't a short label is not copied into the results.
+  assert.deepEqual(outcomeFrom(200, { status: 'none', reason: 'Your credit balance is too low' }), { predicted: 'none', status: 'none', reason: 'unrecognised' });
+  assert.deepEqual(outcomeFrom(200, { status: 'none', reason: 7 }), { predicted: 'none', status: 'none', reason: 'unrecognised' });
 });

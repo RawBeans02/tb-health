@@ -5,7 +5,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { INSTRUCTIONS } from '../instructions.ts';
 import { answerIds, passages } from '../passages.ts';
-import type { Provider } from './types.ts';
+import { ProviderFailure, Stop, type ErrorReason, type Provider } from './types.ts';
 
 export const MODEL = 'claude-opus-5-5';
 
@@ -45,16 +45,39 @@ export function buildRequest(question: string): Anthropic.Beta.MessageCreatePara
   };
 }
 
-/** The reply's passage ID, or "none" for a refusal, a cut-off reply or anything unreadable. */
+/**
+ * The reply's passage ID, or a Stop with its reason: "refusal" for a refusal, "cut_off" for any
+ * other stop that isn't end_turn, and "unreadable" for a finished reply that isn't the JSON asked for.
+ */
 export function readReply(message: Anthropic.Beta.BetaMessage): unknown {
-  if (message.stop_reason !== 'end_turn') return 'none';
+  if (message.stop_reason === 'refusal') return new Stop('refusal');
+  if (message.stop_reason !== 'end_turn') return new Stop('cut_off');
   const text = message.content.map((block) => (block.type === 'text' ? block.text : '')).join('');
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(text);
-    return typeof parsed === 'object' && parsed !== null ? (parsed as { passage_id?: unknown }).passage_id : 'none';
+    parsed = JSON.parse(text);
   } catch {
-    return 'none';
+    return new Stop('unreadable');
   }
+  const id = typeof parsed === 'object' && parsed !== null ? (parsed as { passage_id?: unknown }).passage_id : undefined;
+  // A string goes on to the Worker, which keeps it only if it names a passage (else "unreadable" too).
+  return typeof id === 'string' ? id : new Stop('unreadable');
+}
+
+/**
+ * Sorts an SDK error into one reason, by its class and HTTP status only: never by its message, type
+ * or request ID. A timeout is checked first, as it is a kind of connection error.
+ */
+export function errorReason(error: unknown): ErrorReason {
+  if (error instanceof Anthropic.APIConnectionTimeoutError) return 'timeout';
+  if (error instanceof Anthropic.APIConnectionError) return 'network';
+  if (!(error instanceof Anthropic.APIError) || typeof error.status !== 'number') return 'other';
+  const status = error.status;
+  if (status === 401 || status === 403) return 'key';
+  if (status === 400 || status === 404 || status === 413 || status === 422) return 'request';
+  if (status === 429) return 'limit';
+  if (status >= 500) return 'busy'; // 529 (overloaded) included
+  return 'other';
 }
 
 export interface ClaudeOptions {
@@ -66,7 +89,16 @@ export function createClaudeProvider(apiKey: string, options: ClaudeOptions = {}
   const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 25_000, ...(options.fetch ? { fetch: options.fetch } : {}) });
   return {
     name: 'claude',
-    // An API error throws, and the Worker shows the "can't answer now" line with no detail.
-    pick: async (question) => readReply(await client.beta.messages.create(buildRequest(question))),
+    // An API error throws a ProviderFailure holding only its reason; the page shows the
+    // "can't answer now" line, and the JSON adds the reason.
+    pick: async (question) => {
+      let message: Anthropic.Beta.BetaMessage;
+      try {
+        message = await client.beta.messages.create(buildRequest(question));
+      } catch (error) {
+        throw new ProviderFailure(errorReason(error));
+      }
+      return readReply(message);
+    },
   };
 }
