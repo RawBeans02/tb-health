@@ -313,3 +313,12 @@ test('the Worker source never calls console (no question or reply in logs)', () 
     assert.ok(!/console\s*\./.test(src), f);
   }
 });
+
+test('the served page script compiles, and its escapes came through the template intact', async () => {
+  const js = await (await handle(get('/app.js'), ON)).text();
+  assert.doesNotThrow(() => new Function(js)); // compiles only; nothing runs
+  assert.ok(js.includes("text.split('\\n')"), 'splits passages on a real newline');
+  assert.ok(js.includes('line.split(/\\*([^*]+)\\*/)'), 'the italics pattern');
+  assert.ok(js.includes("fetch('/api/ask'") && js.includes("method: 'POST'"));
+  assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(/.test(js), 'builds the answer with DOM nodes only');
+});
