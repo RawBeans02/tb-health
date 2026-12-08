@@ -1,0 +1,23 @@
+# The chatbot proof (decision V42; _local/CHAT-PROOF-BRIEF.md): its own Worker at an unlisted
+# workers.dev address, apart from the website. No account ID, no routes or custom domain, and no
+# bindings of any kind (no D1, KV, R2, Durable Objects, queues or AI).
+#
+# Secrets, set with `wrangler secret put`, never in this file or in [vars]:
+#   CHAT_ENABLED       the kill switch: "on" turns it on; anything else, or no secret, is off
+#   ANTHROPIC_API_KEY  set: Claude answers; not set: the stub answers
+# The deploy line passes the commit as a plain var: --var BUILD_SHA:<sha>.
+name = "tbph-chat-demo"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+workers_dev = true
+preview_urls = false
+logpush = false
+send_metrics = false
+
+# Logs and observability off (RA 10173; brief, "Privacy").
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = false
+invocation_logs = false

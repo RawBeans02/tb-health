@@ -1,0 +1,65 @@
+{
+  "emergencyLead": {
+    "en": "Emergency?",
+    "fil": "Emergency?",
+    "flags": [],
+    "source": {
+      "file": "src/content/chrome.ts",
+      "key": "emergencyLead"
+    }
+  },
+  "emergencyCall": {
+    "en": "Call 911.",
+    "fil": "Tumawag sa 911.",
+    "flags": [],
+    "source": {
+      "file": "src/content/chrome.ts",
+      "key": "emergencyCall"
+    }
+  },
+  "disclaimer": {
+    "en": "This website provides general health information and does not replace a consultation with a doctor or health worker. In an emergency, call 911.",
+    "fil": "Pangkalahatang impormasyong pangkalusugan ang ibinibigay ng website na ito at hindi ito kapalit ng konsultasyon sa doktor o health worker. Sa emergency, tumawag sa 911.",
+    "flags": [],
+    "source": {
+      "file": "src/content/about.ts",
+      "key": "disclaimerTextNoCheck"
+    }
+  },
+  "langGroup": {
+    "en": "Language / Wika",
+    "fil": "Language / Wika",
+    "flags": [],
+    "source": {
+      "file": "src/content/chrome.ts",
+      "key": "langGroup"
+    }
+  },
+  "langEn": {
+    "en": "English",
+    "fil": "English",
+    "flags": [],
+    "source": {
+      "file": "src/content/chrome.ts",
+      "key": "langEn"
+    }
+  },
+  "langFil": {
+    "en": "Filipino",
+    "fil": "Filipino",
+    "flags": [],
+    "source": {
+      "file": "src/content/chrome.ts",
+      "key": "langFil"
+    }
+  },
+  "learn": {
+    "en": "Learn about TB",
+    "fil": "Alamin ang TB",
+    "flags": [],
+    "source": {
+      "file": "src/content/chrome.ts",
+      "key": "nav_learn"
+    }
+  }
+}

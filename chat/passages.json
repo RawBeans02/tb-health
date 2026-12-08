@@ -1,0 +1,531 @@
+[
+  {
+    "id": "l1_p1",
+    "en": "Tuberculosis (TB) is an infection caused by bacteria called *Mycobacterium tuberculosis*. It most often affects the lungs, but it can also affect other parts of the body, such as the lymph nodes, bones or brain. TB is preventable and curable.",
+    "fil": "Ang tuberkulosis (TB) ay impeksiyong dulot ng bacteria na tinatawag na *Mycobacterium tuberculosis*. Kadalasang tinatamaan nito ang baga, pero maaari rin nitong tamaan ang ibang bahagi ng katawan gaya ng kulani, buto o utak. Naiiwasan at nagagamot ang TB.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l1_p1"
+      ],
+      "src": [
+        "pack:94",
+        "pack:96"
+      ]
+    }
+  },
+  {
+    "id": "l1_p2",
+    "en": "Carrying TB germs is not the same as being sick. Most people who carry them stay well and can't spread TB. The risk of getting sick is higher when the immune system is weak.",
+    "fil": "Iba ang may dalang mikrobyo ng TB sa may sakit na TB. Karamihan sa may dala nito ay hindi nagkakasakit at hindi nakakahawa. Mas mataas ang panganib na magkasakit kapag mahina ang resistensya.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l1_p2"
+      ],
+      "src": [
+        "pack:95",
+        "pack:97"
+      ]
+    }
+  },
+  {
+    "id": "l2_p1",
+    "en": "TB spreads through the air. When someone with TB in the lungs coughs, sneezes or spits, tiny droplets carry the germs, and people nearby breathe them in. Inhaling just a few germs is enough to get infected. That's why TB passes most easily between people who share a room for a long time: at home, at work and in crowded places.",
+    "fil": "Kumakalat ang TB sa hangin. Kapag umubo, bumahing o dumura ang taong may TB sa baga, napupunta sa hangin ang maliliit na patak na may dalang mikrobyo, at nalalanghap ito ng mga taong malapit. Kaunting mikrobyo lang ang kailangang malanghap para mahawa. Kaya pinakamadaling magkahawaan ang mga taong matagal na magkasama sa iisang kuwarto: sa bahay, sa trabaho at sa mataong lugar.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l2_p1"
+      ],
+      "src": [
+        "pack:100",
+        "pack:101"
+      ]
+    }
+  },
+  {
+    "id": "l3_p1",
+    "en": "The most common sign is a cough that lasts 2 weeks or more, with or without phlegm. Other signs are fever with no clear cause, night sweats, weight loss without trying, coughing up blood, chest pain, feeling weak or tired, and loss of appetite.",
+    "fil": "Ang pinakakaraniwang senyales ay ubo na tumatagal nang dalawang linggo o higit pa, may plema man o wala. Kabilang sa iba pang senyales ang lagnat na hindi alam ang dahilan, pagpapawis sa gabi, pagbaba ng timbang kahit hindi nagdidiyeta, pag-ubo ng dugo, pananakit ng dibdib, panghihina o madaling mapagod, at kawalan ng gana sa pagkain.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l3_p1"
+      ],
+      "src": [
+        "pack:104",
+        "pack:107"
+      ]
+    }
+  },
+  {
+    "id": "l3_p2",
+    "en": "Symptoms can stay mild for months, so many people wait too long. Many Filipinos treat a long cough as an ordinary one and buy cough medicine instead of getting checked.",
+    "fil": "Maaaring banayad lang ang mga sintomas sa loob ng ilang buwan, kaya maraming naghihintay nang matagal. Maraming Pilipino ang nag-aakalang ordinaryong ubo lang ito at bumibili ng gamot sa ubo sa halip na magpatingin.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l3_p2"
+      ],
+      "src": [
+        "pack:105",
+        "pack:108"
+      ]
+    }
+  },
+  {
+    "id": "l3_p3",
+    "en": "In children, watch for a cough or wheezing that lasts 2 weeks or more, fever with no clear cause for 2 weeks or more, weight loss or not gaining weight, being unusually tired or less playful, not getting better after antibiotics, or not recovering 2 weeks after a viral illness like the flu.",
+    "fil": "Sa mga bata, bantayan ang ubo o paghuni sa paghinga (wheezing) na tumatagal nang dalawang linggo o higit pa, lagnat na hindi alam ang dahilan nang dalawang linggo o higit pa, pagbaba ng timbang o hindi pagbigat, pagiging matamlay o hindi na masyadong naglalaro, hindi paggaling kahit uminom ng antibiotic, o hindi pagbalik ng dating lakas dalawang linggo matapos ang trangkaso o ibang viral na sakit.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l3_p3"
+      ],
+      "src": [
+        "pack:106",
+        "pack:109"
+      ]
+    }
+  },
+  {
+    "id": "l4_p1",
+    "en": "Anyone can get TB. The risk is higher for people who live with or care for someone with TB; people living with HIV; people with diabetes; people who are undernourished; people who smoke or drink heavily; people treated for TB before; older adults; young children, especially under 5, who live with someone with TB; people whose immunity is weakened by medicines such as steroids or cancer treatment; and people in crowded places such as jails, as well as health workers.",
+    "fil": "Kahit sino ay maaaring magka-TB. Mas mataas ang panganib para sa mga nakatira o nag-aalaga ng taong may TB; mga taong may HIV; mga may diabetes; mga kulang sa nutrisyon; mga naninigarilyo o malakas uminom ng alak; mga dati nang nagamot sa TB; matatanda; maliliit na bata, lalo na ang wala pang 5 taong gulang, na kasama sa bahay ang taong may TB; mga humina ang resistensya dahil sa gamot gaya ng steroids o gamutan sa kanser; at mga nasa mataong lugar gaya ng kulungan, pati na ang mga health worker.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l4_p1"
+      ],
+      "src": [
+        "pack:112",
+        "pack:113"
+      ]
+    }
+  },
+  {
+    "id": "l5_p1",
+    "en": "If you've had a cough for 2 weeks or more, or any of the signs above, go to your barangay health station, rural health unit, city health center or a TB-DOTS center. Testing is free at public facilities.",
+    "fil": "Kung dalawang linggo ka nang inuubo o higit pa, o may alinman sa mga senyales sa itaas, pumunta sa barangay health station, rural health unit, city health center o TB-DOTS center. Libre ang pagsusuri sa mga pampublikong pasilidad.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l5_p1"
+      ],
+      "src": [
+        "pack:116",
+        "pack:125"
+      ]
+    }
+  },
+  {
+    "id": "l5_ol1",
+    "en": "A health worker asks about your symptoms and may send you for a chest X-ray. PhilHealth's YAKAP package (formerly Konsulta) covers chest X-rays for members registered at a YAKAP clinic.",
+    "fil": "Tatanungin ka ng health worker tungkol sa iyong mga sintomas at maaaring ipa-chest X-ray ka. Sakop ng YAKAP package ng PhilHealth (dating Konsulta) ang chest X-ray para sa mga miyembrong rehistrado sa isang YAKAP clinic.",
+    "flags": [
+      "FIL-REVIEW"
+    ],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l5_ol1"
+      ],
+      "src": [
+        "pack:118",
+        "pack:119"
+      ]
+    }
+  },
+  {
+    "id": "l5_ol2",
+    "en": "You give a sputum (phlegm) sample. It's checked with a rapid molecular test such as Xpert MTB/RIF or TB-LAMP. Xpert can also show whether the TB resists rifampicin, a key TB medicine.",
+    "fil": "Magbibigay ka ng sample ng plema. Susuriin ito gamit ang mabilis na molecular test gaya ng Xpert MTB/RIF o TB-LAMP. Kaya ring ipakita ng Xpert kung hindi tinatablan ng rifampicin (isang mahalagang gamot sa TB) ang iyong TB.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l5_ol2"
+      ],
+      "src": [
+        "pack:120",
+        "pack:121"
+      ]
+    }
+  },
+  {
+    "id": "l5_ol3",
+    "en": "If you have TB, treatment starts right away, at the same center or one near your home.",
+    "fil": "Kung may TB ka, magsisimula agad ang gamutan, sa parehong center o sa malapit sa inyong bahay.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l5_ol3"
+      ],
+      "src": [
+        "pack:122",
+        "pack:123"
+      ]
+    }
+  },
+  {
+    "id": "l5_p2",
+    "en": "DOH also brings free screening to communities, including portable chest X-rays read with the help of AI.",
+    "fil": "Nagdadala rin ang DOH ng libreng screening sa mga komunidad, kabilang ang portable chest X-ray na binabasa sa tulong ng AI.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l5_p2"
+      ],
+      "src": [
+        "pack:124",
+        "pack:126"
+      ]
+    }
+  },
+  {
+    "id": "l7_p1",
+    "en": "Drug-resistant TB (DR-TB) doesn't respond to rifampicin, one of the main TB medicines. It can develop when treatment is stopped early or taken incorrectly, or it can be caught from someone who has DR-TB.",
+    "fil": "Ang drug-resistant TB (DR-TB) ay hindi tinatablan ng rifampicin, isa sa mga pangunahing gamot sa TB. Maaari itong mangyari kapag itinigil nang maaga o mali ang pag-inom ng gamot, o maaari itong makuha sa taong may DR-TB.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l7_p1"
+      ],
+      "src": [
+        "pack:143",
+        "pack:144"
+      ]
+    }
+  },
+  {
+    "id": "l8_p1",
+    "en": "Finding and treating TB early is the most effective way to stop it from spreading.",
+    "fil": "Ang maagang paghahanap at paggamot sa TB ang pinakamabisang paraan para mapigilan ang pagkalat nito.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l8_p1"
+      ],
+      "src": [
+        "pack:147",
+        "pack:152"
+      ]
+    }
+  },
+  {
+    "id": "l8_ul1",
+    "en": "Let fresh air in. Open windows. TB germs build up in closed, crowded rooms.",
+    "fil": "Papasukin ang sariwang hangin. Buksan ang mga bintana. Naiipon ang mikrobyo ng TB sa saradong kuwartong maraming tao.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l8_ul1"
+      ],
+      "src": [
+        "pack:148",
+        "pack:153"
+      ]
+    }
+  },
+  {
+    "id": "l8_ul2",
+    "en": "Cover your cough, and wear a mask while you're coughing.",
+    "fil": "Takpan ang bibig kapag umuubo, at magsuot ng mask habang inuubo.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l8_ul2"
+      ],
+      "src": [
+        "pack:149",
+        "pack:154"
+      ]
+    }
+  },
+  {
+    "id": "l8_ul3",
+    "en": "If someone at home has TB, everyone in the household should be checked. Some may be offered TB preventive treatment (TPT), a short course of medicine that keeps an infection from turning into disease. In 2024, 77,195 household contacts started TPT.",
+    "fil": "Kung may TB ang isang kasama sa bahay, dapat ipasuri ang lahat ng nasa bahay. Maaaring bigyan ang ilan ng TB preventive treatment (TPT), isang maikling gamutan na pumipigil na maging sakit ang impeksiyon. Noong 2024, 77,195 na kasama sa bahay ng mga pasyente ang nagsimula ng TPT.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l8_ul3"
+      ],
+      "src": [
+        "pack:150",
+        "pack:155"
+      ]
+    }
+  },
+  {
+    "id": "l8_ul4",
+    "en": "The BCG vaccine, given to newborns, protects young children from severe forms of TB. There is still no vaccine for adults.",
+    "fil": "Ang bakunang BCG na ibinibigay sa mga bagong silang ay nagpoprotekta sa maliliit na bata laban sa malulubhang uri ng TB. Wala pang bakuna para sa mga nasa hustong gulang.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l8_ul4"
+      ],
+      "src": [
+        "pack:151",
+        "pack:156"
+      ]
+    }
+  },
+  {
+    "id": "l9_p1",
+    "en": "Having TB is not your fault, and it doesn't define you. With treatment, people go back to school, work and family life. TB doesn't choose between rich and poor.",
+    "fil": "Hindi mo kasalanan ang pagkakaroon ng TB, at hindi ito ang buong pagkatao mo. Sa tulong ng gamutan, nakababalik ang mga tao sa pag-aaral, trabaho at buhay-pamilya. Walang pinipili ang TB, mayaman man o mahirap.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l9_p1"
+      ],
+      "src": [
+        "pack:159",
+        "pack:161"
+      ]
+    }
+  },
+  {
+    "id": "l9_p2",
+    "en": "TB can still cost families a lot even when the medicines are free: fares, lost income, food. Ask your health center what support is available in your area.",
+    "fil": "Malaki pa rin ang gastos ng TB sa mga pamilya kahit libre ang gamot: pamasahe, nawawalang kita, pagkain. Itanong sa inyong health center kung anong tulong ang mayroon sa inyong lugar.",
+    "flags": [],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "l9_p2"
+      ],
+      "src": [
+        "pack:160",
+        "pack:162"
+      ]
+    }
+  },
+  {
+    "id": "myth1",
+    "en": "Myth: TB is hereditary.\nFact: TB is caused by germs that spread through the air, not by genes. Families catch it from each other because they share the same air at home.",
+    "fil": "Maling akala: Namamana ang TB.\nAng totoo: Mikrobyong kumakalat sa hangin ang sanhi ng TB, hindi ang lahi. Nagkakahawaan ang magkakapamilya dahil iisang hangin ang nilalanghap nila sa bahay.",
+    "flags": [
+      "FIL-REVIEW"
+    ],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "myth1_myth",
+        "myth1_fact",
+        "myth",
+        "fact"
+      ],
+      "src": [
+        "pack:168",
+        "pack:168",
+        "pack:168",
+        "pack:168"
+      ]
+    }
+  },
+  {
+    "id": "myth2",
+    "en": "Myth: You can catch TB from shared plates, glasses or utensils.\nFact: TB doesn't spread through plates or utensils. It spreads through the air.",
+    "fil": "Maling akala: Nakukuha ang TB sa paghiram ng plato, baso o kubyertos.\nAng totoo: Hindi naipapasa ang TB sa plato o kubyertos. Sa hangin ito kumakalat.",
+    "flags": [
+      "FIL-REVIEW"
+    ],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "myth2_myth",
+        "myth2_fact",
+        "myth",
+        "fact"
+      ],
+      "src": [
+        "pack:169",
+        "pack:169",
+        "pack:169",
+        "pack:169"
+      ]
+    }
+  },
+  {
+    "id": "myth3",
+    "en": "Myth: Shaking hands with or touching someone with TB will infect you.\nFact: Touch doesn't spread TB.",
+    "fil": "Maling akala: Mahahawa ka kapag nakipagkamay o humawak sa taong may TB.\nAng totoo: Hindi naipapasa ang TB sa paghawak.",
+    "flags": [
+      "FIL-REVIEW"
+    ],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "myth3_myth",
+        "myth3_fact",
+        "myth",
+        "fact"
+      ],
+      "src": [
+        "pack:170",
+        "pack:170",
+        "pack:170",
+        "pack:170"
+      ]
+    }
+  },
+  {
+    "id": "myth4",
+    "en": "Myth: Letting sweat dry on your back causes TB.\nFact: Sweat has nothing to do with TB. Only TB germs cause TB.",
+    "fil": "Maling akala: Nagkaka-TB kapag natuyuan ng pawis ang likod.\nAng totoo: Walang kinalaman ang pawis sa TB. Mikrobyo ng TB lang ang sanhi nito.",
+    "flags": [
+      "FIL-REVIEW"
+    ],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "myth4_myth",
+        "myth4_fact",
+        "myth",
+        "fact"
+      ],
+      "src": [
+        "pack:171",
+        "pack:171",
+        "pack:171",
+        "pack:171"
+      ]
+    }
+  },
+  {
+    "id": "myth5",
+    "en": "Myth: Only poor people get TB.\nFact: TB doesn't discriminate. It's found in every part of society.",
+    "fil": "Maling akala: Mahihirap lang ang nagkaka-TB.\nAng totoo: Walang pinipili ang TB. Matatagpuan ito sa lahat ng sektor ng lipunan.",
+    "flags": [
+      "FIL-REVIEW"
+    ],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "myth5_myth",
+        "myth5_fact",
+        "myth",
+        "fact"
+      ],
+      "src": [
+        "pack:172",
+        "pack:172",
+        "pack:172",
+        "pack:172"
+      ]
+    }
+  },
+  {
+    "id": "myth6",
+    "en": "Myth: Children can't get TB.\nFact: They can. WHO estimates that about 73,000 Filipino children under 15 fell ill with TB in 2024.",
+    "fil": "Maling akala: Hindi nagkaka-TB ang mga bata.\nAng totoo: Nagkakaroon. Tantiya ng WHO, mga 73,000 batang Pilipino na wala pang 15 taong gulang ang nagka-TB noong 2024.",
+    "flags": [
+      "FIL-REVIEW"
+    ],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "myth6_myth",
+        "myth6_fact",
+        "myth",
+        "fact"
+      ],
+      "src": [
+        "pack:173",
+        "pack:173",
+        "pack:173",
+        "pack:173"
+      ]
+    }
+  },
+  {
+    "id": "myth7",
+    "en": "Myth: A long cough is just a cough; cough syrup will fix it.\nFact: A cough that lasts 2 weeks or more needs a TB test, not just cough medicine.",
+    "fil": "Maling akala: Ubo lang 'yan; gagaling din sa gamot sa ubo.\nAng totoo: Ang ubong tumatagal nang dalawang linggo o higit pa ay kailangang ipasuri para sa TB, hindi lang basta gamutin ng gamot sa ubo.",
+    "flags": [
+      "FIL-REVIEW"
+    ],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "myth7_myth",
+        "myth7_fact",
+        "myth",
+        "fact"
+      ],
+      "src": [
+        "pack:174",
+        "pack:174",
+        "pack:174",
+        "pack:174"
+      ]
+    }
+  },
+  {
+    "id": "myth8",
+    "en": "Myth: Once you feel better, you can stop the medicines.\nFact: Finish the full course. Stopping early can bring TB back stronger and resistant to medicines.",
+    "fil": "Maling akala: Kapag maganda na ang pakiramdam, puwede nang itigil ang gamot.\nAng totoo: Tapusin ang buong gamutan. Kapag itinigil nang maaga, maaaring bumalik ang TB nang mas malala at hindi na tablan ng gamot.",
+    "flags": [
+      "FIL-REVIEW"
+    ],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "myth8_myth",
+        "myth8_fact",
+        "myth",
+        "fact"
+      ],
+      "src": [
+        "pack:175",
+        "pack:175",
+        "pack:175",
+        "pack:175"
+      ]
+    }
+  },
+  {
+    "id": "myth9",
+    "en": "Myth: TB can't be cured, and treatment is expensive.\nFact: TB is curable, and testing and medicines are free at public health centers and TB-DOTS centers.",
+    "fil": "Maling akala: Hindi na gumagaling ang TB, at mahal ang gamutan.\nAng totoo: Nagagamot ang TB, at libre ang pagsusuri at gamot sa mga pampublikong health center at TB-DOTS center.",
+    "flags": [
+      "FIL-REVIEW"
+    ],
+    "source": {
+      "file": "src/content/learn.ts",
+      "keys": [
+        "myth9_myth",
+        "myth9_fact",
+        "myth",
+        "fact"
+      ],
+      "src": [
+        "pack:176",
+        "pack:176",
+        "pack:176",
+        "pack:176"
+      ]
+    }
+  }
+]
