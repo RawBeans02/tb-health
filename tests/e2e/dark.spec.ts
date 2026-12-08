@@ -35,8 +35,8 @@ test.describe('head tags', () => {
       const head = html.slice(0, html.indexOf('</head>'));
       expect(head.match(/<meta name="color-scheme"[^>]*>/g), path).toEqual(['<meta name="color-scheme" content="light dark">']);
       expect(head.match(/<meta name="theme-color"[^>]*>/g), path).toEqual([
-        '<meta name="theme-color" content="#DCE6E5" media="(prefers-color-scheme: light)">',
-        '<meta name="theme-color" content="#13272C" media="(prefers-color-scheme: dark)">',
+        '<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">',
+        '<meta name="theme-color" content="#161618" media="(prefers-color-scheme: dark)">',
       ]);
     }
     const manifest = await (await request.get('/manifest.webmanifest')).json();

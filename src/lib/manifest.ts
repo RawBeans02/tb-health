@@ -9,12 +9,12 @@ import { navKeys, type Features } from './nav.ts';
 /** The manifest's colours: it stays light (V7). They were the --canvas token's light value; V38 keeps the manifest's colours, so they no longer equal --canvas. A unit test pins them. */
 export const CANVAS = '#F1F3F4';
 /**
- * The theme-color metas' colours (BaseLayout), light and dark: the browser bar follows the top of
- * the page, design v3's --chrome token (tokens.css; docs/step-17-design-v3.md, call 3). A meta
- * can't read CSS either; a unit test keeps them equal to the token's two values.
+ * The theme-color metas' colours (BaseLayout), light and dark: the browser bar takes the header's
+ * colour at the top of the page (V41), the --chrome token (tokens.css). A meta can't read CSS
+ * either; a unit test keeps them equal to the token's two values.
  */
-export const CHROME = '#DCE6E5';
-export const CHROME_DARK = '#13272C';
+export const CHROME = '#FFFFFF';
+export const CHROME_DARK = '#161618';
 
 type ShortcutKey = 'home' | 'check' | 'learn' | 'data';
 

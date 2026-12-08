@@ -151,9 +151,10 @@
   --canvas-bg: linear-gradient(180deg, #FFFFFF 0px, #F5F5F7 560px);
   --map-bg: radial-gradient(680px 560px at 78% 330px, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0) 68%), linear-gradient(172deg, #E2E7E6 0%, #E8ECEB 44%, #F2F3F3 100%);
   /* The browser bar's colour: the theme-color metas (BaseLayout, src/lib/manifest.ts) take it.
-     V38 keeps the manifest's colours and the theme-color as they are for now, so it keeps its
-     value, with src/lib/manifest.ts (calm's --tb-chrome is #F5F5F7, dark #0B0B0C). */
-  --chrome: #DCE6E5;
+     V41 (7 Dec 2026): the header's colour at the top of the page, where the glass bar sits on
+     the atmosphere's white, so the bar and the header read as one (calm's --tb-chrome,
+     #F5F5F7 and dark #0B0B0C, was the other choice). */
+  --chrome: #FFFFFF;
   /* Depth: a hairline (Ink at 8%, so it follows the scheme), the white groups' card shadow and
      the floating layer's shadow. */
   --hairline: color-mix(in srgb, var(--ink) 8%, transparent);
@@ -227,7 +228,7 @@
     /* Design v3: theme.css's calm dark values. The hairline follows the dark Ink by itself. */
     --canvas-bg: linear-gradient(180deg, #161618 0px, #0B0B0C 600px);
     --map-bg: radial-gradient(660px 540px at 78% 330px, rgba(108, 199, 195, 0.1), rgba(108, 199, 195, 0) 68%), linear-gradient(172deg, #1A2423 0%, #141B1A 50%, #0E1111 100%);
-    --chrome: #13272C;
+    --chrome: #161618; /* the dark atmosphere's top, under the glass bar (V41) */
     --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 18px 36px -22px rgba(0, 0, 0, 0.7);
     --float-shadow: 0 2px 6px rgba(0, 0, 0, 0.25), 0 28px 64px -24px rgba(0, 0, 0, 0.75);
     --glass-fill: rgba(28, 28, 30, 0.68);
