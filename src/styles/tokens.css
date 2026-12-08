@@ -1,73 +1,84 @@
 /* Design tokens from design/design_handoff_tb_ph/README.md, "Design tokens (v4 — from Home)",
-   and their dark values from design/v8/theme.css (V7, at the end of this file).
-   Values are copied as specced; don't change one here without changing the README or
-   recording the decision in docs/. tests/unit/tokens.test.ts pins the light values. */
+   with their dark values (V7, at the end of this file). Since V38 (5 Dec 2026) the colours are
+   the calm palette: each colour token takes the calm value, light and dark, of the design token
+   it was ported from (the calm blocks of the owner's design chat's theme.css of 5 Dec 2026, in
+   place of design/v8/theme.css's v1), with V38's three adjustments (the dark primary hover, the
+   selected segments' light fill in dark, the grey dots in light) and the lead's answers of 6 Dec
+   2026 (the control edge in light). Tokens with no design token keep their values. Values are
+   copied as specced; don't change one here without recording the decision in docs/.
+   tests/unit/tokens.test.ts pins the values. */
 
 :root {
   /* Color */
-  --canvas: #F1F3F4;          /* page background */
+  --canvas: #F5F5F7;          /* page background */
   --surface: #FFFFFF;         /* grouped lists, inputs, solid bars */
-  --ink: #14212B;             /* text, focus ring, card and language-toggle edges */
-  --ink-fill: #14212B;        /* Ink as a fill: info disc, selected segment and language, skip link (V7: its own dark value) */
-  --secondary: #3F4B53;       /* secondary body text, distances, location note */
-  --muted: #56626A;           /* captions, hours, footnotes, placeholder, icons */
-  --control-edge: #7A858C;    /* input border, unselected radio ring/glyph */
-  --separator: #E3E6E8;       /* 1px row separators inside groups */
-  --track: #DADDE0;           /* undrawn route track; non-glass sheet edge */
-  --link-underline: #9AA3A8;  /* underline on facility-name links */
-  --chevron: #8A949A;         /* "›" in link rows */
-  --row-hover: #F6F8F8;       /* hover fill on link rows */
-  --grabber: #C3C9CD;         /* bottom sheet grabber */
-  --scrim: rgba(20, 33, 43, 0.32); /* behind the bottom sheet */
-  --teal: #1E6B70;            /* primary button, route, stops, checkmarks, "Offers this" chip */
-  --teal-ink: #1E6B70;        /* Teal as a foreground: ✓ marks, icons, link hover, chart labels (V7: its own dark value) */
-  --teal-deep: #175458;       /* teal text */
-  --teal-hover: #175458;      /* primary hover (V7: its own dark value; --teal-deep is the text) */
-  --teal-tint-13: rgba(30, 107, 112, 0.13); /* soft buttons */
-  --teal-tint-22: rgba(30, 107, 112, 0.22); /* soft button hover */
-  --teal-tint-14: rgba(30, 107, 112, 0.14); /* active tab pill in the phone tab bar */
+  --ink: #1D1D1F;             /* text, focus ring, card and language-toggle edges */
+  --ink-fill: #1D1D1F;        /* Ink as a fill: info disc, selected segment and language, skip link (V7: its own dark value) */
+  --secondary: #424245;       /* secondary body text, distances, location note */
+  --muted: #636366;           /* captions, hours, footnotes, placeholder, icons */
+  --control-edge: #838388;    /* input border, unselected radio ring/glyph. Calm's #86868B is 2.89:1 on the separator: the smallest step to 3:1 (V38) */
+  --separator: #E5E5EA;       /* 1px row separators inside groups */
+  --track: #D1D1D6;           /* undrawn route track; non-glass sheet edge */
+  --link-underline: #AEAEB2;  /* underline on facility-name links */
+  --chevron: #86868B;         /* "›" in link rows */
+  --row-hover: #F2F2F7;       /* hover fill on link rows */
+  --grabber: #C7C7CC;         /* bottom sheet grabber */
+  --scrim: rgba(0, 0, 0, 0.32); /* behind the bottom sheet */
+  --teal: #0F6B68;            /* primary button, route, stops, checkmarks, "Offers this" chip */
+  --teal-ink: #0F6B68;        /* Teal as a foreground: ✓ marks, icons, link hover, chart labels (V7: its own dark value) */
+  --teal-deep: #0B5552;       /* teal text */
+  --teal-hover: #0B5552;      /* primary hover (V7: its own dark value; --teal-deep is the text) */
+  --teal-tint-13: rgba(15, 107, 104, 0.11); /* soft buttons */
+  --teal-tint-22: rgba(15, 107, 104, 0.2); /* soft button hover */
+  --teal-tint-14: rgba(15, 107, 104, 0.12); /* active tab pill in the phone tab bar */
   --on-teal: #FFFFFF;         /* text on Teal (primary button, "Offers this" chip) */
   --on-ink: #FFFFFF;          /* text on the Ink fill (info disc, selected segment) */
-  --tb-red: #C42032;          /* H1, "you are here", errors, invalid input border; never a button */
-  --map-ground: #DCE6E5;      /* planner backdrop */
+  --tb-red: #C42032;          /* errors, invalid input border, illness figures, 911; never a button */
+  /* What TB red did before V38, now in calm's colours (theme.css --tb-title, --tb-here, --tb-brand). */
+  --title: #1D1D1F;           /* page titles */
+  --here: #0A6CD6;            /* "you are here", the dot beside "Use my location" */
+  --brand: #0F6B68;           /* the wordmark's "TB" */
+  --map-ground: #E4E9E8;      /* planner backdrop */
 
   /* Data-only colors (Data page, urgent screen) */
   --film: #0E1A22;
   --film-muted: #A9B4BA;
   --film-rule: #33434D;
-  --dot: #7A8C97;
+  --dot: #8D8D92;             /* calm's #8E8E93 is 2.99:1 on the page: the smallest step to 3:1 (V38) */
   --dot-on-film: #8FA1AC;
   --tb-red-on-film: #F0646C;
   --teal-on-film: #6FB5B9;
   --paper-2: #E8E4DA;
   --on-film: #FFFFFF;         /* text on Film (urgent screen); the "Call 911" button */
-  /* The urgent screen keeps its colours in dark mode (V7), so these have no dark value. */
+  /* The urgent screen keeps its colours in dark mode (V7), so these have no dark value. V38: it
+     keeps its own colours, the hover too (a copy of the old Canvas). */
   --call-911-text: #C42032;   /* TB red on the white "Call 911" button */
   --call-911-hover: #F1F3F4;  /* its hover */
   --film-soft: rgba(255, 255, 255, 0.16);       /* Back and Start over on Film */
   --film-soft-hover: rgba(255, 255, 255, 0.26); /* their hover */
 
   /* The map stays light in both colour schemes, like its markers (V2): never give these a
-     dark value. */
-  --map-popup-link: #175458;
-  --map-popup-text: #14212B;
+     dark value. Copies of the light Teal text and Ink, so they take calm's (V38). */
+  --map-popup-link: #0B5552;
+  --map-popup-text: #1D1D1F;
 
-  /* v3 colors still used in places the README names (toggle text, solid-fallback edges) */
+  /* v3 colors still used in places the README names (toggle text, solid-fallback edges). --rule
+     pairs with theme.css's --tb-rule, so it takes calm's values (V38). */
   --paper: #F2F0EA;
   --field: #FBFAF6;
-  --rule: #D9D5CB;
+  --rule: #D1D1D6;
 
   /* Glass (navigation and the Home planner sheet only) */
   --glass-blur: blur(24px) saturate(1.5);
   --glass-blur-sheet: blur(28px) saturate(1.5);
   --header-glass-bg: rgba(255, 255, 255, 0.72);
-  --header-glass-edge: rgba(20, 33, 43, 0.12);
+  --header-glass-edge: rgba(0, 0, 0, 0.1);
   --tabbar-glass-bg: rgba(255, 255, 255, 0.68);
   --tabbar-glass-edge: rgba(255, 255, 255, 0.7);
-  --tabbar-shadow: 0 10px 30px rgba(20, 33, 43, 0.16);
+  --tabbar-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
   --sheet-glass-bg: rgba(255, 255, 255, 0.64);
   --sheet-glass-edge: rgba(255, 255, 255, 0.75);
-  --sheet-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 20px 50px rgba(20, 33, 43, 0.16);
+  --sheet-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 20px 50px rgba(0, 0, 0, 0.14);
 
   /* Typography */
   /* --font-atkinson and --font-newsreader come from Astro's fonts config (astro.config.mjs):
@@ -132,89 +143,95 @@
   --tb-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --tb-ease-move: cubic-bezier(0.77, 0, 0.175, 1);
 
-  /* Design v3 (V24, V25; docs/step-17-design-v3.md): the tokens design/v8/theme.css adds to its
-     default theme, v1, the live palette, under the site's names, with v1's values
-     (tests/unit/tokens.test.ts holds the map). Every token above keeps its value.
-     The page's atmosphere (chrome.css, .page): Map ground at the top, Canvas by 960px, under a
-     soft white bloom; text-safe at its least favourable stop (tests/unit/contrast.test.ts).
-     Home's backdrop has its own. */
-  --canvas-bg: radial-gradient(1000px 560px at 86% -120px, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 64%), linear-gradient(180deg, #DCE6E5 0px, #E4EBEB 280px, #ECF0F0 600px, #F1F3F4 960px);
-  --map-bg: radial-gradient(680px 560px at 78% 330px, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0) 68%), linear-gradient(172deg, #D6E2E1 0%, #DCE6E5 44%, #E8EEEE 100%);
-  /* The browser bar's colour, the top of the page: the theme-color metas (BaseLayout) take it. */
+  /* Design v3 (V24; docs/step-17-design-v3.md): the tokens design/v8/theme.css adds to its
+     default theme, under the site's names, with calm's values since V38
+     (tests/unit/tokens.test.ts holds the map).
+     The page's atmosphere (chrome.css, .page): white at the top, Canvas by 560px (calm); text-safe
+     at its least favourable stop (tests/unit/contrast.test.ts). Home's backdrop has its own. */
+  --canvas-bg: linear-gradient(180deg, #FFFFFF 0px, #F5F5F7 560px);
+  --map-bg: radial-gradient(680px 560px at 78% 330px, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0) 68%), linear-gradient(172deg, #E2E7E6 0%, #E8ECEB 44%, #F2F3F3 100%);
+  /* The browser bar's colour: the theme-color metas (BaseLayout, src/lib/manifest.ts) take it.
+     V38 keeps the manifest's colours and the theme-color as they are for now, so it keeps its
+     value, with src/lib/manifest.ts (calm's --tb-chrome is #F5F5F7, dark #0B0B0C). */
   --chrome: #DCE6E5;
   /* Depth: a hairline (Ink at 8%, so it follows the scheme), the white groups' card shadow and
      the floating layer's shadow. */
   --hairline: color-mix(in srgb, var(--ink) 8%, transparent);
-  --card-shadow: 0 0 0 1px rgba(20, 33, 43, 0.05), 0 1px 2px rgba(20, 33, 43, 0.05), 0 18px 36px -22px rgba(20, 33, 43, 0.26);
-  --float-shadow: 0 2px 6px rgba(20, 33, 43, 0.06), 0 28px 64px -24px rgba(20, 33, 43, 0.32);
+  --card-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.04), 0 18px 36px -24px rgba(0, 0, 0, 0.2);
+  --float-shadow: 0 2px 6px rgba(0, 0, 0, 0.05), 0 28px 64px -24px rgba(0, 0, 0, 0.26);
   /* Glass (chrome.css: .glass, .glass-bar, .glass-float): the panel and bar fills, the edge,
      the top shine and the panel's sheen. */
-  --glass-fill: rgba(255, 255, 255, 0.64);
-  --glass-bar: rgba(255, 255, 255, 0.72);
+  --glass-fill: rgba(255, 255, 255, 0.68);
+  --glass-bar: rgba(255, 255, 255, 0.78);
   --glass-edge: rgba(255, 255, 255, 0.75);
   --glass-shine: rgba(255, 255, 255, 0.9);
   --glass-sheen: rgba(255, 255, 255, 0.28);
   /* Home's lungs (icons/lungs-v3.webp, three alpha masks), coloured by these. */
-  --lung-lo: #86A9AA;
+  --lung-lo: #9AAFAE;
   --lung-hi: #FFFFFF;
   --lung-spec: #FFFFFF;
-  --lung-shadow: rgba(20, 33, 43, 0.2);
-  /* The streets on Home's backdrop (step 17's hero: theme.css --tb-street, v1). */
-  --street: rgba(255, 255, 255, 0.7);
+  --lung-shadow: rgba(0, 0, 0, 0.16);
+  /* The streets on Home's backdrop (step 17's hero: theme.css --tb-street). */
+  --street: rgba(255, 255, 255, 0.72);
 }
 
-/* Dark mode (V7): design/v8/theme.css's dark values, each on the token with the same light
-   value and role (tests/unit/tokens.test.ts holds the map). No in-app switch: the site follows
-   the system setting (Apple HIG, Dark Mode). Screen only, so a dark system setting never prints
-   a dark page. Left out on purpose, so they keep their light value: the urgent Film screen and
-   its "Call 911" button, the map popups (V7), the white or paper text on Teal and Ink fills,
-   and paper-2 and field, which nothing on screen uses. */
+/* Dark mode (V7): calm's dark values since V38, each on the token with the same role
+   (tests/unit/tokens.test.ts holds the map). No in-app switch: the site follows the system
+   setting (Apple HIG, Dark Mode). Screen only, so a dark system setting never prints a dark
+   page. Left out on purpose, so they keep their light value: the urgent Film screen and its
+   "Call 911" button, the map popups (V7), the white or paper text on Teal and Ink fills, and
+   paper-2 and field, which nothing on screen uses. A selected segment and the current language
+   take Ink with Surface text in dark (V17, ui.css and chrome.css): calm's #F5F5F7 on the card's
+   colour, as V38 asks. */
 @media screen and (prefers-color-scheme: dark) {
   :root {
-    --canvas: #0E1417;
-    --surface: #182126;
-    --ink: #E7ECEF;
-    --ink-fill: #44535C;
-    --secondary: #B6C1C7;
-    --muted: #97A4AB;
-    --control-edge: #7D8B92;
-    --separator: #2A353B;
-    --track: #34424A;
-    --link-underline: #66747C;
-    --chevron: #7D8B92;
-    --row-hover: #1F2A30;
-    --grabber: #3F4B53;
+    --canvas: #0B0B0C;
+    --surface: #1C1C1E;
+    --ink: #F5F5F7;
+    --ink-fill: #3A3A3C;
+    --secondary: #C7C7CC;
+    --muted: #A1A1A6;
+    --control-edge: #8E8E93;
+    --separator: #2C2C2E;
+    --track: #3A3A3C;
+    --link-underline: #636366;
+    --chevron: #8E8E93;
+    --row-hover: #232325;
+    --grabber: #48484A;
     --scrim: rgba(0, 0, 0, 0.6);
-    --teal: #22777C;
+    --teal: #1A7A76;
     --teal-ink: #6CC7C3;
     --teal-deep: #8BD5D2;
-    --teal-hover: #288287;      /* the owner's (V16): theme.css's #2A878C gives white text 4.25:1 */
+    --teal-hover: #188480;      /* V38 (V16's rule): calm's #208A86 gives white text 4.17:1 */
     --teal-tint-13: rgba(108, 199, 195, 0.16);
     --teal-tint-22: rgba(108, 199, 195, 0.26);
     --teal-tint-14: rgba(108, 199, 195, 0.17);
     --tb-red: #F26A72;          /* D14's TB red in dark mode */
-    --map-ground: #13272C;
-    --dot: #8798A3;
-    --rule: #36424A;
+    --title: #F5F5F7;
+    --here: #409CFF;
+    --brand: #6CC7C3;
+    --map-ground: #16201F;
+    --dot: #8E8E93;
+    --rule: #38383A;
 
     /* Glass */
-    --header-glass-bg: rgba(24, 33, 38, 0.76);
+    --header-glass-bg: rgba(28, 28, 30, 0.76);
     --header-glass-edge: rgba(255, 255, 255, 0.08);
-    --tabbar-glass-bg: rgba(24, 33, 38, 0.72);
+    --tabbar-glass-bg: rgba(28, 28, 30, 0.72);
     --tabbar-glass-edge: rgba(255, 255, 255, 0.1);
     --tabbar-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-    --sheet-glass-bg: rgba(24, 33, 38, 0.7);
+    --sheet-glass-bg: rgba(28, 28, 30, 0.7);
     --sheet-glass-edge: rgba(255, 255, 255, 0.12);
     --sheet-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 20px 50px rgba(0, 0, 0, 0.45);
 
-    /* Design v3: theme.css's v1 dark values. The hairline follows the dark Ink by itself. */
-    --canvas-bg: radial-gradient(1000px 600px at 20% -140px, #1A3037, rgba(26, 48, 55, 0) 70%), linear-gradient(180deg, #13272C 0px, #101C20 320px, #0E1417 800px);
-    --map-bg: radial-gradient(660px 540px at 78% 330px, rgba(108, 199, 195, 0.14), rgba(108, 199, 195, 0) 68%), linear-gradient(172deg, #17343A 0%, #13272C 50%, #0F1B1F 100%);
+    /* Design v3: theme.css's calm dark values. The hairline follows the dark Ink by itself. */
+    --canvas-bg: linear-gradient(180deg, #161618 0px, #0B0B0C 600px);
+    --map-bg: radial-gradient(660px 540px at 78% 330px, rgba(108, 199, 195, 0.1), rgba(108, 199, 195, 0) 68%), linear-gradient(172deg, #1A2423 0%, #141B1A 50%, #0E1111 100%);
     --chrome: #13272C;
     --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 18px 36px -22px rgba(0, 0, 0, 0.7);
     --float-shadow: 0 2px 6px rgba(0, 0, 0, 0.25), 0 28px 64px -24px rgba(0, 0, 0, 0.75);
-    --glass-fill: rgba(24, 33, 38, 0.66);
-    --glass-bar: rgba(20, 29, 34, 0.74);
+    --glass-fill: rgba(28, 28, 30, 0.68);
+    --glass-bar: rgba(22, 22, 24, 0.76);
     --glass-edge: rgba(255, 255, 255, 0.12);
     --glass-shine: rgba(255, 255, 255, 0.14);
     --glass-sheen: rgba(255, 255, 255, 0.05);

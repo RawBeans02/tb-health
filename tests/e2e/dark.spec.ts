@@ -13,16 +13,18 @@ const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0l
 const fil = (path: string) => (path === '/' ? '/fil' : `/fil${path}`);
 const ROUTES = ['/', '/places', '/place/bangued-rural-health-unit-abra', '/learn', '/data', '/about', '/install', '/check', '/offline'];
 
-// The canvas, ink, dot, muted, separator and TB red tokens in each scheme (tokens.css; the dark
-// ones are DotStory.dc.html's applyScheme palette).
-const LIGHT = { canvas: [241, 243, 244], ink: [20, 33, 43], dot: [122, 140, 151], red: [196, 32, 50] } satisfies Record<string, Rgb>;
-const DARK = { canvas: [14, 20, 23], ink: [231, 236, 239], dot: [135, 152, 163], red: [242, 106, 114] } satisfies Record<string, Rgb>;
+// The canvas, ink, dot and TB red tokens in each scheme (tokens.css): the calm colours (V38).
+const LIGHT = { canvas: [245, 245, 247], ink: [29, 29, 31], dot: [141, 141, 146], red: [196, 32, 50] } satisfies Record<string, Rgb>;
+const DARK = { canvas: [11, 11, 12], ink: [245, 245, 247], dot: [142, 142, 147], red: [242, 106, 114] } satisfies Record<string, Rgb>;
+// The card, and the solid bars' Rule edge, in dark (V38).
+const DARK_SURFACE = 'rgb(28, 28, 30)';
+const DARK_RULE = 'rgb(56, 56, 58)';
 const css = ([r, g, b]: Rgb) => `rgb(${r}, ${g}, ${b})`;
 
 test.describe('head tags', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'requests only: one project is enough');
 
-  test('every page has both schemes and a theme colour for each, the top of the page (design v3: --chrome); the manifest stays light', async ({ request }) => {
+  test("every page has both schemes and a theme colour for each (design v3's --chrome, which V38 keeps); the manifest stays light", async ({ request }) => {
     const xml = await (await request.get('/sitemap.xml')).text();
     const sitemap = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
     // The sitemap's pages, the 404 page and the service worker's stand-ins.
@@ -73,7 +75,7 @@ test.describe('glass in dark mode', () => {
     const panel = page.locator('.planner-sheet');
     const solid = async (edge: string) => {
       for (const el of [glass, bar, panel]) {
-        await expect(el).toHaveCSS('background-color', 'rgb(24, 33, 38)');
+        await expect(el).toHaveCSS('background-color', DARK_SURFACE);
         await expect(el).toHaveCSS('backdrop-filter', 'none');
       }
       await expect(glass).toHaveCSS('border-bottom-color', edge);
@@ -91,17 +93,17 @@ test.describe('glass in dark mode', () => {
       probe.remove();
       return colour;
     });
-    await expect(glass).toHaveCSS('background-color', 'rgba(20, 29, 34, 0.74)');
+    await expect(glass).toHaveCSS('background-color', 'rgba(22, 22, 24, 0.76)');
     await expect(glass).toHaveCSS('border-bottom-color', hairline);
     await expect(glass).not.toHaveCSS('backdrop-filter', 'none');
-    await expect(bar).toHaveCSS('background-color', 'rgba(20, 29, 34, 0.74)');
+    await expect(bar).toHaveCSS('background-color', 'rgba(22, 22, 24, 0.76)');
     await expect(bar).toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.12)');
-    await expect(panel).toHaveCSS('background-color', 'rgba(24, 33, 38, 0.66)');
+    await expect(panel).toHaveCSS('background-color', 'rgba(28, 28, 30, 0.68)');
 
     await page.emulateMedia({ colorScheme: 'dark', contrast: 'more' });
-    await solid('rgb(231, 236, 239)');
+    await solid(css(DARK.ink));
     await page.emulateMedia({ colorScheme: 'dark', contrast: 'no-preference' });
-    await expect(glass).toHaveCSS('background-color', 'rgba(20, 29, 34, 0.74)');
+    await expect(glass).toHaveCSS('background-color', 'rgba(22, 22, 24, 0.76)');
 
     // No browser here lacks backdrop-filter: its fallback is the same solid tokens (shell.spec.ts
     // checks the rule), and they read dark.
@@ -113,14 +115,14 @@ test.describe('glass in dark mode', () => {
       probe.remove();
       return colours;
     });
-    expect(fallback).toEqual(['rgb(24, 33, 38)', 'rgb(54, 66, 74)']);
+    expect(fallback).toEqual([DARK_SURFACE, DARK_RULE]);
 
     if (browserName === 'chromium') {
       // Only Chromium can emulate prefers-reduced-transparency (through CDP), which replaces
       // the emulated features: the scheme goes with it.
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }, { name: 'prefers-reduced-transparency', value: 'reduce' }] });
-      await solid('rgb(54, 66, 74)');
+      await solid(DARK_RULE);
     }
   });
 });
@@ -132,8 +134,8 @@ test.describe("the owner's answers of 11 November 2026 (docs/decisions.md)", () 
     const segment = page.locator('.segmented button[aria-pressed="true"]').first();
     const language = page.locator('.lang-toggle a[aria-current]').first();
     const looks = [
-      ['dark', 'rgb(231, 236, 239)', 'rgb(24, 33, 38)', 'rgb(24, 33, 38)'],
-      ['light', 'rgb(20, 33, 43)', 'rgb(255, 255, 255)', 'rgb(242, 240, 234)'],
+      ['dark', css(DARK.ink), DARK_SURFACE, DARK_SURFACE],
+      ['light', css(LIGHT.ink), 'rgb(255, 255, 255)', 'rgb(242, 240, 234)'],
     ] as const;
     for (const [scheme, fill, text, languageText] of looks) {
       await page.emulateMedia({ colorScheme: scheme });
@@ -151,25 +153,25 @@ test.describe("the owner's answers of 11 November 2026 (docs/decisions.md)", () 
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('/places');
     await expect(page.locator('.places-toolbar h2')).toHaveText('93 centers');
-    await expect(glass).toHaveCSS('background-color', 'rgba(20, 29, 34, 0.74)');
-    await expect(bar).toHaveCSS('background-color', 'rgba(20, 29, 34, 0.74)');
+    await expect(glass).toHaveCSS('background-color', 'rgba(22, 22, 24, 0.76)');
+    await expect(bar).toHaveCSS('background-color', 'rgba(22, 22, 24, 0.76)');
     await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click();
     await expect(page.locator('.map')).toHaveAttribute('data-markers', '93');
-    await expect(glass).toHaveCSS('background-color', 'rgb(24, 33, 38)');
-    await expect(glass).toHaveCSS('border-bottom-color', 'rgb(54, 66, 74)');
+    await expect(glass).toHaveCSS('background-color', DARK_SURFACE);
+    await expect(glass).toHaveCSS('border-bottom-color', DARK_RULE);
     await expect(glass).toHaveCSS('backdrop-filter', 'none');
-    await expect(bar).toHaveCSS('background-color', 'rgb(24, 33, 38)');
-    await expect(bar).toHaveCSS('border-top-color', 'rgb(54, 66, 74)');
+    await expect(bar).toHaveCSS('background-color', DARK_SURFACE);
+    await expect(bar).toHaveCSS('border-top-color', DARK_RULE);
     await expect(bar).toHaveCSS('backdrop-filter', 'none');
     // More contrast over the map: still solid, with design v3's Ink edge.
     await page.emulateMedia({ colorScheme: 'dark', contrast: 'more' });
-    await expect(glass).toHaveCSS('border-bottom-color', 'rgb(231, 236, 239)');
-    await expect(bar).toHaveCSS('border-top-color', 'rgb(231, 236, 239)');
-    await expect(bar).toHaveCSS('background-color', 'rgb(24, 33, 38)');
+    await expect(glass).toHaveCSS('border-bottom-color', css(DARK.ink));
+    await expect(bar).toHaveCSS('border-top-color', css(DARK.ink));
+    await expect(bar).toHaveCSS('background-color', DARK_SURFACE);
     await page.emulateMedia({ colorScheme: 'light', contrast: 'no-preference' });
-    await expect(glass).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.72)');
+    await expect(glass).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.78)');
     await expect(glass).not.toHaveCSS('backdrop-filter', 'none');
-    await expect(bar).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.72)');
+    await expect(bar).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.78)');
   });
 });
 
@@ -195,12 +197,20 @@ test.describe('dot story', () => {
     }, palette);
   }
 
-  /** The palette the canvas is drawn in: every colour of one scheme, none of the other's. */
+  /**
+   * The palette the canvas is drawn in: every colour of one scheme, none of the other's. Calm's
+   * light Canvas is its dark Ink (#F5F5F7), and its dots are nearly one grey in both (#8D8D92,
+   * #8E8E93; V38), so a colour of the other scheme that matches one of this scheme's can't count
+   * as stray: only the others do (in light, the dark canvas and red; in dark, the light ink and red).
+   */
   async function drawnIn(page: Page, scheme: 'light' | 'dark') {
     const [own, other] = scheme === 'light' ? [LIGHT, DARK] : [DARK, LIGHT];
+    const apart = (a: Rgb, b: Rgb) => a.some((v, i) => Math.abs(v - b[i]) > 2);
+    const strays = Object.fromEntries(Object.entries(other).filter(([, c]) => Object.values(own).every((o) => apart(c, o)))) as Record<string, Rgb>;
+    expect(Object.keys(strays).sort(), 'the colours that tell the schemes apart').toEqual(scheme === 'light' ? ['canvas', 'red'] : ['ink', 'red']);
     await expect.poll(async () => {
       const seen = await count(page, own);
-      const stray = await count(page, other);
+      const stray = await count(page, strays);
       // Beat 4: dots, hollow red rings cut out in the canvas colour, and solid ink.
       return seen.dot > 1000 && seen.red > 500 && seen.canvas > 100 && seen.ink > 500 && Object.values(stray).every((n) => n === 0);
     }, { message: `canvas drawn in the ${scheme} palette` }).toBe(true);
@@ -219,7 +229,8 @@ test.describe('dot story', () => {
     await expect(page.locator('.story-stage')).toHaveCSS('background-color', css(DARK.canvas));
     await expect(page.locator('.story-swatch--died')).toHaveCSS('background-color', css(DARK.ink));
     await expect(page.locator('.story-swatch--missed')).toHaveCSS('border-top-color', css(DARK.red));
-    await expect(page.locator('main h1')).toHaveCSS('color', css(DARK.red));
+    // The title takes --title since V38, the same near-white as Ink in dark.
+    await expect(page.locator('main h1')).toHaveCSS('color', 'rgb(245, 245, 247)');
 
     // Printing: the page's CSS is light in print, and the canvas paints light just before.
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark', media: 'print' });
@@ -299,7 +310,7 @@ test.describe('kept light on purpose (V7)', () => {
     await answer(page, "I'm not sure");
     await answer(page, 'None of these');
     await expect(h1(page)).toHaveText('Get tested for TB this week.');
-    await expect(page.locator('.patient-card')).toHaveCSS('background-color', 'rgb(24, 33, 38)');
+    await expect(page.locator('.patient-card')).toHaveCSS('background-color', DARK_SURFACE);
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Save as image' }).click();
     await download;
@@ -323,7 +334,7 @@ test.describe('kept light on purpose (V7)', () => {
     expect(image.frame).toEqual([20, 33, 43, 255]); // the ink frame
     // Paper, ink, muted and the rule, and none of the dark canvas, surface or ink.
     for (const light of ['242,240,234', '20,33,43', '86,98,106', '217,213,203']) expect(image.tally[light], light).toBeGreaterThan(0);
-    for (const dark of ['14,20,23', '24,33,38', '231,236,239']) expect(image.tally[dark], dark).toBeUndefined();
+    for (const dark of ['11,11,12', '28,28,30', '245,245,247']) expect(image.tally[dark], dark).toBeUndefined();
   });
 
   test('the map keeps its tiles, markers and popups as they are', async ({ page }) => {
@@ -348,10 +359,15 @@ test.describe('kept light on purpose (V7)', () => {
       let teal = 0;
       let white = 0;
       let darkTeal = 0;
+      // Calm's teal, #0F6B68, and its dark Teal, #1A7A76 (V38). The two are close, so an edge pixel
+      // between the light Teal and the white stroke can come within 3 of the dark one: dark Teal
+      // counts as a fill, a pixel whose four neighbours are dark Teal too.
+      const DARK_TEAL = [26, 122, 118];
+      const w = c.width;
       for (let i = 0; i < data.length; i += 4) {
-        if (near(i, [30, 107, 112])) teal++;
+        if (near(i, [15, 107, 104])) teal++;
         if (near(i, [255, 255, 255])) white++;
-        if (near(i, [34, 119, 124])) darkTeal++;
+        if (near(i, DARK_TEAL) && [i - 4, i + 4, i - 4 * w, i + 4 * w].every((j) => j >= 0 && j < data.length && near(j, DARK_TEAL))) darkTeal++;
       }
       return { teal, white, darkTeal };
     });
@@ -365,8 +381,8 @@ test.describe('kept light on purpose (V7)', () => {
       box.innerHTML = '<a class="map-popup-name" href="#">Name</a><div class="map-popup-address">Address</div>';
       document.querySelector('.leaflet-container')!.append(box);
     });
-    await expect(page.locator('.leaflet-popup-content .map-popup-name')).toHaveCSS('color', 'rgb(23, 84, 88)');
-    await expect(page.locator('.leaflet-popup-content .map-popup-address')).toHaveCSS('color', 'rgb(20, 33, 43)');
+    await expect(page.locator('.leaflet-popup-content .map-popup-name')).toHaveCSS('color', 'rgb(11, 85, 82)');
+    await expect(page.locator('.leaflet-popup-content .map-popup-address')).toHaveCSS('color', 'rgb(29, 29, 31)');
 
     // Keyboard focus: the zoom buttons, the attribution and the popups stay white, so the ring
     // inside the map is the map's own ink, the light ring's colour (dark mode's --ink is
@@ -376,7 +392,7 @@ test.describe('kept light on purpose (V7)', () => {
         const cs = getComputedStyle(el);
         return `${el.matches(':focus-visible') ? 'shown' : 'not shown'}: ${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}`;
       });
-    const mapRing = 'shown: solid 3px rgb(20, 33, 43)';
+    const mapRing = 'shown: solid 3px rgb(29, 29, 31)';
     await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).focus();
     for (let i = 0; i < 10 && !(await page.locator('.leaflet-container').evaluate((m) => m === document.activeElement)); i++) await page.keyboard.press('Tab');
     await expect(page.locator('.leaflet-container')).toBeFocused();
@@ -434,7 +450,7 @@ test.describe('charts', () => {
     await page.goto('/data');
     await page.locator('#d1').scrollIntoViewIfNeeded();
     await expect(page.locator('astro-island:has(section.panel)')).not.toHaveAttribute('ssr');
-    const SURFACE = { light: [255, 255, 255], dark: [24, 33, 38] } satisfies Record<string, Rgb>;
+    const SURFACE = { light: [255, 255, 255], dark: [28, 28, 30] } satisfies Record<string, Rgb>;
     for (const scheme of ['dark', 'light'] as const) {
       const T = scheme === 'dark' ? DARK : LIGHT;
       await page.emulateMedia({ colorScheme: scheme });

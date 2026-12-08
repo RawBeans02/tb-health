@@ -4,7 +4,7 @@ import { expect, test } from './fixtures.ts';
 import { scrollSettled } from './helpers.ts';
 
 test.describe('Learn', () => {
-  test("the title is design v3's display (Learn.dc.html:46): Atkinson 500 in TB red, 40px at 320px and 88px at 1440px", async ({ page }) => {
+  test("the title is design v3's display (Learn.dc.html:46): Atkinson 500 in --title (V38), 40px at 320px and 88px at 1440px", async ({ page }) => {
     for (const [width, size] of [[320, '40px'], [1440, '88px']] as const) {
       for (const [path, title] of [['/learn', 'Learn about TB'], ['/fil/learn', 'Alamin ang TB']] as const) {
         await page.setViewportSize({ width, height: 900 });
@@ -14,7 +14,7 @@ test.describe('Learn', () => {
         await expect(h1).toHaveClass('display');
         await expect(h1).toHaveCSS('font-size', size);
         await expect(h1).toHaveCSS('font-weight', '500');
-        await expect(h1).toHaveCSS('color', 'rgb(196, 32, 50)');
+        await expect(h1).toHaveCSS('color', 'rgb(29, 29, 31)'); // --title (V38)
       }
     }
   });

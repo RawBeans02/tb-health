@@ -694,8 +694,8 @@ test('a map popup keeps its colours, not Leaflet\'s link blue (audit B36)', asyn
     box.innerHTML = '<a class="map-popup-name" href="#">Name</a><div class="map-popup-address">Address</div>';
     document.querySelector('.leaflet-container')!.append(box);
   });
-  await expect(page.locator('.leaflet-popup-content .map-popup-name')).toHaveCSS('color', 'rgb(23, 84, 88)');
-  await expect(page.locator('.leaflet-popup-content .map-popup-address')).toHaveCSS('color', 'rgb(20, 33, 43)');
+  await expect(page.locator('.leaflet-popup-content .map-popup-name')).toHaveCSS('color', 'rgb(11, 85, 82)'); // calm (V38)
+  await expect(page.locator('.leaflet-popup-content .map-popup-address')).toHaveCSS('color', 'rgb(29, 29, 31)');
 });
 
 test.describe('while the list loads (audit B66; step 17)', () => {

@@ -1,6 +1,6 @@
 // Step 17, the lead's answers of 18 Nov 2026 (5, then 2): marks that carry meaning (Teal, Teal as a
-// foreground, Dot and TB red, as a fill, an edge, a ring, an SVG fill or stroke, on the element or
-// its ::before or ::after) reach 3:1 against what they sit on, where that is the page's atmosphere
+// foreground, Dot and TB red, and since V38 "you are here", --here, which was TB red; as a fill, an
+// edge, a ring, an SVG fill or stroke, on the element or its ::before or ::after) reach 3:1 against what they sit on, where that is the page's atmosphere
 // (.page, tokens.css --canvas-bg) or Home's backdrop (.planner-map). axe can't measure a gradient,
 // and the unit tests can't know where a mark lands on one, so this reads the page: everything but
 // the atmosphere and the backdrop is hidden, a screenshot is taken, and the pixel under each mark's
@@ -48,14 +48,12 @@ const STATES: [string, Setup][] = [
   ['/no-such-page', async () => {}],
 ];
 
-/** Named exceptions: a mark that matches one isn't held to 3:1, for the reason given. */
+/**
+ * Named exceptions: a mark that matches one isn't held to 3:1, for the reason given. Check's
+ * progress bar had one (2.97:1 on design v3's dark atmosphere, accepted on 18 Nov 2026); with the
+ * calm colours its teal clears 3:1 (V38), so it's held to 3:1 again.
+ */
 const EXCEPTIONS: { selector: string; states: string[]; reason: string }[] = [
-  {
-    selector: '.progress-bars .is-done',
-    states: ['/check?start'],
-    reason:
-      "Check's progress bar, the done part: aria-hidden, and it repeats the \"Step n of m\" text right above it, so it isn't needed to understand the page (WCAG 1.4.11). 2.97:1 on the dark atmosphere at 320px; the lead accepted it on 18 Nov 2026 (the owner queue).",
-  },
   {
     selector: '.planner-map .map-route',
     states: ['/', '/?plan'],
@@ -69,7 +67,7 @@ const EXCEPTIONS: { selector: string; states: string[]; reason: string }[] = [
 ];
 
 const WIDTHS = [320, 360, 390, 768, 1280];
-/** Below this the atmosphere is flat Canvas (light: 960px, dark: 800px), unless Home's backdrop runs further. */
+/** Below this the atmosphere is flat Canvas (calm's, V38: light 560px, dark 600px), unless Home's backdrop runs further. */
 const FLAT_FROM = 1000;
 const fil = (route: string) => (route === '/' ? '/fil' : route.startsWith('/?') ? `/fil${route.slice(1)}` : `/fil${route}`);
 const lin = (c: number) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
@@ -88,7 +86,7 @@ function findMarks(page: Page, limit: number) {
       const probe = document.createElement('span');
       document.body.append(probe);
       const meaning = new Set(
-        ['--teal', '--teal-ink', '--dot', '--tb-red'].map((token) => {
+        ['--teal', '--teal-ink', '--dot', '--tb-red', '--here'].map((token) => {
           probe.style.color = `var(${token})`;
           return getComputedStyle(probe).color;
         }),

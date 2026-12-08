@@ -1,7 +1,7 @@
 // Step 17, design v3's depth (docs/step-17-design-v3.md; HANDOFF.md, "Design v3"; design/v8/
 // theme.css): the page's atmosphere (tokens.css --canvas-bg, on .page) and every white group's card
 // shadow (--card-shadow), in light and dark, and neither in print. tokens.test.ts holds the values
-// to theme.css's and depth.test.ts which rules carry them; this checks the browser applies them.
+// (calm's since V38) and depth.test.ts which rules carry them; this checks the browser applies them.
 // Against the sample build (npm run build:sample).
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
@@ -35,15 +35,17 @@ for (const scheme of ['light', 'dark'] as const) {
   test.describe(`${scheme}`, () => {
     test.use({ colorScheme: scheme, expectedErrors: [/status of 404/] });
 
-    test('every page has the atmosphere, Map ground at the top, on .page; the body keeps the flat canvas', async ({ page }) => {
+    // V38: calm's atmosphere is one linear gradient, from the card white (light) or #161618 (dark)
+    // at the top; design v3's started at Map ground under a bloom.
+    test("every page has calm's atmosphere on .page; the body keeps the flat canvas", async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 800 });
       for (const path of [...ROUTES, ...ROUTES.map(fil)]) {
         await page.goto(path);
         const atmosphere = await probe(page, 'background-image: var(--canvas-bg)', 'background-image');
-        expect(atmosphere).toMatch(/^radial-gradient\(.+\), linear-gradient\(.+\)$/);
-        expect(atmosphere).toContain(scheme === 'light' ? 'rgb(220, 230, 229) 0px' : 'rgb(19, 39, 44) 0px');
+        expect(atmosphere).toMatch(/^linear-gradient\(.+\)$/);
+        expect(atmosphere).toContain(scheme === 'light' ? 'rgb(255, 255, 255) 0px' : 'rgb(22, 22, 24) 0px');
         expect(await page.locator('.page').evaluate((el) => getComputedStyle(el).backgroundImage), path).toBe(atmosphere);
-        expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), path).toBe(scheme === 'light' ? 'rgb(241, 243, 244)' : 'rgb(14, 20, 23)');
+        expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), path).toBe(scheme === 'light' ? 'rgb(245, 245, 247)' : 'rgb(11, 11, 12)');
       }
     });
 

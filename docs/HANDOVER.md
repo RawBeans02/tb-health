@@ -4,7 +4,7 @@ How to take the build to launch. The decisions themselves are in `docs/owner-que
 
 ## Where the build is
 
-Steps 1–14 are on GitHub, each branch cut from the one before (`build/01-scaffold` … `build/14-release`, then `build/14-launch`), and the launch commit, 27526c8, went live at https://tb-ph.pages.dev on 9 November 2026 (`docs/launch-2026-11-08.md`). Step 15, the v8 fix pass (`docs/step-15-fix-pass.md`), was built on `build/15-fix-pass` and went live on 13 November 2026, released from ddb4317 (deployment 2789bb48, `docs/release-2026-11-13.md`). The TB Health lead hands over the push and merge commands.
+Steps 1–14 are on GitHub, each branch cut from the one before (`build/01-scaffold` … `build/14-release`, then `build/14-launch`), and the launch commit, 27526c8, went live at https://tb-ph.pages.dev on 9 November 2026 (`docs/launch-2026-11-08.md`). Step 15, the v8 fix pass (`docs/step-15-fix-pass.md`), was built on `build/15-fix-pass` and went live on 13 November 2026, released from ddb4317 (deployment 2789bb48, `docs/release-2026-11-13.md`). Steps 16 and 17, the Learn figures and design v3 (`docs/step-16-learn-visuals.md`, `docs/step-17-design-v3.md`), went live on 22 November 2026, released from 9e48e7c (deployment 09307cdc, `docs/release-2026-11-22.md`). The TB Health lead hands over the push and merge commands.
 
 ## Before launch: what only you can do
 
@@ -88,9 +88,9 @@ Run the steps in one Terminal window, in order. Each is one line, so a failed pa
 
 1. **A fresh clone of `main` in a new dated folder**, never the builder's working folder or an earlier release folder (another session's build or tests can rewrite `dist/`, uncommitted edits would ship, and an old folder holds an old commit):
    ```
-   D=~/Documents/tb-health-release-$(date +%Y%m%d-%H%M%S) && git clone --branch main https://github.com/RawBeans02/tb-health.git "$D" && cd "$D" && git --no-pager log --oneline -1 && . ~/.nvm/nvm.sh && nvm use && npm ci
+   D=~/Documents/tb-health_work/tb-health-release-$(date +%Y%m%d-%H%M%S) && git clone --branch main https://github.com/RawBeans02/tb-health.git "$D" && cd "$D" && git --no-pager log --oneline -1 && . ~/.nvm/nvm.sh && nvm use && npm ci
    ```
-   It prints the commit it will release. Old release folders go to the Trash: `/usr/bin/trash ~/Documents/tb-health-release-<date>`.
+   It prints the commit it will release. Old release folders go to the Trash: `/usr/bin/trash ~/Documents/tb-health_work/tb-health-release-<date>`.
 2. **Check the account:**
    ```
    unset LAUNCH_CHECK_DIST && ( T=$(security find-generic-password -s tbhealth-cloudflare -w) && [ -n "$T" ] && CLOUDFLARE_API_TOKEN="$T" CLOUDFLARE_ACCOUNT_ID=<account-id> WRANGLER_SEND_METRICS=false WRANGLER_SEND_ERROR_REPORTS=false env -u CLOUDFLARE_API_KEY -u CLOUDFLARE_EMAIL -u CLOUDFLARE_API_BASE_URL -u CF_API_TOKEN -u CF_API_KEY -u CF_EMAIL -u CF_ACCOUNT_ID -u CF_API_BASE_URL npx wrangler@4.151.3 whoami )
@@ -137,9 +137,9 @@ A test copy is a non-production build deployed as a preview, at `https://test.<s
 
 Each release is a new Cloudflare deployment, and the earlier ones stay in the project. Neither way back has been tried on `tb-ph` yet:
 - **In Cloudflare's dashboard** (the owner's login): Cloudflare Pages can roll production back to an earlier production deployment from the project's list of deployments, with no rebuild.
-- **From the Mac,** without the dashboard: "Each release" for the earlier commit. In step 1, run `git checkout --detach <commit>` after the clone, and stop unless `git rev-parse HEAD` prints that commit. Any key the gate lists needs the owner's yes again, as for any release (R1 and R3 each covered one).
+- **From the Mac,** without the dashboard: "Each release" for the earlier commit. In step 1, run `git checkout --detach <commit>` after the clone, and stop unless `git rev-parse HEAD` prints that commit. Any key the gate lists needs the owner's yes again, as for any release (R1, R3 and R5 each covered one).
 - `main` doesn't move back by itself, so the next release ships what's on `main` again. If the rollback should last, the owner decides whether to revert on `main` first.
-- Each release's record names its deployment: the launch is 381d34e7 (27526c8, `docs/launch-2026-11-08.md`), step 15 is 2789bb48 (ddb4317, `docs/release-2026-11-13.md`).
+- Each release's record names its deployment: the launch is 381d34e7 (27526c8, `docs/launch-2026-11-08.md`), step 15 is 2789bb48 (ddb4317, `docs/release-2026-11-13.md`), steps 16 and 17 are 09307cdc (9e48e7c, `docs/release-2026-11-22.md`).
 
 ## Other hosts (not set up)
 

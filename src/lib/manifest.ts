@@ -6,7 +6,7 @@ import { chrome } from '../content/chrome.ts';
 import { href } from './i18n.ts';
 import { navKeys, type Features } from './nav.ts';
 
-/** The --canvas token (tokens.css), the manifest's colours: it stays light (V7). A manifest can't read CSS; a unit test keeps them equal. */
+/** The manifest's colours: it stays light (V7). They were the --canvas token's light value; V38 keeps the manifest's colours, so they no longer equal --canvas. A unit test pins them. */
 export const CANVAS = '#F1F3F4';
 /**
  * The theme-color metas' colours (BaseLayout), light and dark: the browser bar follows the top of

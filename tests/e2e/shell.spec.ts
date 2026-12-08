@@ -66,11 +66,11 @@ test.describe('header and tab bar', () => {
     expect((await header(page).boundingBox())?.height).toBe(65);
     const current = page.locator('.site-nav a[aria-current="page"]');
     await expect(current).toHaveText('Find TB care');
-    await expect(current).toHaveCSS('border-bottom-color', 'rgb(30, 107, 112)');
+    await expect(current).toHaveCSS('border-bottom-color', 'rgb(15, 107, 104)'); // calm's teal (V38)
     await expect(current).toHaveCSS('font-weight', '700');
     await expect(page.locator('.site-nav a')).toHaveText(['Find TB care', 'Check symptoms', 'Learn about TB', 'The data', 'About']);
     await expect(langLink(page, 'en')).toHaveAttribute('aria-current', 'true');
-    await expect(langLink(page, 'en')).toHaveCSS('background-color', 'rgb(20, 33, 43)');
+    await expect(langLink(page, 'en')).toHaveCSS('background-color', 'rgb(29, 29, 31)');
     await expect(langLink(page, 'fil')).not.toHaveAttribute('aria-current');
     await expect(page.locator('.site-header [role="group"]')).toHaveAttribute('aria-label', 'Language / Wika');
   });
@@ -83,7 +83,7 @@ test.describe('header and tab bar', () => {
     // Both edges are 1.5px, as the browser rounds it (Chromium draws 1px at this zoom).
     const edge = await box.evaluate((el) => getComputedStyle(el).borderTopWidth);
     expect(edge).not.toBe('0px');
-    await expect(pill).toHaveCSS('border-top-color', 'rgb(122, 133, 140)');
+    await expect(pill).toHaveCSS('border-top-color', 'rgb(131, 131, 136)'); // --control-edge, #838388 (V38)
     await expect(pill).toHaveCSS('border-top-width', edge);
     await expect(pill).toHaveCSS('border-top-left-radius', '999px');
     await expect(pill).toHaveCSS('background-color', 'rgb(255, 255, 255)');
@@ -95,7 +95,7 @@ test.describe('header and tab bar', () => {
       expect((await langLink(page, lang).boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
     await expect(langLink(page, 'en')).toHaveCSS('color', 'rgb(242, 240, 234)');
-    await expect(box).toHaveCSS('border-top-color', 'rgb(20, 33, 43)');
+    await expect(box).toHaveCSS('border-top-color', 'rgb(29, 29, 31)');
     await expect(box).toHaveCSS('border-top-left-radius', '6px');
     await expect(box.locator('a').last()).toHaveCSS('border-left-width', edge);
   });
@@ -129,11 +129,11 @@ test.describe('header and tab bar', () => {
       probe.remove();
       return colour;
     });
-    await expect(glass).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.72)');
+    await expect(glass).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.78)'); // --glass-bar, calm's (V38)
     await expect(glass).toHaveCSS('border-bottom-color', hairline);
-    await expect(bar).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.72)');
+    await expect(bar).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.78)');
     await expect(bar).toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.75)');
-    await expect(panel).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.64)');
+    await expect(panel).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.68)'); // --glass-fill, calm's (V38)
     await expect(panel).toHaveCSS('background-image', /^linear-gradient/);
     for (const el of [glass, bar, panel]) await expect(el).not.toHaveCSS('backdrop-filter', 'none');
     await page.emulateMedia({ contrast: 'more' });
@@ -142,9 +142,9 @@ test.describe('header and tab bar', () => {
       await expect(el).toHaveCSS('backdrop-filter', 'none');
     }
     await expect(panel).toHaveCSS('background-image', 'none');
-    await expect(glass).toHaveCSS('border-bottom-color', 'rgb(20, 33, 43)');
-    await expect(bar).toHaveCSS('border-top-color', 'rgb(20, 33, 43)');
-    await expect(panel).toHaveCSS('border-top-color', 'rgb(20, 33, 43)');
+    await expect(glass).toHaveCSS('border-bottom-color', 'rgb(29, 29, 31)');
+    await expect(bar).toHaveCSS('border-top-color', 'rgb(29, 29, 31)');
+    await expect(panel).toHaveCSS('border-top-color', 'rgb(29, 29, 31)');
   });
 
   test('glass turns solid under reduced transparency, with a Rule edge', async ({ page, browserName }) => {
@@ -157,9 +157,10 @@ test.describe('header and tab bar', () => {
       await expect(page.locator(selector)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
       await expect(page.locator(selector)).toHaveCSS('backdrop-filter', 'none');
     }
-    await expect(page.locator('.site-header-glass')).toHaveCSS('border-bottom-color', 'rgb(217, 213, 203)');
-    await expect(page.locator('.tab-bar')).toHaveCSS('border-top-color', 'rgb(217, 213, 203)');
-    await expect(page.locator('.planner-sheet')).toHaveCSS('border-top-color', 'rgb(217, 213, 203)');
+    // --rule, calm's (V38, the lead's answer of 6 Dec 2026).
+    await expect(page.locator('.site-header-glass')).toHaveCSS('border-bottom-color', 'rgb(209, 209, 214)');
+    await expect(page.locator('.tab-bar')).toHaveCSS('border-top-color', 'rgb(209, 209, 214)');
+    await expect(page.locator('.planner-sheet')).toHaveCSS('border-top-color', 'rgb(209, 209, 214)');
   });
 
   test('glass has a solid fallback where blur is unsupported, with a Rule edge', async ({ page }) => {
@@ -437,7 +438,7 @@ test.describe('404', () => {
       expect(response?.status()).toBe(404);
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
       await expect(page.locator('h1')).toHaveText(h1);
-      await expect(page.locator('h1')).toHaveCSS('color', 'rgb(196, 32, 50)');
+      await expect(page.locator('h1')).toHaveCSS('color', 'rgb(29, 29, 31)'); // --title (V38)
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
       await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
       await expect(langLink(page, lang === 'en' ? 'fil' : 'en')).toHaveAttribute('href', twin);

@@ -4,6 +4,9 @@
 // Step 15.2 (V7): every pair is checked in both colour schemes. Dark is the light tokens with
 // the dark block's values over them, so a translucent background is composited over the dark
 // surface it sits on, and the tokens with no dark value (Film, the text on fills) keep theirs.
+// V38: the calm colours. Page titles, "you are here" and the wordmark's "TB" have their own tokens
+// (--title, --here, --brand), with pairs below; TB red keeps errors, illness figures and 911.
+// Pinned ratios take calm's measured values; no minimum changed.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -57,6 +60,7 @@ const TEXT: Pair[] = [
   ['ink', 'canvas'],
   ['ink', 'surface'],
   ['ink', 'row-hover'],
+  // Learn's "Myth" label is Secondary on the card too (V38, the lead's answer of 6 Dec 2026).
   ['secondary', 'surface'],
   ['secondary', 'canvas'],
   ['muted', 'surface'],
@@ -113,6 +117,14 @@ const TEXT: Pair[] = [
   ['secondary', 'glass-fill', 'map-ground'],
   ['tb-red', 'glass-fill', 'map-ground'],
   ['teal-deep', 'teal-tint-13', 'glass-fill', 'map-ground'],
+  // V38: page titles (--title) on the page and on a card; the wordmark's "TB" (--brand) on the
+  // header's glass, over the page, Home's backdrop and the Places map's ground, and solid (the
+  // card) where the glass turns solid. Over the atmosphere, below.
+  ['title', 'canvas'],
+  ['title', 'surface'],
+  ['brand', 'glass-bar', 'canvas'],
+  ['brand', 'glass-bar', 'map-ground'],
+  ['brand', 'surface'],
 ];
 
 // Paper 2 has no dark value (theme.css has none): nothing on screen uses it, which a test
@@ -133,10 +145,15 @@ const NON_TEXT: Pair[] = [
   ['dot', 'surface'],
   ['dot-on-film', 'film'],
   // Added with dark mode: the switch's knob, white on its Teal track (it was --surface), and
-  // the route, its stops and "you are here" on the page.
+  // the route, its stops and "you are here" on the page ("you are here" was TB red until V38).
   ['on-teal', 'teal'],
   ['teal', 'canvas'],
   ['tb-red', 'canvas'],
+  // V38: "you are here" (--here), Home's route dot and the dot beside "Use my location", on the
+  // page and on a card, and against the map's ground.
+  ['here', 'canvas'],
+  ['here', 'surface'],
+  ['here', 'map-ground'],
   // The focus ring inside the map, on its white controls and popups (places.css): the map's
   // own ink, which has no dark value.
   ['map-popup-text', MAP_WHITE],
@@ -163,38 +180,38 @@ describe('token contrast, light only', () => {
     expect(users).toEqual([]);
   });
 
-  it("matches the README's stated ratios", () => {
-    expect(contrast(LIGHT, 'ink', 'canvas').toFixed(1)).toBe('14.7');
-    expect(contrast(LIGHT, 'muted', 'surface').toFixed(1)).toBe('6.3');
-    expect(contrast(LIGHT, 'tb-red', 'canvas').toFixed(1)).toBe('5.2');
-    expect(contrast(LIGHT, 'teal-deep', 'teal-tint-13').toFixed(1)).toBe('7.1');
+  it("the README's four pairs, at calm's ratios (V38; the README states v1's 14.7, 6.3, 5.2 and 7.1)", () => {
+    expect(contrast(LIGHT, 'ink', 'canvas').toFixed(1)).toBe('15.5');
+    expect(contrast(LIGHT, 'muted', 'surface').toFixed(1)).toBe('6.0');
+    expect(contrast(LIGHT, 'tb-red', 'canvas').toFixed(1)).toBe('5.4');
+    expect(contrast(LIGHT, 'teal-deep', 'teal-tint-13').toFixed(1)).toBe('7.3');
   });
 });
 
-// Design v3's atmosphere (step 17; tokens.css --canvas-bg, on every page's .page): Map ground at
-// the top, Canvas by 960px (by 800px in dark), under a bloom: translucent white in light, #1A3037
-// in dark. Text on the page sits on it, so every text pair on the canvas is checked on every
-// colour the gradients name. The least favourable is the top stop in light (#DCE6E5) and the
-// dark bloom's centre (#1A3037); the light bloom only lightens what's under it. axe can't measure
-// text on a gradient, so these carry the check. HANDOFF.md › "Design v3 (17 Nov 2026)" › "New
-// colour pairs" lists four, and the brief (docs/step-17-design-v3.md, call 6) the site's numbers.
-/** The opaque colours the atmosphere's gradients name: its stops, and the dark bloom's centre. */
+// The page's atmosphere (tokens.css --canvas-bg, on every page's .page; step 17). Calm's (V38) is
+// two stops with no bloom: the card white at the top to Canvas by 560px in light, #161618 to the
+// dark Canvas by 600px in dark. Text on the page sits on it, so every text pair on the canvas is
+// checked on every colour the gradient names. The least favourable is Canvas in light (#F5F5F7)
+// and the top stop in dark (#161618). axe can't measure text on a gradient, so these carry the
+// check. Design v3's atmosphere (Map ground at the top, under a bloom) had three stops; HANDOFF.md
+// › "Design v3 (17 Nov 2026)" › "New colour pairs" lists four pairs, measured below on calm's.
+/** The opaque colours the atmosphere's gradients name: its stops (and a bloom's centre, if any). */
 function atmosphere(T: Tokens): string[] {
   return [...new Set(T['canvas-bg'].match(/#[0-9A-Fa-f]{6}\b/g) ?? [])];
 }
 const ON_CANVAS = TEXT.filter(([, bg, ...under]) => bg === 'canvas' && !under.length).map(([fg]) => fg);
 
-describe.each(SCHEMES)("text on design v3's atmosphere, %s", (_, T) => {
-  it('the atmosphere names its stops', () => {
-    expect(atmosphere(T).length).toBeGreaterThanOrEqual(3);
-    expect(ON_CANVAS.length).toBeGreaterThanOrEqual(6);
+describe.each(SCHEMES)("text on the page's atmosphere, %s", (_, T) => {
+  it("the atmosphere names its two stops (V38: calm's; design v3's had three and a bloom)", () => {
+    expect(atmosphere(T)).toHaveLength(2);
+    expect(ON_CANVAS.length).toBeGreaterThanOrEqual(7);
   });
 
   it.each(ON_CANVAS)('text %s: at least 4.5:1 on every colour of the atmosphere', (fg) => {
     for (const stop of atmosphere(T)) expect(contrast(T, fg, stop), `${fg} on ${stop}`).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each([['ink', ''], ['tb-red', ''], ['teal-deep', 'teal-tint-14']])('text %s on the header and tab bar glass (glass-bar) over every colour of the atmosphere: at least 4.5:1', (fg, tint) => {
+  it.each([['ink', ''], ['tb-red', ''], ['brand', ''], ['teal-deep', 'teal-tint-14']])('text %s on the header and tab bar glass (glass-bar) over every colour of the atmosphere: at least 4.5:1', (fg, tint) => {
     for (const stop of atmosphere(T)) {
       const layers = tint ? [tint, 'glass-bar', stop] : ['glass-bar', stop];
       expect(contrast(T, fg, ...layers), `${fg} on ${layers.join(' over ')}`).toBeGreaterThanOrEqual(4.5);
@@ -212,29 +229,31 @@ describe.each(SCHEMES)("text on design v3's atmosphere, %s", (_, T) => {
   });
 });
 
-describe("design v3's new colour pairs (HANDOFF.md, the brief's numbers)", () => {
-  it('the least favourable stops are #DCE6E5 in light and the bloom, #1A3037, in dark', () => {
+// HANDOFF.md's four pairs were TB red and Muted on design v3's least favourable colours (4.58,
+// 4.92, 5.40 and 4.65:1). V38 measures them on calm's.
+describe("design v3's new colour pairs (HANDOFF.md), on calm's atmosphere (V38)", () => {
+  it('the least favourable stops are Canvas, #F5F5F7, in light and the top stop, #161618, in dark', () => {
     const worst = (T: Tokens, fg: string) => atmosphere(T).reduce((a, b) => (contrast(T, fg, a) <= contrast(T, fg, b) ? a : b));
-    expect(worst(LIGHT, 'tb-red')).toBe('#DCE6E5');
-    expect(worst(LIGHT, 'muted')).toBe('#DCE6E5');
-    expect(worst(DARK, 'muted')).toBe('#1A3037');
-    expect(worst(DARK, 'tb-red')).toBe('#1A3037');
+    expect(worst(LIGHT, 'tb-red')).toBe('#F5F5F7');
+    expect(worst(LIGHT, 'muted')).toBe('#F5F5F7');
+    expect(worst(DARK, 'muted')).toBe('#161618');
+    expect(worst(DARK, 'tb-red')).toBe('#161618');
   });
 
-  it('TB red on #DCE6E5 is 4.58:1, Muted on #DCE6E5 4.92:1, dark Muted on #1A3037 5.40:1 and dark red on #1A3037 4.65:1', () => {
-    expect(contrast(LIGHT, 'tb-red', '#DCE6E5').toFixed(2)).toBe('4.58');
-    expect(contrast(LIGHT, 'muted', '#DCE6E5').toFixed(2)).toBe('4.92');
-    expect(contrast(DARK, 'muted', '#1A3037').toFixed(2)).toBe('5.40');
-    expect(contrast(DARK, 'tb-red', '#1A3037').toFixed(2)).toBe('4.65');
+  it('TB red on #F5F5F7 is 5.36:1, Muted on #F5F5F7 5.50:1, dark Muted on #161618 7.03:1 and dark red on #161618 6.09:1', () => {
+    expect(contrast(LIGHT, 'tb-red', '#F5F5F7').toFixed(2)).toBe('5.36');
+    expect(contrast(LIGHT, 'muted', '#F5F5F7').toFixed(2)).toBe('5.50');
+    expect(contrast(DARK, 'muted', '#161618').toFixed(2)).toBe('7.03');
+    expect(contrast(DARK, 'tb-red', '#161618').toFixed(2)).toBe('6.09');
   });
 });
 
 // Step 17, the hero (docs/step-17-design-v3.md, call 6; HANDOFF.md, "Design v3", Home): the headline
 // and the lede sit on Home's backdrop, --map-bg: three linear stops under a bloom (white in light,
 // teal in dark). axe can't measure text on a gradient, so this carries it, in both schemes, against
-// the backdrop's least favourable colour, the bloom over each stop included. Every text below
-// display size reaches 4.5:1, the lede included; the headline, at display size (40px and up, 500),
-// 3:1. The badges' text sits on glass over the backdrop.
+// the backdrop's least favourable colour, the bloom over each stop included. Every text reaches
+// 4.5:1, the lede included. The headline was TB red at display size, checked at 3:1; since V38 it's
+// --title, a page title, checked at 4.5:1. The badges' text sits on glass over the backdrop.
 /** The colours Home's backdrop takes: each linear stop, alone and under the bloom's centre. */
 function backdrop(T: Tokens): [Tokens, string[]] {
   const value = T['map-bg'];
@@ -258,8 +277,8 @@ describe.each(SCHEMES)("text on Home's backdrop (the hero), %s", (_, T) => {
     for (const where of colours) expect(onBackdrop(T2, 'ink', where), `ink on ${where}`).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('the headline, TB red at display size, reaches 3:1 on every colour of the backdrop', () => {
-    for (const where of colours) expect(onBackdrop(T2, 'tb-red', where), `tb-red on ${where}`).toBeGreaterThanOrEqual(3);
+  it('the headline, Title (V38), reaches 4.5:1 on every colour of the backdrop', () => {
+    for (const where of colours) expect(onBackdrop(T2, 'title', where), `title on ${where}`).toBeGreaterThanOrEqual(4.5);
   });
 
   it("the badges' labels (Secondary) and numbers (Ink) reach 4.5:1 on their glass over every colour of the backdrop", () => {
@@ -269,21 +288,24 @@ describe.each(SCHEMES)("text on Home's backdrop (the hero), %s", (_, T) => {
   });
 });
 
-describe("the hero's numbers (the brief's call 6)", () => {
-  it("TB red on the light backdrop's darkest stop, #D6E2E1, is 4.40:1: display size only", () => {
-    expect(contrast(LIGHT, 'tb-red', '#D6E2E1').toFixed(2)).toBe('4.40');
-    expect(contrast(LIGHT, 'tb-red', '#D6E2E1')).toBeLessThan(4.5);
+// The brief's call 6 pinned TB red on v1's darkest light stop, #D6E2E1, at 4.40:1, display size
+// only. With calm (V38) the headline is Title, and the numbers are calm's.
+describe("the hero's numbers (the brief's call 6, with calm's colours, V38)", () => {
+  it("the headline, Title, on the light backdrop's darkest stop, #E2E7E6, is 13.47:1, and 11.96:1 on the dark one's least favourable colour", () => {
+    expect(contrast(LIGHT, 'title', '#E2E7E6').toFixed(2)).toBe('13.47');
+    const [T2] = backdrop(DARK);
+    expect(onBackdrop(T2, 'title', 'bloom-0 #1A2423').toFixed(2)).toBe('11.96');
   });
 
-  it("the least favourable colours: #D6E2E1 in light, the bloom over #17343A in dark", () => {
+  it("the least favourable colours: #E2E7E6 in light, the bloom over #1A2423 in dark", () => {
     const worst = (T: Tokens, fg: string) => {
       const [T2, colours] = backdrop(T);
       return colours.reduce((a, b) => (onBackdrop(T2, fg, a) <= onBackdrop(T2, fg, b) ? a : b));
     };
-    expect(worst(LIGHT, 'tb-red')).toBe('#D6E2E1');
-    expect(worst(LIGHT, 'ink')).toBe('#D6E2E1');
-    expect(worst(DARK, 'tb-red')).toBe('bloom-0 #17343A');
-    expect(worst(DARK, 'ink')).toBe('bloom-0 #17343A');
+    expect(worst(LIGHT, 'title')).toBe('#E2E7E6');
+    expect(worst(LIGHT, 'ink')).toBe('#E2E7E6');
+    expect(worst(DARK, 'title')).toBe('bloom-0 #1A2423');
+    expect(worst(DARK, 'ink')).toBe('bloom-0 #1A2423');
   });
 });
 
@@ -295,9 +317,10 @@ function withGap(T: Tokens): Tokens {
 
 // Where the design's dark values (theme.css, DotStory.dc.html's applyScheme) fell short of AA
 // where they're used, and the owner's answers of 11 November 2026 (docs/decisions.md, V16 to
-// V19). V16, the primary hover, is a TEXT pair above.
+// V19). V16, the primary hover, is a TEXT pair above. Since V38 they're measured on calm's
+// values: V19's pins take calm's ratios (the lead's answer of 6 Dec 2026).
 describe('dark values the owner decided on', () => {
-  it('V17: a selected segment and the current language take an Ink fill with Surface text in dark (ink-fill was 2.05:1 on the surface); light keeps ink-fill', () => {
+  it('V17: a selected segment and the current language take an Ink fill with Surface text in dark (ink-fill is 1.50:1 on the surface with calm, 2.05:1 before); light keeps ink-fill', () => {
     expect(contrast(DARK, 'surface', 'ink')).toBeGreaterThanOrEqual(4.5);
     expect(contrast(DARK, 'ink', 'surface')).toBeGreaterThanOrEqual(3);
     expect(contrast(DARK, 'ink', 'header-glass-bg', 'canvas')).toBeGreaterThanOrEqual(3);
@@ -312,20 +335,20 @@ describe('dark values the owner decided on', () => {
   });
 
   // V19: accepted as they are. Pinned, so a change to any shows here.
-  it("d2's \"Missed\" label (TB red, 15px bold) on its 16% TB red gap is 4.42:1, and 4.48:1 in light: under 4.5:1 in both", () => {
-    expect(contrast(withGap(DARK), 'tb-red', 'gap', 'surface').toFixed(2)).toBe('4.42');
+  it("d2's \"Missed\" label (TB red, 15px bold) on its 16% TB red gap is 4.56:1 in dark (4.42:1 before V38) and 4.48:1 in light, under 4.5:1", () => {
+    expect(contrast(withGap(DARK), 'tb-red', 'gap', 'surface').toFixed(2)).toBe('4.56');
     expect(contrast(withGap(LIGHT), 'tb-red', 'gap', 'surface').toFixed(2)).toBe('4.48');
   });
 
   it('under 3:1 in dark only, each state also given in text: done against to go in progress and stop lines, and the dot story\'s died against fell-ill dots', () => {
-    expect(contrast(DARK, 'teal', 'track').toFixed(2)).toBe('1.98');
-    expect(contrast(DARK, 'ink', 'dot').toFixed(2)).toBe('2.50');
+    expect(contrast(DARK, 'teal', 'track').toFixed(2)).toBe('2.21');
+    expect(contrast(DARK, 'ink', 'dot').toFixed(2)).toBe('2.99');
     expect(contrast(LIGHT, 'teal', 'track')).toBeGreaterThanOrEqual(3);
     expect(contrast(LIGHT, 'ink', 'dot')).toBeGreaterThanOrEqual(3);
   });
 
-  it("d7's \"Not evaluated\" (dot) and \"Treatment failed\" (muted) swatches are 1.17:1 apart, and 1.80:1 in light; the legend gives each value", () => {
-    expect(contrast(DARK, 'dot', 'muted').toFixed(2)).toBe('1.17');
-    expect(contrast(LIGHT, 'dot', 'muted').toFixed(2)).toBe('1.80');
+  it("d7's \"Not evaluated\" (dot) and \"Treatment failed\" (muted) swatches are 1.27:1 apart, and 1.81:1 in light; the legend gives each value", () => {
+    expect(contrast(DARK, 'dot', 'muted').toFixed(2)).toBe('1.27');
+    expect(contrast(LIGHT, 'dot', 'muted').toFixed(2)).toBe('1.81');
   });
 });

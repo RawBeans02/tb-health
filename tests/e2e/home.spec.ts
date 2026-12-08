@@ -369,7 +369,7 @@ test.describe('look', () => {
   test('frosted planner sheet turns solid under more contrast', async ({ page }) => {
     await ready(page);
     const sheet = page.locator('.planner-sheet');
-    await expect(sheet).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.64)');
+    await expect(sheet).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.68)'); // --glass-fill, calm's (V38)
     await page.emulateMedia({ contrast: 'more' });
     await expect(sheet).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   });

@@ -274,14 +274,14 @@ summary,
   border: 0;
 }
 
-/* Wordmark: Newsreader 600 only here. "TB" in TB red, " PH" in Ink. */
+/* Wordmark: Newsreader 600 only here. "TB" in the brand colour (V38), " PH" in Ink. */
 .wordmark {
   font-family: var(--font-wordmark);
   font-weight: 600;
 }
 
 .wordmark-tb {
-  color: var(--tb-red);
+  color: var(--brand);
 }
 
 /* Forced colours (Windows contrast themes): the browser replaces our colours, which would leave

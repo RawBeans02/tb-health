@@ -30,6 +30,43 @@ The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
   - E1 (the specs' decision 4), which waits on the doctor;
   - the release, which waits for the owner's yes, as every release does.
 
+## 5 December 2026 (owner, in chat with the lead)
+
+### V38. The calm colours replace the live palette, on the public site and in My care
+- **Where it comes from:** a package from the owner's design chat, which he sent to the lead on 5 Dec 2026 with no words of his own: a builder's brief, the design's `theme.css` with a new `calm` theme in light and dark, and a preview.
+- **The question** (the lead, 5 Dec 2026): "Should the calm colours cover both the website and My care?", with the answers "Yes, both" and "Website only". The lead recommended both.
+- **His answer:** "Yes, both" (5 Dec 2026, by 09:52).
+- **What the package's brief says:**
+  - the palette is the `calm` blocks of the design's `theme.css` of 5 Dec 2026, light and dark. In light: the page `#F5F5F7`, cards `#FFFFFF`, text and page titles `#1D1D1F`, buttons and links teal `#0F6B68`, teal text `#0B5552`, the wordmark's "TB" teal, "you are here" blue `#0A6CD6`, and TB red `#C42032` only for errors, illness figures and 911;
+  - only colours change: every page, its sections and their order, the graphs, the layout, the words and the motion stay as they are;
+  - the app icon, the share image and the manifest's colours stay as they are for now;
+  - text needs 4.5:1 or more and controls 3:1 or more, in light and dark;
+  - the owner sees the result before any push or deploy.
+- **Lead's notes:**
+  - **Dark mode stays** (V7), with calm's dark values, and the rules of V16 and V17 apply to them:
+    - the dark primary hover takes the nearest shade of calm's `#208A86` that gives white text 4.5:1 and stays lighter than the resting teal: `#188480`, 4.52:1. Calm's own gives 4.17:1 (V16);
+    - selected segments and the current language take a light fill (`#F5F5F7`) with text in the card's colour, since calm's ink fill `#3A3A3C` is 1.5:1 against the card (V17);
+    - V18 stands, and V19's accepted values are measured again.
+  - **Figures need 3:1 too.** The Data page's grey dots are `#8E8E93` in calm, 2.99:1 against the page. They take `#8D8D92`, 3.03:1, the smallest step that passes.
+  - **No copy of the old palette on the live site.** The package keeps one as `data-theme="v1"` for the design's review switch, which doesn't ship (V25), so nothing could switch to it. The old values stay in the history; the owner can ask for a copy.
+  - The urgent screen and the summary image keep their own colours (V7).
+  - **When:** its own batch. The lead first set it for after the pilot's freeze. Then the owner gave the Jr. Builder to TB Health ("to finish everything we planned, you can have jr builder", 5 Dec 2026) and, asked what it should work on first, chose "Colours and fixes" (5 Dec 2026, by 19:45). So it starts before the freeze, right after the pilot's small fixes, and the pilot's work comes first whenever both are waiting. The owner sees it in light and dark, in English and Filipino, before any release, and a release waits for the owner's yes.
+  - **My care** takes the same palette in its own build, keeping V3's status colours for its labels (MC36, on My care's branch).
+  - **The build's questions, answered by the lead** (6 Dec 2026, 04:39; recorded 7 Dec), each under the rules above:
+    - Learn's "Myth" label, on phones, takes Secondary, like the wide layout's column heading for the same word, since TB red is for errors, illness figures and 911. "Fact" stays teal, and the words carry the meaning.
+    - Learn's figures (L1 to L4 and L9, and L3's label for the red day) stay TB red: they show the illness.
+    - The light control edge takes `#838388`: 3.00:1 on the separator, and 3.61:1 at worst on the header's glass. Calm's `#86868B` is 2.89:1 on the separator. The chevron keeps calm's `#86868B`.
+    - `--rule` takes calm's values, `#D1D1D6` and dark `#38383A`.
+    - The browser bar (`--chrome` and the theme-color metas) keeps design v3's colours for now, as the package keeps the manifest's colours. Whether it takes calm's is the owner's choice, asked with the screens.
+    - The urgent screen's 911 hover keeps `#F1F3F4`. The map's popups take calm's light ink and teal text, and stay light in dark mode (V7).
+    - V19's accepted values, measured again: the dot story's died and fell-ill dots in dark are 2.99:1 apart (2.50:1 before) and stay accepted; d2's "Missed" label now passes in dark, at 4.56:1.
+    - The tests carry calm's values as literals, citing V38. The manifest keeps `#F1F3F4`, which no longer equals the page's colour.
+
+### What this changes in earlier records
+- **V25 (the live palette stays):** replaced by V38. Its rule that the review themes and the header's switch don't ship stands.
+- **Q10 (Check's question titles in TB red):** page titles, Check's question titles among them, take the page-title colour (`--title`), which the package gives every page title.
+- **The owner queue's D3, its first item (Check's progress bar at 2.97:1 in dark):** cleared. With the calm colours, the bar's teal is 3.52:1 at worst in dark, and the atmosphere test holds it to 3:1 again.
+
 ## 4 December 2026, later (owner, in chat with the lead)
 
 ### MC33. My Care V3 is built after the pilot's freeze
@@ -334,6 +371,50 @@ The owner's picks on the last open items of the pre-alpha review of ca11f82 (1 D
 - **W30, for a network failure** (`account.eOffline`): "You're offline. Check your connection and try again." / "Offline ka. Tingnan ang koneksyon mo at subukan ulit."
 - **Placeholders:** {max} is the field's limit; {minutes} comes from Retry-After, rounded up; {n} is the number of wrong tries. The English for 1 has its own line (W20, W22); the Filipino has one form, with 1 filled in.
 - **W21:** the log-in's code step reuses the design's otp, resend and resent strings.
+
+## 22 November 2026 (owner, in the Account Admin's chat)
+
+### R5. The design v3 release ships the strings that wait on the clinical review (release key [review])
+- **The owner accepts the release check's [review] key for the steps 16 and 17 release.** 20 strings ship before their clinical review:
+  - `care.stopTitle_xray`, `care.stopTitle_test` and `care.stopTitle_meds`;
+  - `care.stopText_xray`, `care.stopText_test` and `care.stopText_meds` (V31);
+  - 14 Learn strings, L6's figure among them (V30).
+- **The yes:** the owner typed "yes TB part B" in the Account Admin's chat at about 22:38 on 22 Nov 2026. Part B, as it was put to him, was production with `--accept=review`, including the five overnight calls (V37).
+- **What follows:** the release ran `npm run release-check -- --accept=review`, and the gate accepted [review] only (`docs/release-2026-11-22.md`). Like R1 and R3, this covers one release; a later release asks again.
+- **Still open:** the clinical review itself. The [REVIEW] flags stay on these strings until it's recorded.
+
+### V37. The five overnight calls of 21 November stand
+- **The calls the Account Admin made for the owner overnight on 21 Nov stand, as the lead recommended them.** Part B's yes (R5) included them.
+- They were "overnight D1" to "D5" in `docs/owner-queue.md`. Those numbers were that night's only; they aren't this file's D-series.
+  - Data keeps design v3's display title, with its phone Lighthouse score at 99, as V33 allows for Learn.
+  - Home's location note stays Design v2's short "Your location stays on your device." for this release. It gets another look with My care's privacy work.
+  - Check's three open items wait while Check is off (V15).
+  - The drop's three stakeholder reference images stay out of the public repository.
+  - This release went without the Linux check (`scripts/linux-check.sh`), as R2 and step 15 did.
+
+## 21 November 2026, evening (owner, in chat with the lead)
+
+### V36. My care is built now, on the plan's recommended defaults
+- **"also do it, stop dragging things, stop deciding what to build or not"**: the owner's words at 18:12:55 on 21 Nov 2026.
+  - They came right after his "Yes, after release" to the question "Go through My care's open decisions after the release?".
+  - The lead had just said the accounts weren't built, because of V28's phase A limit.
+- **The lead's reading:** it lifts V28's limit for local work, meaning code that stores data, on a branch, with made-up data only, on a local Worker and a local D1.
+  - The plan's "Recommended default" column (`docs/MY-CARE-PLAN.md`, section 11) is taken as the answer to decisions 1 to 6 and N1 to N12.
+  - These are defaults taken, not answers given one by one, so each can still change.
+- **Still the owner's, asked when they block:**
+  - any Cloudflare resource, and any push;
+  - an SMS or email provider (production only);
+  - Workers Paid (N8);
+  - which Cloudflare account (N11);
+  - the DPO (decision 5);
+  - the handover (decision 9).
+
+  Decision 8 and the [REVIEW] items go to the consulting doctor.
+- **Unchanged:**
+  - no real patient data, at any point;
+  - medical wording only from the design files or the content pack;
+  - the stage names stay provisional until the doctor confirms them.
+- The work is on the local branch `build/18-my-care`.
 
 ## 21 November 2026 (owner, in chat with the lead)
 

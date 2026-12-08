@@ -595,7 +595,7 @@
   font-weight: 500;
   line-height: 1.02;
   letter-spacing: -0.03em;
-  color: var(--tb-red);
+  color: var(--title);
 }
 
 .story h2,

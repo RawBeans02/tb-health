@@ -41,8 +41,9 @@ export function loadLeaflet(): Promise<LeafletApi> {
   return loading;
 }
 
-// Markers stay the same in light and dark mode (V2), so they aren't themed tokens.
-const MARKER = { fill: '#1E6B70', stroke: '#FFFFFF', you: '#C42032' };
+// Markers stay the same in light and dark mode (V2), so they aren't themed tokens. Clinics take
+// calm's teal and "you" calm's blue (V38).
+const MARKER = { fill: '#0F6B68', stroke: '#FFFFFF', you: '#0A6CD6' };
 const PH_CENTRE: Leaflet.LatLngExpression = [12.88, 121.77];
 
 export interface PlacesMap {
