@@ -6,12 +6,15 @@
 
 /* Care-only tokens (design v3's --tb-skel and --tb-sheet-fill, theme.css:20, :87, :604), on the care
    pages' <main class="care"> and the sheet: never in tokens.css, whose name sets are pinned
-   (tests/unit/tokens.test.ts). Dark values follow the site's screen-only dark query. The QR's
-   colours (theme.css:36-37) are dark on white in both themes, as scanners read them best. */
+   (tests/unit/tokens.test.ts). Dark values follow the site's screen-only dark query. The sheet's
+   fill takes calm's --tb-sheet-fill (V38), both values as calm writes them: the calm Canvas,
+   #F5F5F7, at 92% in light, and the dark atmosphere's top, #161618 (not the dark Canvas), at 92%
+   in dark. The QR's colours (theme.css:36-37) are dark on white in both themes, as scanners read
+   them best; calm keeps them in every theme. */
 .care,
 .tb-sheet-root {
   --skel: color-mix(in srgb, var(--ink) 10%, transparent);
-  --sheet-fill: rgba(244, 246, 247, 0.92);
+  --sheet-fill: rgba(245, 245, 247, 0.92);
   --qr-bg: #FFFFFF;
   --qr-fg: #101820;
 }
@@ -19,7 +22,7 @@
 @media screen and (prefers-color-scheme: dark) {
   .care,
   .tb-sheet-root {
-    --sheet-fill: rgba(20, 28, 33, 0.92);
+    --sheet-fill: rgba(22, 22, 24, 0.92);
   }
 }
 
