@@ -4,6 +4,44 @@ Decisions the owner made, recorded by the TB Health lead. Question numbers refer
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 8 December 2026 (owner, in Acc Admin's chat, relayed to the lead)
+
+### MC39. My care takes the calm colours now, as V1.4.0
+- **The question** (Acc Admin's card, 8 Dec 2026, about 19:10): "My care's test version still shows the pilot's older colours (the new calm colours are live on the website). What should your boss see in My care tomorrow?", with the answers "Keep pilot's look (Recommended)" and "Calm colours in My care".
+  - The card described the first as "No My care release the day before the rehearsals; he sees the calm colours on the website."
+  - It described the second as "A V1.4.0 the JR builds tonight. If it isn't proved and approved by 10:00 tomorrow, the pilot's look stays anyway."
+- **The owner's answer:** "Calm colours in My care".
+- **The owner's words before it** (8 Dec 2026, 14:55, in the owner's design chat, pasted to the lead): "they should follow the design and onboarding we created, as well as the new colors and the map".
+- **What it decides:**
+  - My care takes the calm palette now, in V1.4.0, built on V1.2.0. That covers every page, for patients and health workers, on phones and desktops, in light and dark, in English and Filipino.
+  - Colours only. The words, the layout, the behaviour, the data, the Worker and the database stay as V1.2.0 has them.
+  - The colours are the public site's:
+    - the calm palette (V38), brought in from the site's colours branch;
+    - the browser bar's `#FFFFFF` and `#161618` (V41's DES1, recorded on the website's line on 7 Dec 2026).
+- **Lead's notes** (the build's questions, answered 8 Dec 2026, 22:15, and checked against the build's final report on 9 Dec 2026, 01:40):
+  - Page titles take `--title` (V38, Q10). The sheets take calm's sheet fill. The QR code stays dark on white.
+  - In dark mode, two controls take V17's fill, `--ink` with `--surface` text:
+    - a selected segment;
+    - My patients' chosen filter.
+    - Calm's ink fill is 1.50:1 against the card, under 3:1 for a state. V38 names segments. The filter is a chip that holds one choice at a time, so it follows the same rule, though calm's own rule leaves the chip on the ink fill. The owner can drop the chip's part.
+  - TB red stays for errors, the urgent line under How I feel after a flagged symptom, and 911.
+    - As calm's own My care rules have it, TB red also stays on a day with a missed dose and its key, on the "Needs a check-in" status, and on the reason under it.
+    - The other way, a neutral ring for a missed day, is the owner's choice after the showing.
+  - **Contrast:** every pair that passed at V1.2.0 still passes, in light and dark. The old shortfalls stay, none of them new:
+    - in dark mode, on the opened patient's row (wide screens):
+      - TB red text is 4.15:1 (3.96:1 at V1.2.0), under 4.5:1;
+      - the week's teal dots are 2.40:1 (2.23:1 at V1.2.0), under 3:1.
+    - The opened patient's row tint is about 1.2:1 against the list in light and 1.4:1 in dark. The open record beside it also shows which patient is chosen.
+    - Clearing those needs a design choice, for the owner after the showing.
+    - Some decorative marks, which no project test holds to 3:1, take calm's values, as on the website: the undrawn track, a bar's fill against its track in dark, and the weight trend's earlier bars.
+- **What it doesn't decide:**
+  - My Care V3 and its build (MC33, MC34);
+  - the release. The alpha is redeployed only on the owner's yes, as every release is.
+
+### What this changes in earlier records
+- **MC36:** its note that the alpha keeps today's colours until V3 is released there no longer holds. The alpha's My care takes calm in V1.4.0.
+- **V38:** its note that the browser bar keeps design v3's colours is replaced on My care by V41's values, as on the website.
+
 ## 7 December 2026 (owner, in chat with the lead)
 
 ### MC37. The pilot's part 2 goes in: D2, D3 and D4
@@ -66,6 +104,24 @@ The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 - **V25 (the live palette stays):** replaced by V38. Its rule that the review themes and the header's switch don't ship stands.
 - **Q10 (Check's question titles in TB red):** page titles, Check's question titles among them, take the page-title colour (`--title`), which the package gives every page title.
 - **The owner queue's D3, its first item (Check's progress bar at 2.97:1 in dark):** cleared. With the calm colours, the bar's teal is 3.52:1 at worst in dark, and the atmosphere test holds it to 3:1 again.
+
+### MC36. My care takes the calm colours too
+- **Where it comes from:** a package from the owner's design chat, sent to the lead on 5 Dec 2026 with no words from the owner: a `calm` palette for the public site, light and dark, "so the site matches the My Care app".
+- **The question** (the lead, 5 Dec 2026): "Should the calm colours cover both the website and My care?", with the answers "Yes, both" and "Website only". The lead recommended both.
+- **The owner's answer:** "Yes, both" (5 Dec 2026, by 09:52).
+- **What it means:** My care's colours are the calm palette's, light and dark, from the colour file it shares with the public site (`src/styles/tokens.css`), not the colours in V3's `app.css`.
+- **The owner's words on the status labels** (5 Dec 2026, 15:40, in the chat that finished batch 19, answering its note that V3's status labels sit outside calm's three main colours): "keep the status labels, they're fine". So My care keeps V3's status colours (green, amber, red and blue, each on a pale ground) for its labels, checked for contrast on calm's page and cards.
+- **Lead's notes:**
+  - V3's layout, sizes, header bands, icon tiles and pills still come from its design files (MC31, MC34);
+  - page titles are near-black, and TB red is kept for errors, urgent health concerns and 911;
+  - dark mode stays (V7), with calm's dark values and the public site's adjustments under the rules of V16 and V17;
+  - the alpha keeps today's colours until V3 is released there (MC33), so the public site and the alpha's My care differ until then.
+- **The public site** takes calm in its own batch, recorded on its own branch (V38). It starts before the pilot's freeze, right after the pilot's small fixes (the owner's "Colours and fixes", 5 Dec 2026).
+
+### What this changes in earlier records
+- **MC35:** My care takes calm's colours instead of `app.css`'s. The public site's colours, which MC35 left waiting, are answered: calm.
+- **MC31:** for colour, its tokens give way to calm's; its layout and look stay.
+- **V25 (the live palette stays):** replaced, for My care as for the public site.
 
 ## 4 December 2026, later (owner, in chat with the lead)
 
