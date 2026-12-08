@@ -874,6 +874,15 @@ textarea.c-field {
   font-weight: 700;
 }
 
+/* Dark mode: a selected segment takes an Ink fill with Surface text (V17, which V38 keeps, as
+   ui.css's .segmented): calm's dark ink-fill is 1.50:1 against the surface, under 3:1 for a state. */
+@media screen and (prefers-color-scheme: dark) {
+  .c-seg button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--surface);
+  }
+}
+
 /* Hover only for a mouse (theme.css:783-791), as every :hover on the site. */
 @media (hover: hover) and (pointer: fine) {
   .c-btn:hover {
