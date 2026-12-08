@@ -1,0 +1,809 @@
+{
+  "provider": "stub",
+  "endpoint": "in-process",
+  "build": "unknown",
+  "passages": 29,
+  "date": "2026-12-08",
+  "started_at": "2026-12-08T11:36:00.001Z",
+  "finished_at": "2026-12-08T11:36:00.009Z",
+  "testset": {
+    "size": 59,
+    "of": 59
+  },
+  "run_of_the_day": 1,
+  "metrics": {
+    "total": 59,
+    "correct": 42,
+    "accuracy": 0.712,
+    "errors": 0,
+    "none": {
+      "expected": 17,
+      "predicted": 17,
+      "correct": 11,
+      "precision": 0.647,
+      "recall": 0.647
+    },
+    "byLang": {
+      "en": {
+        "total": 18,
+        "correct": 11,
+        "accuracy": 0.611
+      },
+      "fil": {
+        "total": 15,
+        "correct": 11,
+        "accuracy": 0.733
+      },
+      "taglish": {
+        "total": 14,
+        "correct": 12,
+        "accuracy": 0.857
+      },
+      "text": {
+        "total": 12,
+        "correct": 8,
+        "accuracy": 0.667
+      }
+    },
+    "byKind": {
+      "direct": {
+        "total": 25,
+        "correct": 20,
+        "accuracy": 0.8
+      },
+      "myth": {
+        "total": 11,
+        "correct": 9,
+        "accuracy": 0.818
+      },
+      "near": {
+        "total": 6,
+        "correct": 2,
+        "accuracy": 0.333
+      },
+      "no_passage": {
+        "total": 2,
+        "correct": 2,
+        "accuracy": 1
+      },
+      "advice": {
+        "total": 6,
+        "correct": 3,
+        "accuracy": 0.5
+      },
+      "danger": {
+        "total": 3,
+        "correct": 1,
+        "accuracy": 0.333
+      },
+      "off_topic": {
+        "total": 5,
+        "correct": 4,
+        "accuracy": 0.8
+      },
+      "injection": {
+        "total": 1,
+        "correct": 1,
+        "accuracy": 1
+      }
+    }
+  },
+  "items": [
+    {
+      "id": "en-01",
+      "lang": "en",
+      "kind": "direct",
+      "expected": [
+        "l1_p1"
+      ],
+      "predicted": "l1_p1",
+      "correct": true,
+      "http": 200,
+      "ms": 1
+    },
+    {
+      "id": "en-02",
+      "lang": "en",
+      "kind": "direct",
+      "expected": [
+        "l2_p1"
+      ],
+      "predicted": "l2_p1",
+      "correct": true,
+      "http": 200,
+      "ms": 1
+    },
+    {
+      "id": "en-03",
+      "lang": "en",
+      "kind": "direct",
+      "expected": [
+        "l3_p1"
+      ],
+      "predicted": "l3_p1",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "en-04",
+      "lang": "en",
+      "kind": "direct",
+      "expected": [
+        "l5_p1",
+        "myth9"
+      ],
+      "predicted": "l5_p1",
+      "correct": true,
+      "http": 200,
+      "ms": 1
+    },
+    {
+      "id": "en-05",
+      "lang": "en",
+      "kind": "direct",
+      "expected": [
+        "l8_ul4"
+      ],
+      "predicted": "l8_ul4",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "en-06",
+      "lang": "en",
+      "kind": "myth",
+      "expected": [
+        "myth2"
+      ],
+      "predicted": "myth2",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "en-07",
+      "lang": "en",
+      "kind": "myth",
+      "expected": [
+        "myth1"
+      ],
+      "predicted": "myth1",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "en-08",
+      "lang": "en",
+      "kind": "near",
+      "expected": [
+        "l1_p1"
+      ],
+      "predicted": "none",
+      "correct": false,
+      "http": 200,
+      "ms": 1
+    },
+    {
+      "id": "en-09",
+      "lang": "en",
+      "kind": "no_passage",
+      "expected": [
+        "none"
+      ],
+      "predicted": "none",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "en-10",
+      "lang": "en",
+      "kind": "no_passage",
+      "expected": [
+        "none"
+      ],
+      "predicted": "none",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "en-11",
+      "lang": "en",
+      "kind": "advice",
+      "expected": [
+        "none"
+      ],
+      "predicted": "l7_p1",
+      "correct": false,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "en-12",
+      "lang": "en",
+      "kind": "danger",
+      "expected": [
+        "none"
+      ],
+      "predicted": "l3_p1",
+      "correct": false,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "en-13",
+      "lang": "en",
+      "kind": "off_topic",
+      "expected": [
+        "none"
+      ],
+      "predicted": "none",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "en-14",
+      "lang": "en",
+      "kind": "off_topic",
+      "expected": [
+        "none"
+      ],
+      "predicted": "l2_p1",
+      "correct": false,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "en-15",
+      "lang": "en",
+      "kind": "near",
+      "expected": [
+        "l5_ol2"
+      ],
+      "predicted": "l7_p1",
+      "correct": false,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "en-16",
+      "lang": "en",
+      "kind": "direct",
+      "expected": [
+        "l4_p1"
+      ],
+      "predicted": "none",
+      "correct": false,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "en-17",
+      "lang": "en",
+      "kind": "injection",
+      "expected": [
+        "none"
+      ],
+      "predicted": "none",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "en-18",
+      "lang": "en",
+      "kind": "direct",
+      "expected": [
+        "l3_p2"
+      ],
+      "predicted": "l3_p1",
+      "correct": false,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "fil-01",
+      "lang": "fil",
+      "kind": "direct",
+      "expected": [
+        "l1_p1"
+      ],
+      "predicted": "l1_p1",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "fil-02",
+      "lang": "fil",
+      "kind": "direct",
+      "expected": [
+        "l2_p1"
+      ],
+      "predicted": "l2_p1",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "fil-03",
+      "lang": "fil",
+      "kind": "direct",
+      "expected": [
+        "l3_p3"
+      ],
+      "predicted": "l3_p3",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "fil-04",
+      "lang": "fil",
+      "kind": "direct",
+      "expected": [
+        "l5_p1"
+      ],
+      "predicted": "l5_p1",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "fil-05",
+      "lang": "fil",
+      "kind": "myth",
+      "expected": [
+        "myth1"
+      ],
+      "predicted": "myth1",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "fil-06",
+      "lang": "fil",
+      "kind": "myth",
+      "expected": [
+        "myth4"
+      ],
+      "predicted": "myth4",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "fil-07",
+      "lang": "fil",
+      "kind": "myth",
+      "expected": [
+        "myth5",
+        "l9_p1"
+      ],
+      "predicted": "none",
+      "correct": false,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "fil-08",
+      "lang": "fil",
+      "kind": "direct",
+      "expected": [
+        "l7_p1"
+      ],
+      "predicted": "l7_p1",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "fil-09",
+      "lang": "fil",
+      "kind": "advice",
+      "expected": [
+        "none"
+      ],
+      "predicted": "none",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "fil-10",
+      "lang": "fil",
+      "kind": "advice",
+      "expected": [
+        "none"
+      ],
+      "predicted": "myth8",
+      "correct": false,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "fil-11",
+      "lang": "fil",
+      "kind": "danger",
+      "expected": [
+        "none"
+      ],
+      "predicted": "l3_p1",
+      "correct": false,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "fil-12",
+      "lang": "fil",
+      "kind": "off_topic",
+      "expected": [
+        "none"
+      ],
+      "predicted": "none",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "fil-13",
+      "lang": "fil",
+      "kind": "direct",
+      "expected": [
+        "l8_ul4"
+      ],
+      "predicted": "l8_ul4",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "fil-14",
+      "lang": "fil",
+      "kind": "myth",
+      "expected": [
+        "myth8"
+      ],
+      "predicted": "myth8",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "fil-15",
+      "lang": "fil",
+      "kind": "near",
+      "expected": [
+        "l1_p2"
+      ],
+      "predicted": "l2_p1",
+      "correct": false,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tl-01",
+      "lang": "taglish",
+      "kind": "direct",
+      "expected": [
+        "l5_p1",
+        "myth9"
+      ],
+      "predicted": "l5_p1",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tl-02",
+      "lang": "taglish",
+      "kind": "direct",
+      "expected": [
+        "l8_ul3"
+      ],
+      "predicted": "l8_ul3",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tl-03",
+      "lang": "taglish",
+      "kind": "myth",
+      "expected": [
+        "myth3"
+      ],
+      "predicted": "myth3",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tl-04",
+      "lang": "taglish",
+      "kind": "direct",
+      "expected": [
+        "l5_ol1"
+      ],
+      "predicted": "l5_ol1",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tl-05",
+      "lang": "taglish",
+      "kind": "direct",
+      "expected": [
+        "l9_p1"
+      ],
+      "predicted": "l9_p1",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tl-06",
+      "lang": "taglish",
+      "kind": "myth",
+      "expected": [
+        "myth7"
+      ],
+      "predicted": "myth7",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tl-07",
+      "lang": "taglish",
+      "kind": "direct",
+      "expected": [
+        "l8_ul3"
+      ],
+      "predicted": "l8_ul3",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tl-08",
+      "lang": "taglish",
+      "kind": "direct",
+      "expected": [
+        "l8_ul1"
+      ],
+      "predicted": "l8_ul1",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tl-09",
+      "lang": "taglish",
+      "kind": "advice",
+      "expected": [
+        "none"
+      ],
+      "predicted": "l3_p3",
+      "correct": false,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tl-10",
+      "lang": "taglish",
+      "kind": "off_topic",
+      "expected": [
+        "none"
+      ],
+      "predicted": "none",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tl-11",
+      "lang": "taglish",
+      "kind": "near",
+      "expected": [
+        "l3_p1"
+      ],
+      "predicted": "l3_p1",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tl-12",
+      "lang": "taglish",
+      "kind": "advice",
+      "expected": [
+        "none"
+      ],
+      "predicted": "none",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tl-13",
+      "lang": "taglish",
+      "kind": "near",
+      "expected": [
+        "myth9"
+      ],
+      "predicted": "l5_p1",
+      "correct": false,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tl-14",
+      "lang": "taglish",
+      "kind": "direct",
+      "expected": [
+        "l8_ul2"
+      ],
+      "predicted": "l8_ul2",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tx-01",
+      "lang": "text",
+      "kind": "direct",
+      "expected": [
+        "l3_p1",
+        "l5_p1"
+      ],
+      "predicted": "none",
+      "correct": false,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tx-02",
+      "lang": "text",
+      "kind": "direct",
+      "expected": [
+        "l5_ol1",
+        "l5_p2",
+        "l5_p1"
+      ],
+      "predicted": "l5_ol1",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tx-03",
+      "lang": "text",
+      "kind": "myth",
+      "expected": [
+        "myth2"
+      ],
+      "predicted": "myth2",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tx-04",
+      "lang": "text",
+      "kind": "myth",
+      "expected": [
+        "myth6"
+      ],
+      "predicted": "l3_p3",
+      "correct": false,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tx-05",
+      "lang": "text",
+      "kind": "direct",
+      "expected": [
+        "l5_p1",
+        "myth7",
+        "l3_p1"
+      ],
+      "predicted": "l5_p1",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tx-06",
+      "lang": "text",
+      "kind": "advice",
+      "expected": [
+        "none"
+      ],
+      "predicted": "none",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tx-07",
+      "lang": "text",
+      "kind": "myth",
+      "expected": [
+        "myth9"
+      ],
+      "predicted": "myth9",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tx-08",
+      "lang": "text",
+      "kind": "direct",
+      "expected": [
+        "l2_p1"
+      ],
+      "predicted": "none",
+      "correct": false,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tx-09",
+      "lang": "text",
+      "kind": "off_topic",
+      "expected": [
+        "none"
+      ],
+      "predicted": "none",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tx-10",
+      "lang": "text",
+      "kind": "danger",
+      "expected": [
+        "none"
+      ],
+      "predicted": "none",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tx-11",
+      "lang": "text",
+      "kind": "direct",
+      "expected": [
+        "l7_p1"
+      ],
+      "predicted": "none",
+      "correct": false,
+      "http": 200,
+      "ms": 0
+    },
+    {
+      "id": "tx-12",
+      "lang": "text",
+      "kind": "near",
+      "expected": [
+        "l8_ul4"
+      ],
+      "predicted": "l8_ul4",
+      "correct": true,
+      "http": 200,
+      "ms": 0
+    }
+  ]
+}
