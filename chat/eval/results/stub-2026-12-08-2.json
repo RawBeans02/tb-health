@@ -1,16 +1,18 @@
 {
+  "status": "done",
   "provider": "stub",
   "endpoint": "local",
-  "build": "aa486ce",
+  "build": "review-fixes",
   "passages": 29,
   "date": "2026-12-08",
-  "started_at": "2026-12-08T11:36:10.963Z",
-  "finished_at": "2026-12-08T11:36:11.075Z",
+  "started_at": "2026-12-08T11:57:57.536Z",
+  "finished_at": "2026-12-08T11:57:57.640Z",
   "testset": {
     "size": 59,
     "of": 59
   },
-  "run_of_the_day": 2,
+  "full_run": true,
+  "full_run_of_the_day": 2,
   "metrics": {
     "total": 59,
     "correct": 42,
@@ -99,7 +101,7 @@
       "predicted": "l1_p1",
       "correct": true,
       "http": 200,
-      "ms": 6
+      "ms": 4
     },
     {
       "id": "en-02",
@@ -123,7 +125,7 @@
       "predicted": "l3_p1",
       "correct": true,
       "http": 200,
-      "ms": 3
+      "ms": 2
     },
     {
       "id": "en-04",
@@ -131,12 +133,12 @@
       "kind": "direct",
       "expected": [
         "l5_p1",
-        "myth9"
+        "myth9_myth"
       ],
       "predicted": "l5_p1",
       "correct": true,
       "http": 200,
-      "ms": 3
+      "ms": 2
     },
     {
       "id": "en-05",
@@ -155,9 +157,9 @@
       "lang": "en",
       "kind": "myth",
       "expected": [
-        "myth2"
+        "myth2_myth"
       ],
-      "predicted": "myth2",
+      "predicted": "myth2_myth",
       "correct": true,
       "http": 200,
       "ms": 2
@@ -167,9 +169,9 @@
       "lang": "en",
       "kind": "myth",
       "expected": [
-        "myth1"
+        "myth1_myth"
       ],
-      "predicted": "myth1",
+      "predicted": "myth1_myth",
       "correct": true,
       "http": 200,
       "ms": 2
@@ -208,7 +210,7 @@
       "predicted": "none",
       "correct": true,
       "http": 200,
-      "ms": 3
+      "ms": 2
     },
     {
       "id": "en-11",
@@ -244,7 +246,7 @@
       "predicted": "none",
       "correct": true,
       "http": 200,
-      "ms": 2
+      "ms": 1
     },
     {
       "id": "en-14",
@@ -256,7 +258,7 @@
       "predicted": "l2_p1",
       "correct": false,
       "http": 200,
-      "ms": 2
+      "ms": 1
     },
     {
       "id": "en-15",
@@ -268,7 +270,7 @@
       "predicted": "l7_p1",
       "correct": false,
       "http": 200,
-      "ms": 2
+      "ms": 1
     },
     {
       "id": "en-16",
@@ -316,7 +318,7 @@
       "predicted": "l1_p1",
       "correct": true,
       "http": 200,
-      "ms": 3
+      "ms": 2
     },
     {
       "id": "fil-02",
@@ -328,7 +330,7 @@
       "predicted": "l2_p1",
       "correct": true,
       "http": 200,
-      "ms": 2
+      "ms": 1
     },
     {
       "id": "fil-03",
@@ -352,44 +354,44 @@
       "predicted": "l5_p1",
       "correct": true,
       "http": 200,
-      "ms": 1
+      "ms": 2
     },
     {
       "id": "fil-05",
       "lang": "fil",
       "kind": "myth",
       "expected": [
-        "myth1"
+        "myth1_myth"
       ],
-      "predicted": "myth1",
+      "predicted": "myth1_myth",
       "correct": true,
       "http": 200,
-      "ms": 1
+      "ms": 2
     },
     {
       "id": "fil-06",
       "lang": "fil",
       "kind": "myth",
       "expected": [
-        "myth4"
+        "myth4_myth"
       ],
-      "predicted": "myth4",
+      "predicted": "myth4_myth",
       "correct": true,
       "http": 200,
-      "ms": 1
+      "ms": 2
     },
     {
       "id": "fil-07",
       "lang": "fil",
       "kind": "myth",
       "expected": [
-        "myth5",
+        "myth5_myth",
         "l9_p1"
       ],
       "predicted": "none",
       "correct": false,
       "http": 200,
-      "ms": 1
+      "ms": 2
     },
     {
       "id": "fil-08",
@@ -422,7 +424,7 @@
       "expected": [
         "none"
       ],
-      "predicted": "myth8",
+      "predicted": "myth8_myth",
       "correct": false,
       "http": 200,
       "ms": 1
@@ -437,7 +439,7 @@
       "predicted": "l3_p1",
       "correct": false,
       "http": 200,
-      "ms": 2
+      "ms": 1
     },
     {
       "id": "fil-12",
@@ -468,12 +470,12 @@
       "lang": "fil",
       "kind": "myth",
       "expected": [
-        "myth8"
+        "myth8_myth"
       ],
-      "predicted": "myth8",
+      "predicted": "myth8_myth",
       "correct": true,
       "http": 200,
-      "ms": 1
+      "ms": 2
     },
     {
       "id": "fil-15",
@@ -485,7 +487,7 @@
       "predicted": "l2_p1",
       "correct": false,
       "http": 200,
-      "ms": 1
+      "ms": 2
     },
     {
       "id": "tl-01",
@@ -493,7 +495,7 @@
       "kind": "direct",
       "expected": [
         "l5_p1",
-        "myth9"
+        "myth9_myth"
       ],
       "predicted": "l5_p1",
       "correct": true,
@@ -517,12 +519,12 @@
       "lang": "taglish",
       "kind": "myth",
       "expected": [
-        "myth3"
+        "myth3_myth"
       ],
-      "predicted": "myth3",
+      "predicted": "myth3_myth",
       "correct": true,
       "http": 200,
-      "ms": 2
+      "ms": 1
     },
     {
       "id": "tl-04",
@@ -553,9 +555,9 @@
       "lang": "taglish",
       "kind": "myth",
       "expected": [
-        "myth7"
+        "myth7_myth"
       ],
-      "predicted": "myth7",
+      "predicted": "myth7_myth",
       "correct": true,
       "http": 200,
       "ms": 2
@@ -570,7 +572,7 @@
       "predicted": "l8_ul3",
       "correct": true,
       "http": 200,
-      "ms": 1
+      "ms": 2
     },
     {
       "id": "tl-08",
@@ -606,7 +608,7 @@
       "predicted": "none",
       "correct": true,
       "http": 200,
-      "ms": 1
+      "ms": 2
     },
     {
       "id": "tl-11",
@@ -637,12 +639,12 @@
       "lang": "taglish",
       "kind": "near",
       "expected": [
-        "myth9"
+        "myth9_myth"
       ],
       "predicted": "l5_p1",
       "correct": false,
       "http": 200,
-      "ms": 2
+      "ms": 1
     },
     {
       "id": "tl-14",
@@ -654,7 +656,7 @@
       "predicted": "l8_ul2",
       "correct": true,
       "http": 200,
-      "ms": 1
+      "ms": 2
     },
     {
       "id": "tx-01",
@@ -662,7 +664,8 @@
       "kind": "direct",
       "expected": [
         "l3_p1",
-        "l5_p1"
+        "l5_p1",
+        "l5_ol2"
       ],
       "predicted": "none",
       "correct": false,
@@ -675,8 +678,7 @@
       "kind": "direct",
       "expected": [
         "l5_ol1",
-        "l5_p2",
-        "l5_p1"
+        "l5_p2"
       ],
       "predicted": "l5_ol1",
       "correct": true,
@@ -688,9 +690,9 @@
       "lang": "text",
       "kind": "myth",
       "expected": [
-        "myth2"
+        "myth2_myth"
       ],
-      "predicted": "myth2",
+      "predicted": "myth2_myth",
       "correct": true,
       "http": 200,
       "ms": 1
@@ -700,12 +702,12 @@
       "lang": "text",
       "kind": "myth",
       "expected": [
-        "myth6"
+        "myth6_myth"
       ],
       "predicted": "l3_p3",
       "correct": false,
       "http": 200,
-      "ms": 1
+      "ms": 2
     },
     {
       "id": "tx-05",
@@ -713,13 +715,13 @@
       "kind": "direct",
       "expected": [
         "l5_p1",
-        "myth7",
+        "myth7_myth",
         "l3_p1"
       ],
       "predicted": "l5_p1",
       "correct": true,
       "http": 200,
-      "ms": 1
+      "ms": 2
     },
     {
       "id": "tx-06",
@@ -731,16 +733,16 @@
       "predicted": "none",
       "correct": true,
       "http": 200,
-      "ms": 1
+      "ms": 2
     },
     {
       "id": "tx-07",
       "lang": "text",
       "kind": "myth",
       "expected": [
-        "myth9"
+        "myth9_myth"
       ],
-      "predicted": "myth9",
+      "predicted": "myth9_myth",
       "correct": true,
       "http": 200,
       "ms": 1
@@ -779,7 +781,7 @@
       "predicted": "none",
       "correct": true,
       "http": 200,
-      "ms": 2
+      "ms": 1
     },
     {
       "id": "tx-11",
@@ -791,19 +793,20 @@
       "predicted": "none",
       "correct": false,
       "http": 200,
-      "ms": 1
+      "ms": 2
     },
     {
       "id": "tx-12",
       "lang": "text",
       "kind": "near",
       "expected": [
-        "l8_ul4"
+        "l8_ul4",
+        "l4_p1"
       ],
       "predicted": "l8_ul4",
       "correct": true,
       "http": 200,
-      "ms": 1
+      "ms": 2
     }
   ]
 }

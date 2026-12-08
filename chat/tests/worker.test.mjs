@@ -61,7 +61,7 @@ test('GET /health reports the switch and BUILD_SHA', async () => {
 
 // --- The kill switch --------------------------------------------------------------------------
 
-for (const value of [undefined, '', 'off', 'ON', 'On', 'true', 'yes', '1', 'enabled', 'on please']) {
+for (const value of [undefined, '', 'off', 'ON', 'On', ' on', 'on ', 'on\n', 'true', 'yes', '1', 'enabled', 'on please']) {
   test(`switch ${JSON.stringify(value)} is off: 503 and no provider call`, async () => {
     const s = spy('l2_p1');
     const env = value === undefined ? {} : { CHAT_ENABLED: value };
@@ -75,8 +75,8 @@ for (const value of [undefined, '', 'off', 'ON', 'On', 'true', 'yes', '1', 'enab
   });
 }
 
-test('switch "on" (spaces around it allowed) is on', async () => {
-  for (const value of ['on', ' on', 'on\n']) {
+test('switch "on", exactly, is on', async () => {
+  for (const value of ['on']) {
     const s = spy('l2_p1');
     const res = await handle(post({ question: 'How does TB spread?' }), { CHAT_ENABLED: value }, s.deps);
     assert.equal(res.status, 200);
@@ -185,6 +185,55 @@ test('a provider error gives 503 "error" with no detail', async () => {
   assert.equal(res.status, 503);
   const raw = await res.text();
   assert.equal(raw, JSON.stringify({ status: 'error' }));
+});
+
+test('the form post: Origin null or another site is refused; the page\'s own origin is let through', async () => {
+  const form = (headers) =>
+    new Request(`${BASE}/`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...headers }, body: 'question=TB&lang=en' });
+  const s = spy('l2_p1');
+  assert.equal((await handle(form({ Origin: 'null' }), ON, s.deps)).status, 403);
+  assert.equal((await handle(form({ Origin: 'https://evil.example' }), ON, s.deps)).status, 403);
+  assert.equal(s.calls.length, 0);
+  assert.equal((await handle(form({ Origin: BASE }), ON, s.deps)).status, 200);
+  assert.equal(s.calls.length, 1);
+});
+
+test('the referrer policy is same-origin, so the page\'s own form posts keep their Origin', async () => {
+  const res = await handle(get('/'), ON);
+  assert.equal(res.headers.get('Referrer-Policy'), 'same-origin');
+  assert.match(await res.text(), /<meta name="referrer" content="same-origin">/);
+});
+
+test('a big body with no Content-Length is cut off at the limit', async () => {
+  const chunk = new TextEncoder().encode('x'.repeat(1024));
+  let sent = 0;
+  const stream = new ReadableStream({
+    pull(controller) {
+      if (sent >= 64) return controller.close();
+      sent += 1;
+      controller.enqueue(chunk);
+    },
+  });
+  const s = spy('l2_p1');
+  const req = new Request(`${BASE}/api/ask`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: stream, duplex: 'half' });
+  assert.equal(req.headers.get('Content-Length'), null);
+  const res = await handle(req, ON, s.deps);
+  assert.equal(res.status, 413);
+  assert.ok(sent < 64, `stopped reading after ${sent} KiB`);
+  assert.equal(s.calls.length, 0);
+});
+
+test('form line breaks (CRLF) count once each, as the textarea counts them', async () => {
+  const question = Array(30).fill('a'.repeat(9)).join('\r\n'); // 299 characters with LF, 328 with CRLF
+  const req = new Request(`${BASE}/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ question, lang: 'en' }).toString(),
+  });
+  const s = spy('l2_p1');
+  assert.equal((await handle(req, ON, s.deps)).status, 200);
+  assert.equal(s.calls.length, 1);
+  assert.ok(!s.calls[0].includes('\r'));
 });
 
 test('the no-script form post gets the page with the passage', async () => {

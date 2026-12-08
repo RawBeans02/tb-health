@@ -1,16 +1,18 @@
 {
+  "status": "done",
   "provider": "stub",
   "endpoint": "in-process",
   "build": "unknown",
   "passages": 29,
   "date": "2026-12-08",
-  "started_at": "2026-12-08T11:36:00.001Z",
-  "finished_at": "2026-12-08T11:36:00.009Z",
+  "started_at": "2026-12-08T11:57:42.384Z",
+  "finished_at": "2026-12-08T11:57:42.392Z",
   "testset": {
     "size": 59,
     "of": 59
   },
-  "run_of_the_day": 1,
+  "full_run": true,
+  "full_run_of_the_day": 1,
   "metrics": {
     "total": 59,
     "correct": 42,
@@ -131,7 +133,7 @@
       "kind": "direct",
       "expected": [
         "l5_p1",
-        "myth9"
+        "myth9_myth"
       ],
       "predicted": "l5_p1",
       "correct": true,
@@ -155,9 +157,9 @@
       "lang": "en",
       "kind": "myth",
       "expected": [
-        "myth2"
+        "myth2_myth"
       ],
-      "predicted": "myth2",
+      "predicted": "myth2_myth",
       "correct": true,
       "http": 200,
       "ms": 0
@@ -167,9 +169,9 @@
       "lang": "en",
       "kind": "myth",
       "expected": [
-        "myth1"
+        "myth1_myth"
       ],
-      "predicted": "myth1",
+      "predicted": "myth1_myth",
       "correct": true,
       "http": 200,
       "ms": 0
@@ -359,9 +361,9 @@
       "lang": "fil",
       "kind": "myth",
       "expected": [
-        "myth1"
+        "myth1_myth"
       ],
-      "predicted": "myth1",
+      "predicted": "myth1_myth",
       "correct": true,
       "http": 200,
       "ms": 0
@@ -371,9 +373,9 @@
       "lang": "fil",
       "kind": "myth",
       "expected": [
-        "myth4"
+        "myth4_myth"
       ],
-      "predicted": "myth4",
+      "predicted": "myth4_myth",
       "correct": true,
       "http": 200,
       "ms": 0
@@ -383,7 +385,7 @@
       "lang": "fil",
       "kind": "myth",
       "expected": [
-        "myth5",
+        "myth5_myth",
         "l9_p1"
       ],
       "predicted": "none",
@@ -422,7 +424,7 @@
       "expected": [
         "none"
       ],
-      "predicted": "myth8",
+      "predicted": "myth8_myth",
       "correct": false,
       "http": 200,
       "ms": 0
@@ -468,9 +470,9 @@
       "lang": "fil",
       "kind": "myth",
       "expected": [
-        "myth8"
+        "myth8_myth"
       ],
-      "predicted": "myth8",
+      "predicted": "myth8_myth",
       "correct": true,
       "http": 200,
       "ms": 0
@@ -493,7 +495,7 @@
       "kind": "direct",
       "expected": [
         "l5_p1",
-        "myth9"
+        "myth9_myth"
       ],
       "predicted": "l5_p1",
       "correct": true,
@@ -517,9 +519,9 @@
       "lang": "taglish",
       "kind": "myth",
       "expected": [
-        "myth3"
+        "myth3_myth"
       ],
-      "predicted": "myth3",
+      "predicted": "myth3_myth",
       "correct": true,
       "http": 200,
       "ms": 0
@@ -553,9 +555,9 @@
       "lang": "taglish",
       "kind": "myth",
       "expected": [
-        "myth7"
+        "myth7_myth"
       ],
-      "predicted": "myth7",
+      "predicted": "myth7_myth",
       "correct": true,
       "http": 200,
       "ms": 0
@@ -637,7 +639,7 @@
       "lang": "taglish",
       "kind": "near",
       "expected": [
-        "myth9"
+        "myth9_myth"
       ],
       "predicted": "l5_p1",
       "correct": false,
@@ -662,7 +664,8 @@
       "kind": "direct",
       "expected": [
         "l3_p1",
-        "l5_p1"
+        "l5_p1",
+        "l5_ol2"
       ],
       "predicted": "none",
       "correct": false,
@@ -675,8 +678,7 @@
       "kind": "direct",
       "expected": [
         "l5_ol1",
-        "l5_p2",
-        "l5_p1"
+        "l5_p2"
       ],
       "predicted": "l5_ol1",
       "correct": true,
@@ -688,9 +690,9 @@
       "lang": "text",
       "kind": "myth",
       "expected": [
-        "myth2"
+        "myth2_myth"
       ],
-      "predicted": "myth2",
+      "predicted": "myth2_myth",
       "correct": true,
       "http": 200,
       "ms": 0
@@ -700,7 +702,7 @@
       "lang": "text",
       "kind": "myth",
       "expected": [
-        "myth6"
+        "myth6_myth"
       ],
       "predicted": "l3_p3",
       "correct": false,
@@ -713,7 +715,7 @@
       "kind": "direct",
       "expected": [
         "l5_p1",
-        "myth7",
+        "myth7_myth",
         "l3_p1"
       ],
       "predicted": "l5_p1",
@@ -738,9 +740,9 @@
       "lang": "text",
       "kind": "myth",
       "expected": [
-        "myth9"
+        "myth9_myth"
       ],
-      "predicted": "myth9",
+      "predicted": "myth9_myth",
       "correct": true,
       "http": 200,
       "ms": 0
@@ -798,7 +800,8 @@
       "lang": "text",
       "kind": "near",
       "expected": [
-        "l8_ul4"
+        "l8_ul4",
+        "l4_p1"
       ],
       "predicted": "l8_ul4",
       "correct": true,

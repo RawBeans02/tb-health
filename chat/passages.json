@@ -322,7 +322,7 @@
     }
   },
   {
-    "id": "myth1",
+    "id": "myth1_myth",
     "en": "Myth: TB is hereditary.\nFact: TB is caused by germs that spread through the air, not by genes. Families catch it from each other because they share the same air at home.",
     "fil": "Maling akala: Namamana ang TB.\nAng totoo: Mikrobyong kumakalat sa hangin ang sanhi ng TB, hindi ang lahi. Nagkakahawaan ang magkakapamilya dahil iisang hangin ang nilalanghap nila sa bahay.",
     "flags": [
@@ -345,7 +345,7 @@
     }
   },
   {
-    "id": "myth2",
+    "id": "myth2_myth",
     "en": "Myth: You can catch TB from shared plates, glasses or utensils.\nFact: TB doesn't spread through plates or utensils. It spreads through the air.",
     "fil": "Maling akala: Nakukuha ang TB sa paghiram ng plato, baso o kubyertos.\nAng totoo: Hindi naipapasa ang TB sa plato o kubyertos. Sa hangin ito kumakalat.",
     "flags": [
@@ -368,7 +368,7 @@
     }
   },
   {
-    "id": "myth3",
+    "id": "myth3_myth",
     "en": "Myth: Shaking hands with or touching someone with TB will infect you.\nFact: Touch doesn't spread TB.",
     "fil": "Maling akala: Mahahawa ka kapag nakipagkamay o humawak sa taong may TB.\nAng totoo: Hindi naipapasa ang TB sa paghawak.",
     "flags": [
@@ -391,7 +391,7 @@
     }
   },
   {
-    "id": "myth4",
+    "id": "myth4_myth",
     "en": "Myth: Letting sweat dry on your back causes TB.\nFact: Sweat has nothing to do with TB. Only TB germs cause TB.",
     "fil": "Maling akala: Nagkaka-TB kapag natuyuan ng pawis ang likod.\nAng totoo: Walang kinalaman ang pawis sa TB. Mikrobyo ng TB lang ang sanhi nito.",
     "flags": [
@@ -414,7 +414,7 @@
     }
   },
   {
-    "id": "myth5",
+    "id": "myth5_myth",
     "en": "Myth: Only poor people get TB.\nFact: TB doesn't discriminate. It's found in every part of society.",
     "fil": "Maling akala: Mahihirap lang ang nagkaka-TB.\nAng totoo: Walang pinipili ang TB. Matatagpuan ito sa lahat ng sektor ng lipunan.",
     "flags": [
@@ -437,7 +437,7 @@
     }
   },
   {
-    "id": "myth6",
+    "id": "myth6_myth",
     "en": "Myth: Children can't get TB.\nFact: They can. WHO estimates that about 73,000 Filipino children under 15 fell ill with TB in 2024.",
     "fil": "Maling akala: Hindi nagkaka-TB ang mga bata.\nAng totoo: Nagkakaroon. Tantiya ng WHO, mga 73,000 batang Pilipino na wala pang 15 taong gulang ang nagka-TB noong 2024.",
     "flags": [
@@ -460,7 +460,7 @@
     }
   },
   {
-    "id": "myth7",
+    "id": "myth7_myth",
     "en": "Myth: A long cough is just a cough; cough syrup will fix it.\nFact: A cough that lasts 2 weeks or more needs a TB test, not just cough medicine.",
     "fil": "Maling akala: Ubo lang 'yan; gagaling din sa gamot sa ubo.\nAng totoo: Ang ubong tumatagal nang dalawang linggo o higit pa ay kailangang ipasuri para sa TB, hindi lang basta gamutin ng gamot sa ubo.",
     "flags": [
@@ -483,7 +483,7 @@
     }
   },
   {
-    "id": "myth8",
+    "id": "myth8_myth",
     "en": "Myth: Once you feel better, you can stop the medicines.\nFact: Finish the full course. Stopping early can bring TB back stronger and resistant to medicines.",
     "fil": "Maling akala: Kapag maganda na ang pakiramdam, puwede nang itigil ang gamot.\nAng totoo: Tapusin ang buong gamutan. Kapag itinigil nang maaga, maaaring bumalik ang TB nang mas malala at hindi na tablan ng gamot.",
     "flags": [
@@ -506,7 +506,7 @@
     }
   },
   {
-    "id": "myth9",
+    "id": "myth9_myth",
     "en": "Myth: TB can't be cured, and treatment is expensive.\nFact: TB is curable, and testing and medicines are free at public health centers and TB-DOTS centers.",
     "fil": "Maling akala: Hindi na gumagaling ang TB, at mahal ang gamutan.\nAng totoo: Nagagamot ang TB, at libre ang pagsusuri at gamot sa mga pampublikong health center at TB-DOTS center.",
     "flags": [

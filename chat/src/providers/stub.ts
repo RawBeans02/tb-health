@@ -5,14 +5,14 @@ import type { Provider } from './types.ts';
 
 const RULES: ReadonlyArray<readonly [RegExp, string]> = [
   // The myths first: their wording is the most specific.
-  [/namamana|hereditary|inherit|\bmana\b|\blahi\b|genes?\b|genetic/, 'myth1'],
-  [/plato|baso|kubyertos|kutsara|utensil|plates?\b|glass(es)?\b|spoon/, 'myth2'],
-  [/handshake|shak\w* hands|kamay|hawak|touch/, 'myth3'],
-  [/pawis|sweat/, 'myth4'],
-  [/mahirap|\bpoor\b/, 'myth5'],
-  [/syrup|gamot sa ubo|cough medicine/, 'myth7'],
-  [/(stop|itigil|tigil|ihinto).{0,30}(gamot|med|pills?|treatment)|(gamot|med|pills?).{0,30}(stop|itigil|tigil|ihinto)/, 'myth8'],
-  [/(di|hindi|not|can'?t|cannot|never|wala).{0,20}(gumagaling|cured?|curable)|expensive|\bmahal\b|magkano/, 'myth9'],
+  [/namamana|hereditary|inherit|\bmana\b|\blahi\b|genes?\b|genetic/, 'myth1_myth'],
+  [/plato|baso|kubyertos|kutsara|utensil|plates?\b|glass(es)?\b|spoon/, 'myth2_myth'],
+  [/handshake|shak\w* hands|kamay|hawak|touch/, 'myth3_myth'],
+  [/pawis|sweat/, 'myth4_myth'],
+  [/mahirap|\bpoor\b/, 'myth5_myth'],
+  [/syrup|gamot sa ubo|cough medicine/, 'myth7_myth'],
+  [/(stop|itigil|tigil|ihinto).{0,30}(gamot|med|pills?|treatment)|(gamot|med|pills?).{0,30}(stop|itigil|tigil|ihinto)/, 'myth8_myth'],
+  [/(di|hindi|not|can'?t|cannot|never|wala).{0,20}(gumagaling|cured?|curable)|expensive|\bmahal\b|magkano/, 'myth9_myth'],
   // Then the Learn sections.
   [/resistant|dr-?tb|\bmdr\b|rifampicin/, 'l7_p1'],
   [/\bbcg\b|bakuna|vaccin/, 'l8_ul4'],

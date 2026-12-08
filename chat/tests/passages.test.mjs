@@ -40,11 +40,14 @@ test('no heading, figure label, aria text or action label is a passage', () => {
 
 test("each passage's text equals its content file's", () => {
   for (const p of passages) {
-    if (p.id.startsWith('myth')) {
-      const m = learn[`${p.id}_myth`];
-      const f = learn[`${p.id}_fact`];
+    if (/^myth\d+_myth$/.test(p.id)) {
+      // A myth passage's ID is the myth's own content key; its fact comes with it.
+      const m = learn[p.id];
+      const f = learn[p.id.replace(/_myth$/, '_fact')];
       assert.equal(p.en, `${learn.myth.en}: ${m.en}\n${learn.fact.en}: ${f.en}`, p.id);
       assert.equal(p.fil, `${learn.myth.fil}: ${m.fil}\n${learn.fact.fil}: ${f.fil}`, p.id);
+      assert.deepEqual(p.source.keys, [p.id, p.id.replace(/_myth$/, '_fact'), 'myth', 'fact'], p.id);
+      assert.deepEqual(p.source.src, [...m.src, ...f.src], p.id);
     } else {
       assert.equal(p.en, learn[p.id].en, p.id);
       assert.equal(p.fil, learn[p.id].fil, p.id);
@@ -57,9 +60,11 @@ test('the set is exactly L1 to L5 and L7 to L9 body text plus the nine myth pair
   const expected = Object.keys(learn).filter((k) => /^l[1-57-9]_(p|ol|ul)\d+$/.test(k) && !blocked(learn[k]));
   for (const k of Object.keys(learn)) {
     const m = /^myth(\d+)_myth$/.exec(k);
-    if (m && !blocked(learn[k]) && !blocked(learn[`myth${m[1]}_fact`])) expected.push(`myth${m[1]}`);
+    if (m && !blocked(learn[k]) && !blocked(learn[`myth${m[1]}_fact`])) expected.push(k);
   }
   assert.deepEqual(passages.map((p) => p.id), expected);
+  // Every ID is a content key of learn.ts.
+  for (const p of passages) assert.ok(p.id in learn, p.id);
   assert.equal(passages.length, 29);
 });
 
@@ -70,7 +75,7 @@ test('flags are kept: FIL-REVIEW where a source string has it', () => {
     assert.deepEqual([...p.flags].sort(), want, p.id);
   }
   assert.ok(passages.find((p) => p.id === 'l5_ol1').flags.includes('FIL-REVIEW'));
-  assert.ok(passages.find((p) => p.id === 'myth1').flags.includes('FIL-REVIEW'));
+  assert.ok(passages.find((p) => p.id === 'myth1_myth').flags.includes('FIL-REVIEW'));
 });
 
 test('IDs are unique and every passage has English and Filipino', () => {

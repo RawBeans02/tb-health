@@ -34,8 +34,9 @@ for (const [key, str] of Object.entries(learn)) {
   }
   const myth = /^myth(\d+)_myth$/.exec(key);
   if (myth) {
-    const id = `myth${myth[1]}`;
-    const fact = learn[`${id}_fact`];
+    const id = key; // the myth's own content key, such as myth1_myth
+    const factKey = `myth${myth[1]}_fact`;
+    const fact = learn[factKey];
     if (!fact) throw new Error(`${key} has no fact`);
     if (blocked(str) || blocked(fact)) { leftOut.push([id, 'REVIEW or VERIFY']); continue; }
     passages.push({
@@ -43,7 +44,7 @@ for (const [key, str] of Object.entries(learn)) {
       en: `${learn.myth.en}: ${str.en}\n${learn.fact.en}: ${fact.en}`,
       fil: `${learn.myth.fil}: ${str.fil}\n${learn.fact.fil}: ${fact.fil}`,
       flags: flagsOf(str, fact, learn.myth, learn.fact),
-      source: { file: LEARN, keys: [key, `${id}_fact`, 'myth', 'fact'], src: [...str.src, ...fact.src] },
+      source: { file: LEARN, keys: [key, factKey, 'myth', 'fact'], src: [...str.src, ...fact.src] },
     });
     continue;
   }

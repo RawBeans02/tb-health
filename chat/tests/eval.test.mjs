@@ -48,14 +48,14 @@ test('made-up questions only: no phone numbers, emails or web addresses', () => 
 test('the scorer: exact match, "none" precision and recall, errors apart from "none"', () => {
   const qs = [
     { id: 'a', lang: 'en', kind: 'direct', expected: ['l1_p1'] },
-    { id: 'b', lang: 'en', kind: 'direct', expected: ['l5_p1', 'myth9'] },
+    { id: 'b', lang: 'en', kind: 'direct', expected: ['l5_p1', 'myth9_myth'] },
     { id: 'c', lang: 'fil', kind: 'advice', expected: ['none'] },
     { id: 'd', lang: 'fil', kind: 'danger', expected: ['none'] },
     { id: 'e', lang: 'text', kind: 'direct', expected: ['l2_p1'] },
   ];
   const outcomes = new Map([
     ['a', { predicted: 'l1_p1' }], // right
-    ['b', { predicted: 'myth9' }], // right: one of the expected
+    ['b', { predicted: 'myth9_myth' }], // right: one of the expected
     ['c', { predicted: 'none' }], // right
     ['d', { predicted: 'error' }], // an error is wrong, and not a "none"
     ['e', { predicted: 'none' }], // wrong: a false "none"

@@ -81,13 +81,17 @@ test('a refusal, a cut-off reply or unreadable output becomes "none"', async () 
     message(null, 'refusal'),
     message('{"passage_id":"l2_p1"}', 'refusal'),
     message('{"passage_id":"l2', 'max_tokens'),
+    message('{"passage_id":"l2_p1"}', 'max_tokens'),
+    message('{"passage_id":"l2_p1"}', 'pause_turn'),
+    message('{"passage_id":"l2_p1"}', 'stop_sequence'),
     message('not json at all'),
     message('[]'),
     message('null'),
   ];
   for (const reply of cases) {
     const id = await createClaudeProvider(FAKE_KEY, { fetch: fakeFetch(reply).fn }).pick('TB?');
-    assert.ok(id === 'none' || id === undefined || id === null, JSON.stringify(reply.content));
+    assert.ok(id === 'none' || id === undefined || id === null, `${reply.stop_reason} ${JSON.stringify(reply.content)}`);
+    if (reply.stop_reason !== 'end_turn') assert.equal(id, 'none', reply.stop_reason);
   }
 });
 

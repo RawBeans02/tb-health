@@ -29,7 +29,8 @@ export interface Deps {
 
 const MAX_BODY_BYTES = 4096;
 
-export const isEnabled = (env: Env) => env.CHAT_ENABLED?.trim() === 'on';
+/** Exactly "on" is on. Anything else, including " on", "ON" or a missing secret, is off. */
+export const isEnabled = (env: Env) => env.CHAT_ENABLED === 'on';
 
 /** Claude when the ANTHROPIC_API_KEY secret is set; otherwise the stub, and the page says so. */
 export function chooseProvider(env: Env): Provider {
@@ -42,7 +43,9 @@ const SECURITY_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
   'Content-Security-Policy':
     "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
-  'Referrer-Policy': 'no-referrer',
+  // same-origin: links out (the Learn page, tel:) send no referrer, so the unlisted address doesn't
+  // leak; the page's own form posts keep their real Origin (no-referrer would make it "null").
+  'Referrer-Policy': 'same-origin',
   'X-Robots-Tag': 'noindex, nofollow',
   'Cross-Origin-Opener-Policy': 'same-origin',
 };
@@ -67,7 +70,8 @@ type Reply =
 export async function ask(env: Env, deps: Deps, question: unknown, lang: Lang): Promise<Reply> {
   if (!isEnabled(env)) return { http: 503, body: { status: 'off' } };
   if (typeof question !== 'string' || !question.trim()) return { http: 400, body: { status: 'invalid' } };
-  const q = question.trim();
+  // Form posts send line breaks as CRLF; count them as the textarea's maxlength does, one each.
+  const q = question.replace(/\r\n?/g, '\n').trim();
   if (q.length > MAX_CHARS) return { http: 400, body: { status: 'too_long' } };
   let picked: unknown;
   try {
@@ -81,13 +85,31 @@ export async function ask(env: Env, deps: Deps, question: unknown, lang: Lang): 
   return { http: 200, body: { status: 'answer', passage_id: passage.id, lang, text: passage[lang] } };
 }
 
-/** Reads a small body, or says why not. */
+/** Reads a small body, or says why not. Stops reading once it passes the limit, with or without a Content-Length. */
 async function readBody(request: Request): Promise<string | Response> {
-  const declared = Number(request.headers.get('Content-Length') ?? '0');
-  if (declared > MAX_BODY_BYTES) return json({ status: 'invalid' }, 413);
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return json({ status: 'invalid' }, 413);
-  return text;
+  const tooBig = () => json({ status: 'invalid' }, 413);
+  if (Number(request.headers.get('Content-Length') ?? '0') > MAX_BODY_BYTES) return tooBig();
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return tooBig();
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
 }
 
 /** A browser post from another site is refused; tools that send no Origin are let through. */

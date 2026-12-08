@@ -16,6 +16,12 @@ import { scoreRun, isCorrect } from './metrics.mjs';
 const MAX_CLAUDE_RUNS_PER_DAY = 3;
 const here = (rel) => fileURLToPath(new URL(rel, import.meta.url));
 
+function wholeNumber(name, value, min) {
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < min) throw new Error(`${name} needs a whole number of at least ${min}. Nothing was sent.`);
+  return n;
+}
+
 function parseArgs(argv) {
   const args = { url: null, inProcess: false, paidOk: false, delay: null, limit: null };
   for (let i = 0; i < argv.length; i += 1) {
@@ -23,8 +29,8 @@ function parseArgs(argv) {
     if (a === '--url') args.url = argv[(i += 1)];
     else if (a === '--in-process') args.inProcess = true;
     else if (a === '--paid-ok') args.paidOk = true;
-    else if (a === '--delay') args.delay = Number(argv[(i += 1)]);
-    else if (a === '--limit') args.limit = Number(argv[(i += 1)]);
+    else if (a === '--delay') args.delay = wholeNumber('--delay', argv[(i += 1)], 0);
+    else if (a === '--limit') args.limit = wholeNumber('--limit', argv[(i += 1)], 1);
     else throw new Error(`Unknown option ${a}`);
   }
   if (!args.inProcess && !args.url) throw new Error('Give --in-process or --url <endpoint>.');
@@ -83,13 +89,24 @@ async function main() {
   const resultsDir = here('./results/');
   mkdirSync(resultsDir, { recursive: true });
   const sameDay = readdirSync(resultsDir).filter((f) => f.startsWith(`${provider}-${date}`) && f.endsWith('.json'));
+  // A full run, or one that started and never finished, counts toward the day's limit; a --limit check doesn't.
+  const fullRuns = sameDay.filter((f) => {
+    const r = JSON.parse(readFileSync(resultsDir + f, 'utf8'));
+    return r.testset?.size === r.testset?.of; // the placeholder carries it too
+  }).length;
   if (provider === 'claude') {
     if (!args.paidOk) throw new Error('The Worker answers with Claude, which costs money: add --paid-ok to run. Nothing was sent.');
-    if (sameDay.length >= MAX_CLAUDE_RUNS_PER_DAY) {
-      throw new Error(`${sameDay.length} Claude runs are already recorded for ${date}; the limit is ${MAX_CLAUDE_RUNS_PER_DAY}. Ask the lead.`);
+    if (!args.limit && fullRuns >= MAX_CLAUDE_RUNS_PER_DAY) {
+      throw new Error(`${fullRuns} full Claude runs are already recorded for ${date}; the limit is ${MAX_CLAUDE_RUNS_PER_DAY}. Ask the lead. Nothing was sent.`);
     }
   }
   const delay = args.delay ?? (caller.kind === 'deployed' ? 500 : 0);
+
+  // Claim the results file before the first question, so an interrupted paid run still counts.
+  let file = `${provider}-${date}.json`;
+  for (let n = 2; existsSync(resultsDir + file); n += 1) file = `${provider}-${date}-${n}.json`;
+  const fullRun = questions.length === all.length;
+  writeFileSync(resultsDir + file, JSON.stringify({ status: 'started', provider, date, testset: { size: questions.length, of: all.length } }, null, 2) + '\n');
 
   console.log(`Scoring ${questions.length} questions against the ${caller.kind} Worker (provider ${provider}, build ${health.build}).`);
   const startedAt = new Date().toISOString();
@@ -103,9 +120,8 @@ async function main() {
   }
   const metrics = scoreRun(questions, outcomes);
 
-  let file = `${provider}-${date}.json`;
-  for (let n = 2; existsSync(resultsDir + file); n += 1) file = `${provider}-${date}-${n}.json`;
   const result = {
+    status: 'done',
     provider,
     endpoint: caller.kind,
     build: health.build,
@@ -114,7 +130,8 @@ async function main() {
     started_at: startedAt,
     finished_at: new Date().toISOString(),
     testset: { size: questions.length, of: all.length },
-    run_of_the_day: sameDay.length + 1,
+    full_run: fullRun,
+    full_run_of_the_day: fullRun ? fullRuns + 1 : null,
     metrics,
     items: questions.map((q) => {
       const o = outcomes.get(q.id);

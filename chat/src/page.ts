@@ -54,7 +54,7 @@ export function renderPage({ lang, enabled, provider, answer }: PageState): stri
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="same-origin">
 <title>${t(copy.title)}</title>
 <link rel="stylesheet" href="/app.css">
 </head>
