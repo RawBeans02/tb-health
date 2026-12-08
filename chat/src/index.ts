@@ -9,6 +9,7 @@
 import { MAX_CHARS, copy } from './copy.ts';
 import { css, js, renderPage, type AnswerView } from './page.ts';
 import { getPassage, passages, type Lang } from './passages.ts';
+import { createClaudeProvider } from './providers/claude.ts';
 import { stubProvider } from './providers/stub.ts';
 import type { Provider } from './providers/types.ts';
 
@@ -30,8 +31,10 @@ const MAX_BODY_BYTES = 4096;
 
 export const isEnabled = (env: Env) => env.CHAT_ENABLED?.trim() === 'on';
 
-export function chooseProvider(_env: Env): Provider {
-  return stubProvider;
+/** Claude when the ANTHROPIC_API_KEY secret is set; otherwise the stub, and the page says so. */
+export function chooseProvider(env: Env): Provider {
+  const key = env.ANTHROPIC_API_KEY?.trim();
+  return key ? createClaudeProvider(key) : stubProvider;
 }
 
 const SECURITY_HEADERS: Record<string, string> = {
