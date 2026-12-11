@@ -44,11 +44,14 @@ function fakeFetch(reply, headers = {}) {
 const NO_RETRY = { 'x-should-retry': 'false' };
 const apiError = (status, type = 'api_error', message = 'something went wrong') => [status, { type: 'error', error: { type, message }, request_id: 'req_test' }];
 
+// Through the Worker, with the daily limit ready: a made-up VISITOR_KEY and a counter that always
+// allows (tests/limit.test.mjs tests the limit itself).
+const VISITOR_KEY = ['test', 'only', 'visitor', 'digest', 'value', 'not', 'a', 'secret'].join('-');
 const ask = (env, question = 'TB?', lang = 'en') =>
   handle(
     new Request('https://x.example/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, lang }) }),
-    env,
-    { provider: (e) => createClaudeProvider(e.ANTHROPIC_API_KEY, { fetch: e.__fetch }) },
+    { VISITOR_KEY, ...env },
+    { provider: (e) => createClaudeProvider(e.ANTHROPIC_API_KEY, { fetch: e.__fetch }), counter: () => ({ take: async () => true }) },
   );
 
 test('the request: Claude Opus 5.5, the instructions, every passage and the one question, nothing else', async () => {

@@ -1,8 +1,9 @@
 // Every new line on the chat page (brief, "New words on the page"). The English is the lead's
 // proposal, which the lead takes to the owner before the deploy; the Filipino is the builder's draft,
 // flagged FIL-REVIEW. `aiLine` is the owner's, quoted in decision V42 (its Filipino is FIL-REVIEW
-// there). The lines taken verbatim from the site are in site-lines.json, built by
-// scripts/build-passages.mjs. No other new line is added without the lead.
+// there). `dailyLimit` is the lead's in both languages (see its note). The lines taken verbatim from
+// the site are in site-lines.json, built by scripts/build-passages.mjs. No other new line is added
+// without the lead.
 export interface Line {
   en: string;
   fil: string;
@@ -30,6 +31,15 @@ export const copy = {
   off: lead('This test is switched off.', 'Naka-off ang pagsubok na ito.'),
   stub: lead('No AI yet: answers come from simple word matching.', 'Wala pang AI: galing ang mga sagot sa simpleng pagtutugma ng mga salita.'),
   error: lead("The test can't answer right now. Try again later.", 'Hindi makasagot ang pagsubok ngayon. Subukan ulit mamaya.'),
+  /**
+   * The 21st question of the day (the daily limit, decision V42). Origin: proposed by the lead
+   * 11 Dec, waiting for the owner's OK. Both the English and the Filipino are the lead's; the
+   * Filipino is FIL-REVIEW.
+   */
+  dailyLimit: lead(
+    "You've asked 20 questions today. That's the limit for one day. Try again tomorrow.",
+    'Nakapagtanong ka na ng 20 ngayong araw. Iyan ang limitasyon sa isang araw. Subukan ulit bukas.',
+  ),
   aiLine: {
     en: 'An AI picks which approved text answers your question. It does not write the answer.',
     fil: 'AI ang pumipili kung aling aprubadong teksto ang sasagot sa tanong mo. Hindi ito ang sumusulat ng sagot.',

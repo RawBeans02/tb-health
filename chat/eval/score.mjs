@@ -11,11 +11,16 @@
 // full runs on Wed). The results hold IDs and outcomes, not the questions or the address. Each
 // item keeps the reply's status and reason: a "none" with a reason (a refusal, a cut-off or
 // unreadable reply) scores as a miss and is counted apart, and errors are counted by reason.
+//
+// The daily limit (20 questions per visitor per day) holds when the switch is "on", so a full run
+// needs the switch at "score" (on without the limit), switched off right after. With "on", only a
+// run of 20 questions or fewer (such as --limit 3) is sent.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isCorrect, outcomeFrom, scoreRun } from './metrics.mjs';
 
 const MAX_CLAUDE_RUNS_PER_DAY = 3;
+const DAILY_QUESTIONS = 20; // src/limit.ts
 const here = (rel) => fileURLToPath(new URL(rel, import.meta.url));
 
 function wholeNumber(name, value, min) {
@@ -43,7 +48,7 @@ function parseArgs(argv) {
 async function makeCaller(args) {
   if (args.inProcess) {
     const { handle } = await import('../src/index.ts');
-    const env = { CHAT_ENABLED: 'on' }; // never a key: in process, only the stub answers
+    const env = { CHAT_ENABLED: 'score' }; // on without the daily limit; never a key: in process, only the stub answers
     return { kind: 'in-process', call: (path, init) => handle(new Request(`http://in-process${path}`, init), env) };
   }
   const base = new URL(args.url);
@@ -83,6 +88,12 @@ async function main() {
   if (!health.ok) throw new Error('The health check did not answer ok.');
   if (!health.enabled) throw new Error('The Worker is switched off (health: enabled false). Nothing was sent.');
   const provider = health.provider;
+  if (health.mode === 'on' && questions.length > DAILY_QUESTIONS) {
+    throw new Error(
+      `The Worker's switch is "on", with the daily limit of ${DAILY_QUESTIONS} questions; this run has ${questions.length}. ` +
+        'Set the switch to "score" for the run (and off right after), or use --limit. Nothing was sent.',
+    );
+  }
 
   const date = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, the machine's local date
   const resultsDir = here('./results/');

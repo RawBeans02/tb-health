@@ -9,7 +9,10 @@ import { passages } from '../src/passages.ts';
 import { ERROR_REASONS, ProviderFailure, STOP_REASONS, Stop } from '../src/providers/types.ts';
 import site from '../src/site-lines.json' with { type: 'json' };
 
-const ON = { CHAT_ENABLED: 'on' };
+// Switched on, with the daily limit ready: a made-up VISITOR_KEY of 32 or more characters, and a
+// counter that always allows (tests/limit.test.mjs tests the limit itself).
+const ON = { CHAT_ENABLED: 'on', VISITOR_KEY: ['test', 'only', 'visitor', 'digest', 'value', 'not', 'a', 'secret'].join('-') };
+const UNLIMITED = { counter: () => ({ take: async () => true }) };
 const BASE = 'https://tbph-chat-demo.example.workers.dev';
 
 /** A provider that records its calls and answers with `reply` (or throws it). */
@@ -18,6 +21,7 @@ function spy(reply, name = 'stub') {
   return {
     calls,
     deps: {
+      ...UNLIMITED,
       provider: () => ({
         name,
         pick: async (q) => {
@@ -52,36 +56,39 @@ test('GET /health: 200, no-store, nosniff, and the exact JSON shape (off by defa
   const res = await handle(get('/health'), {});
   assert.equal(res.status, 200);
   assertCommonHeaders(res);
-  assert.deepEqual(await res.json(), { ok: true, enabled: false, provider: 'stub', passages: passages.length, build: 'unknown' });
+  assert.deepEqual(await res.json(), { ok: true, enabled: false, mode: 'off', daily_limit: 'missing', provider: 'stub', passages: passages.length, build: 'unknown' });
 });
 
 test('GET /health reports the switch and BUILD_SHA', async () => {
-  const res = await handle(get('/health'), { CHAT_ENABLED: 'on', BUILD_SHA: 'abc1234' });
-  assert.deepEqual(await res.json(), { ok: true, enabled: true, provider: 'stub', passages: passages.length, build: 'abc1234' });
+  const res = await handle(get('/health'), { ...ON, BUILD_SHA: 'abc1234' }, UNLIMITED);
+  assert.deepEqual(await res.json(), { ok: true, enabled: true, mode: 'on', daily_limit: 'ready', provider: 'stub', passages: passages.length, build: 'abc1234' });
+  const score = await handle(get('/health'), { CHAT_ENABLED: 'score', BUILD_SHA: 'abc1234' });
+  assert.deepEqual(await score.json(), { ok: true, enabled: true, mode: 'score', daily_limit: 'missing', provider: 'stub', passages: passages.length, build: 'abc1234' });
 });
 
 // --- The kill switch --------------------------------------------------------------------------
 
-for (const value of [undefined, '', 'off', 'ON', 'On', ' on', 'on ', 'on\n', 'true', 'yes', '1', 'enabled', 'on please']) {
+for (const value of [undefined, '', 'off', 'ON', 'On', ' on', 'on ', 'on\n', 'true', 'yes', '1', 'enabled', 'on please', 'SCORE', 'Score', ' score', 'score ', 'score\n', 'scoring']) {
   test(`switch ${JSON.stringify(value)} is off: 503 and no provider call`, async () => {
     const s = spy('l2_p1');
-    const env = value === undefined ? {} : { CHAT_ENABLED: value };
+    const env = value === undefined ? {} : { ...ON, CHAT_ENABLED: value };
     const res = await handle(post({ question: 'Paano kumakalat ang TB?' }), env, s.deps);
     assert.equal(res.status, 503);
     assertCommonHeaders(res);
     assert.deepEqual(await res.json(), { status: 'off' });
     assert.equal(s.calls.length, 0);
-    const health = await (await handle(get('/health'), env)).json();
+    const health = await (await handle(get('/health'), env, s.deps)).json();
     assert.equal(health.enabled, false);
+    assert.equal(health.mode, 'off');
   });
 }
 
-test('switch "on", exactly, is on', async () => {
-  for (const value of ['on']) {
+test('switch "on" or "score", exactly, is on', async () => {
+  for (const value of ['on', 'score']) {
     const s = spy('l2_p1');
-    const res = await handle(post({ question: 'How does TB spread?' }), { CHAT_ENABLED: value }, s.deps);
-    assert.equal(res.status, 200);
-    assert.equal(s.calls.length, 1);
+    const res = await handle(post({ question: 'How does TB spread?' }), { ...ON, CHAT_ENABLED: value }, s.deps);
+    assert.equal(res.status, 200, value);
+    assert.equal(s.calls.length, 1, value);
   }
 });
 
@@ -123,7 +130,8 @@ test('the 300-character limit: 300 passes, 301 is refused before the provider', 
 });
 
 test('the page input has maxlength 300 and the form posts', async () => {
-  const page = await (await handle(get('/'), ON)).text();
+  const page = await (await handle(get('/'), ON, UNLIMITED)).text();
+  assert.doesNotMatch(page, /<textarea[^>]* disabled/);
   assert.match(page, /<textarea[^>]*maxlength="300"/);
   assert.match(page, /<form[^>]*method="post"/);
 });
@@ -255,7 +263,7 @@ test('the form post: Origin null or another site is refused; the page\'s own ori
 });
 
 test('the referrer policy is same-origin, so the page\'s own form posts keep their Origin', async () => {
-  const res = await handle(get('/'), ON);
+  const res = await handle(get('/'), ON, UNLIMITED);
   assert.equal(res.headers.get('Referrer-Policy'), 'same-origin');
   assert.match(await res.text(), /<meta name="referrer" content="same-origin">/);
 });
@@ -303,7 +311,7 @@ test('the no-script form post gets the page with the passage', async () => {
 
 // --- The page ---------------------------------------------------------------------------------
 
-const pages = async (env = ON, deps) => [
+const pages = async (env = ON, deps = UNLIMITED) => [
   ['en', await (await handle(get('/'), env, deps)).text()],
   ['fil', await (await handle(get('/fil'), env, deps)).text()],
 ];
@@ -349,16 +357,17 @@ test('the page makes no outside requests: scripts, styles and fetches are same-o
 });
 
 test('no square bracket reaches the page, in any state', async () => {
-  const states = [ON, {}, { CHAT_ENABLED: 'on', ANTHROPIC_API_KEY: '' }];
+  const states = [ON, {}, { ...ON, ANTHROPIC_API_KEY: '' }, { CHAT_ENABLED: 'score' }, { CHAT_ENABLED: 'on' }];
   for (const env of states) for (const [, page] of await pages(env)) assert.ok(!/[[\]]/.test(page));
   for (const p of passages) assert.ok(!/[[\]]/.test(p.en + p.fil), p.id);
   for (const line of Object.values(copy)) assert.ok(!/[[\]]/.test(line.en + line.fil));
 });
 
 test('every route is no-store and nosniff, with no cookies', async () => {
-  for (const path of ['/', '/fil', '/health', '/app.css', '/app.js', '/nope']) assertCommonHeaders(await handle(get(path), ON));
-  assertCommonHeaders(await handle(post({ question: 'TB?' }), ON));
+  for (const path of ['/', '/fil', '/health', '/app.css', '/app.js', '/nope']) assertCommonHeaders(await handle(get(path), ON, UNLIMITED));
+  assertCommonHeaders(await handle(post({ question: 'TB?' }), ON, UNLIMITED));
   assertCommonHeaders(await handle(post({ question: 'TB?' }), {}));
+  assertCommonHeaders(await handle(post({ question: 'TB?' }), ON, { counter: () => ({ take: async () => false }) }));
 });
 
 test('the Worker source never calls console (no question or reply in logs)', () => {

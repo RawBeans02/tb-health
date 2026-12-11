@@ -3,22 +3,33 @@
 //   POST /, /fil        the page's form without its script: the page with the answer
 //   POST /api/ask       {"question": "...", "lang": "en" | "fil"} -> JSON (the page's script, the scorer);
 //                       an error, or a "none" that came from a stop, adds "reason" (JSON only)
-//   GET  /health        {"ok":true,"enabled":...,"provider":...,"passages":...,"build":...}
+//   GET  /health        {"ok":true,"enabled":...,"mode":...,"daily_limit":...,"provider":...,"passages":...,"build":...}
 //   GET  /app.css, /app.js
 // Privacy (RA 10173): questions come by POST only and are never logged, stored or put in a URL;
-// nothing here writes to the logs. Every response is no-store, with no cookies.
+// nothing here writes to the logs. Every response is no-store, with no cookies. The daily limit
+// (src/limit.ts) stores a day, a keyed digest of the address and a count, and nothing else.
 import { MAX_CHARS, copy } from './copy.ts';
 import { css, js, renderPage, type AnswerView } from './page.ts';
 import { getPassage, passages, type Lang } from './passages.ts';
+import { addressKey, bindingCounter, manilaDay, MIN_KEY_LENGTH, visitorDigest, type Counter, type DailyLimitNamespace } from './limit.ts';
 import { createClaudeProvider } from './providers/claude.ts';
 import { stubProvider } from './providers/stub.ts';
 import { ERROR_REASONS, ProviderFailure, Stop, type ErrorReason, type Provider, type StopReason } from './providers/types.ts';
 
+export { DailyLimit } from './limit.ts';
+
 export interface Env {
-  /** The kill switch, a secret: "on" turns the chat on; anything else, or no secret, is off. */
+  /**
+   * The switch, a secret. "on": on, with the daily limit. "score": on without the daily limit, for
+   * a scoring run or a supervised group test only. Anything else, or no secret, is off.
+   */
   CHAT_ENABLED?: string;
   /** A secret. Set: Claude answers. Not set: the stub answers. */
   ANTHROPIC_API_KEY?: string;
+  /** A secret, at least 32 characters: the key of the visitor digest. "on" needs it. */
+  VISITOR_KEY?: string;
+  /** The DailyLimit Durable Object (wrangler.toml). "on" needs it. */
+  DAILY_LIMIT?: DailyLimitNamespace;
   /** A plain var from the deploy line: --var BUILD_SHA:<commit>. */
   BUILD_SHA?: string;
 }
@@ -26,12 +37,42 @@ export interface Env {
 export interface Deps {
   /** Picks the provider for a request; tests replace it. */
   provider: (env: Env) => Provider;
+  /** The daily counter, or null when its binding is missing; tests replace it. */
+  counter: (env: Env) => Counter | null;
+  /** The time in milliseconds; tests replace it. */
+  now: () => number;
 }
+
+const DEFAULT_DEPS: Deps = {
+  provider: chooseProvider,
+  counter: (env) => bindingCounter(env.DAILY_LIMIT),
+  now: () => Date.now(),
+};
 
 const MAX_BODY_BYTES = 4096;
 
-/** Exactly "on" is on. Anything else, including " on", "ON" or a missing secret, is off. */
-export const isEnabled = (env: Env) => env.CHAT_ENABLED === 'on';
+export type Mode = 'off' | 'on' | 'score';
+
+/** Exactly "on" or "score". Anything else, including " on", "ON" or a missing secret, is off. */
+export function modeOf(env: Env): Mode {
+  if (env.CHAT_ENABLED === 'on') return 'on';
+  if (env.CHAT_ENABLED === 'score') return 'score';
+  return 'off';
+}
+
+/** The daily limit can count: VISITOR_KEY is at least 32 characters and the binding is there. */
+export function limitReady(env: Env, deps: Deps): boolean {
+  return typeof env.VISITOR_KEY === 'string' && env.VISITOR_KEY.length >= MIN_KEY_LENGTH && deps.counter(env) !== null;
+}
+
+/**
+ * The chat answers: "score", or "on" with the daily limit ready. "on" without it answers exactly as
+ * when switched off, so no question ever reaches a provider uncounted.
+ */
+export function isEnabled(env: Env, deps: Deps): boolean {
+  const mode = modeOf(env);
+  return mode === 'score' || (mode === 'on' && limitReady(env, deps));
+}
 
 /** Claude when the ANTHROPIC_API_KEY secret is set; otherwise the stub, and the page says so. */
 export function chooseProvider(env: Env): Provider {
@@ -66,6 +107,7 @@ type Reply =
   | { http: 200; body: { status: 'answer'; passage_id: string; lang: Lang; text: string } }
   | { http: 200; body: { status: 'none'; passage_id: 'none'; lang: Lang; text: string; reason?: StopReason } }
   | { http: 503; body: { status: 'error'; reason: ErrorReason } }
+  | { http: 429; body: { status: 'daily_limit' } }
   | { http: 400 | 503; body: { status: 'invalid' | 'too_long' | 'off' } };
 
 /** The error's reason, from the closed list only; anything else, a plain Error included, is "other". */
@@ -74,13 +116,41 @@ function failureReason(error: unknown): ErrorReason {
   return (ERROR_REASONS as readonly string[]).includes(reason) ? reason : 'other';
 }
 
-/** One question in, one approved passage (or the "none" line) out. The provider's words never pass. */
-export async function ask(env: Env, deps: Deps, question: unknown, lang: Lang): Promise<Reply> {
-  if (!isEnabled(env)) return { http: 503, body: { status: 'off' } };
+/**
+ * Counts one question for this visitor today ("on" only). True: it may go to the provider. False:
+ * the daily limit is reached. Only the day and the digest reach the counter: never the address or
+ * the question. Throws when the counter can't count.
+ */
+async function countQuestion(env: Env, deps: Deps, address: string | null): Promise<boolean> {
+  const counter = deps.counter(env);
+  if (!counter || !env.VISITOR_KEY) throw new Error('daily limit not ready');
+  const day = manilaDay(deps.now());
+  const visitor = await visitorDigest(env.VISITOR_KEY, day, addressKey(address));
+  return counter.take(day, visitor);
+}
+
+/**
+ * One question in, one approved passage (or the "none" line) out. The provider's words never pass.
+ * `address` is the visitor's CF-Connecting-IP, used only for the daily limit's digest.
+ */
+export async function ask(env: Env, deps: Deps, question: unknown, lang: Lang, address: string | null): Promise<Reply> {
+  if (!isEnabled(env, deps)) return { http: 503, body: { status: 'off' } };
   if (typeof question !== 'string' || !question.trim()) return { http: 400, body: { status: 'invalid' } };
   // Form posts send line breaks as CRLF; count them as the textarea's maxlength does, one each.
   const q = question.replace(/\r\n?/g, '\n').trim();
   if (q.length > MAX_CHARS) return { http: 400, body: { status: 'too_long' } };
+  // A question counts only now, when it's about to go to the provider: the switch, origin, size,
+  // invalid and too_long refusals never count. "score" skips the limit.
+  if (modeOf(env) === 'on') {
+    let allowed: boolean;
+    try {
+      allowed = await countQuestion(env, deps, address);
+    } catch {
+      // The counter failed (or is over Cloudflare's free quota): fail closed, with no provider call.
+      return { http: 503, body: { status: 'error', reason: 'other' } };
+    }
+    if (!allowed) return { http: 429, body: { status: 'daily_limit' } };
+  }
   let picked: unknown;
   try {
     picked = await deps.provider(env).pick(q);
@@ -138,11 +208,14 @@ function foreignOrigin(request: Request, url: URL): boolean {
 
 const langOf = (value: unknown): Lang => (value === 'fil' ? 'fil' : 'en');
 
+/** The visitor's address as Cloudflare gives it, for the daily limit's digest only. */
+const visitorAddress = (request: Request) => request.headers.get('CF-Connecting-IP');
+
 async function apiAsk(request: Request, env: Env, deps: Deps, url: URL): Promise<Response> {
   if (request.method !== 'POST') return notAllowed('POST');
   if (foreignOrigin(request, url)) return json({ status: 'invalid' }, 403);
   // The switch comes before anything is read: off means no provider call at all.
-  if (!isEnabled(env)) return json({ status: 'off' }, 503);
+  if (!isEnabled(env, deps)) return json({ status: 'off' }, 503);
   if (!(request.headers.get('Content-Type') ?? '').toLowerCase().startsWith('application/json')) {
     return json({ status: 'invalid' }, 415);
   }
@@ -155,24 +228,25 @@ async function apiAsk(request: Request, env: Env, deps: Deps, url: URL): Promise
     return json({ status: 'invalid' }, 400);
   }
   if (typeof data !== 'object' || data === null) return json({ status: 'invalid' }, 400);
-  const reply = await ask(env, deps, data.question, langOf(data.lang));
+  const reply = await ask(env, deps, data.question, langOf(data.lang), visitorAddress(request));
   return json(reply.body, reply.http);
 }
 
 async function formAsk(request: Request, env: Env, deps: Deps, lang: Lang, url: URL): Promise<Response> {
   const page = (answer: AnswerView, status = 200) =>
-    html(renderPage({ lang, enabled: isEnabled(env), provider: deps.provider(env).name, answer }), status);
+    html(renderPage({ lang, enabled: isEnabled(env, deps), provider: deps.provider(env).name, answer }), status);
   if (foreignOrigin(request, url)) return page({ status: 'invalid' }, 403);
-  if (!isEnabled(env)) return page({ status: 'off' }, 503);
+  if (!isEnabled(env, deps)) return page({ status: 'off' }, 503);
   const body = await readBody(request);
   if (body instanceof Response) return page({ status: 'invalid' }, 413);
-  const reply = await ask(env, deps, new URLSearchParams(body).get('question'), lang);
+  const reply = await ask(env, deps, new URLSearchParams(body).get('question'), lang, visitorAddress(request));
   if (reply.body.status === 'answer') return page({ status: 'answer', text: reply.body.text });
   const status = reply.body.status === 'too_long' ? 'invalid' : reply.body.status;
   return page({ status }, reply.http);
 }
 
-export async function handle(request: Request, env: Env, deps: Deps = { provider: chooseProvider }): Promise<Response> {
+export async function handle(request: Request, env: Env, given: Partial<Deps> = {}): Promise<Response> {
+  const deps: Deps = { ...DEFAULT_DEPS, ...given };
   const url = new URL(request.url);
   const { pathname } = url;
 
@@ -182,7 +256,7 @@ export async function handle(request: Request, env: Env, deps: Deps = { provider
     const lang: Lang = pathname === '/fil' ? 'fil' : 'en';
     if (request.method === 'POST') return formAsk(request, env, deps, lang, url);
     if (request.method !== 'GET') return notAllowed('GET, POST');
-    return html(renderPage({ lang, enabled: isEnabled(env), provider: deps.provider(env).name }));
+    return html(renderPage({ lang, enabled: isEnabled(env, deps), provider: deps.provider(env).name }));
   }
 
   if (request.method !== 'GET') return notAllowed('GET');
@@ -190,7 +264,9 @@ export async function handle(request: Request, env: Env, deps: Deps = { provider
   if (pathname === '/health') {
     return json({
       ok: true,
-      enabled: isEnabled(env),
+      enabled: isEnabled(env, deps),
+      mode: modeOf(env),
+      daily_limit: limitReady(env, deps) ? 'ready' : 'missing',
       provider: deps.provider(env).name,
       passages: passages.length,
       build: env.BUILD_SHA?.trim() || 'unknown',

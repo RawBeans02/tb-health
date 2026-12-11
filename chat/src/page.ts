@@ -5,7 +5,7 @@ import { copy, learnUrl, MAX_CHARS } from './copy.ts';
 import site from './site-lines.json' with { type: 'json' };
 import type { Lang } from './passages.ts';
 
-export type AnswerView = { status: 'answer'; text: string } | { status: 'none' | 'off' | 'error' | 'invalid' };
+export type AnswerView = { status: 'answer'; text: string } | { status: 'none' | 'off' | 'error' | 'invalid' | 'daily_limit' };
 
 export interface PageState {
   lang: Lang;
@@ -40,6 +40,7 @@ function answerHtml(lang: Lang, answer: AnswerView | undefined): string {
   if (answer.status === 'answer') return passageHtml(answer.text);
   if (answer.status === 'none') return noneHtml(lang);
   if (answer.status === 'off') return `<p>${escape(copy.off[lang])}</p>`;
+  if (answer.status === 'daily_limit') return `<p>${escape(copy.dailyLimit[lang])}</p>`;
   if (answer.status === 'invalid') return '';
   return `<p>${escape(copy.error[lang])}</p>`;
 }
@@ -77,6 +78,7 @@ ${provider === 'stub' ? `<p class="stub">${t(copy.stub)}</p>\n` : ''}${enabled ?
 <template id="t-none">${noneHtml(lang)}</template>
 <template id="t-off"><p>${t(copy.off)}</p></template>
 <template id="t-error"><p>${t(copy.error)}</p></template>
+<template id="t-limit"><p>${t(copy.dailyLimit)}</p></template>
 </main>
 <footer><p>${t(site.disclaimer)}</p></footer>
 <script src="/app.js" defer></script>
@@ -150,6 +152,7 @@ export const js = `(() => {
       if (data.status === 'answer' && typeof data.text === 'string') showPassage(data.text);
       else if (data.status === 'none') show('t-none');
       else if (data.status === 'off') show('t-off');
+      else if (data.status === 'daily_limit') show('t-limit');
       else show('t-error');
     } catch {
       show('t-error');

@@ -1,9 +1,19 @@
 # The chatbot proof (decision V42; _local/CHAT-PROOF-BRIEF.md): its own Worker at an unlisted
-# workers.dev address, apart from the website. No account ID, no routes or custom domain, and no
-# bindings of any kind (no D1, KV, R2, Durable Objects, queues or AI).
+# workers.dev address, apart from the website. No account ID, and no routes or custom domain.
+#
+# One binding, and only one: DAILY_LIMIT, the SQLite-backed Durable Object class DailyLimit
+# (src/limit.ts), for 20 questions per visitor per day (V42). It stores a Manila day, a keyed digest
+# of the address and a count, and deletes each row once its day is over (before the next count, and
+# by an alarm just after Manila midnight). No D1, KV, R2, queues or AI. Its migration (tag v1) is
+# applied by `wrangler deploy`.
 #
 # Secrets, set with `wrangler secret put`, never in this file or in [vars]:
-#   CHAT_ENABLED       the kill switch: "on" turns it on; anything else, or no secret, is off
+#   CHAT_ENABLED       the switch: "on" is on, with the daily limit; "score" is on without it, for a
+#                      scoring run or a supervised group test only (switch off right after);
+#                      anything else, or no secret, is off. "on" without a VISITOR_KEY of at least
+#                      32 characters, or without the binding, answers as when switched off.
+#   VISITOR_KEY        the key of the visitor digest (HMAC-SHA-256): a long random value nobody needs
+#                      to see. Changing it starts every visitor's count for the day again at 0.
 #   ANTHROPIC_API_KEY  set: Claude answers; not set: the stub answers
 # The deploy line passes the commit as a plain var: --var BUILD_SHA:<sha>.
 name = "tbph-chat-demo"
@@ -21,3 +31,12 @@ enabled = false
 [observability.logs]
 enabled = false
 invocation_logs = false
+
+# The daily limit (V42): one SQLite-backed Durable Object class, on the Workers Free plan.
+[[durable_objects.bindings]]
+name = "DAILY_LIMIT"
+class_name = "DailyLimit"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyLimit"]
