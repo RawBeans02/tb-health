@@ -4,6 +4,44 @@ Decisions the owner (Rovince) made, recorded by the TB Health lead. Question num
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 8 December 2026 (owner, in Acc Admin's chat and in chat with the lead)
+
+### V43. The chatbot proof: Claude, the owner's own key capped at $20 a month, and the boss as team
+- **The questions** (Acc Admin's card, 8 Dec 2026, about 19:10, relayed to the lead): which AI service to use and whose key pays, with a cap of $20 a month; whether the boss counts as inside the team for the demo; and what the boss meant by "new design".
+- **The owner's answers:**
+  - "Claude, my own key (Recommended)". The others offered were two other ways to pay and no AI service yet.
+  - "Yes, he's team (Recommended)", to "For the chatbot demo, does your boss count as inside the team, so the doctor's check is needed only before anyone else uses it?". The other was "No, doctor first".
+  - "My care's V3 designs". The others were "The website's design (Recommended)" and "Both".
+  - Then "Yes, deploy it off" (8 Dec, by 19:32), to "Deploy the thin chatbot page tonight, switched off, once the lead has reviewed it?": the chatbot's first Worker, deployed switched off.
+- **Later answers on the same proof:**
+  - "Approve them" (9 Dec 2026, in chat with the lead, received 04:33), to "Approve the chatbot page's English lines as listed?": the lead's English lines for the page, in `chat/src/copy.ts`. The line about the AI is the owner's own, from V42. The Filipino stays FIL-REVIEW.
+  - "Yes, both" (9 Dec 2026, in Acc Admin's chat, about 04:33): the chatbot at 13cac22 deployed switched off (with My care's V1.4.0, on its own line).
+  - "Yes, run the test" (in Acc Admin's chat, relayed 11 Dec 2026): once the key is set, the 3-question check and one full run of the test set (about $1), then off. Another run needs another yes.
+  - "Yes, push it too" (11 Dec 2026, in Acc Admin's chat): the chatbot's code goes to GitHub as `build/24-chat-proof`.
+  - "Yes, today" (relayed 11 Dec 2026): the owner sets the key that day, from their own terminal.
+- **What it decides:**
+  - The proof's provider is Claude (V42's AI2), through the owner's own key with a $20 a month limit set at the provider. The owner creates the key and sets it as the Worker's secret from their own terminal. It never goes in the repository or a chat.
+  - The boss counts as inside the team for the demo, so the doctor's check (AI7) is needed only before anyone else uses it. The public still gets the chatbot only after the doctor and the privacy officer agree (V42).
+  - "New design", in the boss's request for the showing, meant My Care V3's designs, shown as a private walkthrough. They aren't built.
+- **As released:**
+  - Deployed switched off on 9 Dec 2026 at 04:35, Worker version 368cc59a, on its own workers.dev address. `/health` reports build 13cac22.
+  - On GitHub, `build/24-chat-proof` is a85600a (pushed 11 Dec 2026): the same 7 commits rebuilt so that no line in their history names the owner. Its tree is identical to 13cac22's, so the deployed build and the pushed code are the same files.
+- **What it doesn't decide:**
+  - any other provider, each of which needs the owner's OK (V42);
+  - V42's 20 questions per visitor per day, which the deployed build doesn't have yet; it ships only on the owner's yes;
+  - switching the chatbot on for anything beyond the paid check above.
+
+### R7. The V1.3.0 release ships the strings that wait on the clinical review (release key [review])
+- **The question** (Acc Admin, 7 Dec 2026, about 23:54): "Ship both TB updates: "Yes, ship both", "Only V1.2.0", or "Not yet"?"
+  - For V1.3.0 it said: "A yes covers three things: the push to GitHub's main branch; making the site live; again accepting that the doctor-review texts aren't reviewed yet, as for V1.1.0."
+  - It said the map ships exactly as the screens show, with three choices the lead left as they are: "a town's pin shows a count from 10 places up; the Home page stays as it is; Metro Manila's pins stay as built."
+- **The answer:** "Yes, ship both" (the owner, in Acc Admin's chat, 8 Dec 2026 at about 12:13).
+- **What it decides:**
+  - V1.3.0 (0636d6f: the clinic map, V39 and V40, and the website's words, V41) goes live with `--accept=review`, as R5 and R6 did. The map ships with the three choices as built.
+  - [review] is the care stops' titles and texts for the x-ray, the test and the medicines, and 14 Learn strings, which wait for the doctor's review.
+  - The same yes shipped V1.2.0, My care's pilot build, to the test version.
+- **The record:** `docs/release-2026-12-08.md`.
+
 ## 7 December 2026 (owner, in chat with the lead)
 
 The lead sent the owner's design chat every open question on 7 Dec 2026. Its answers came back the same day, with five board pictures for the map. The lead checked them against the data, the code and the live site, then asked the owner four questions. The answers below are the owner's.
@@ -150,6 +188,16 @@ The lead sent the owner's design chat every open question on 7 Dec 2026. Its ans
 - **A2:** About's opening loses its outcome claim (V41).
 - **Overridden pack lines:** :460, the count (V40); :467, the place page's note (V40); :507 and :513, the Data page's method line (V41).
 - **MC20:** its English for removing a note is replaced before real records (V42).
+
+## 7 December 2026, earlier (owner, in Acc Admin's chat)
+
+### R6. The V1.1.0 release ships the strings that wait on the clinical review (release key [review])
+- **The question** (Acc Admin, 7 Dec 2026): "Release TB V1.1.0 to the live site now, accepting [review] again?"
+- **The answer:** "Yes, release V1.1.0" (the owner, in Acc Admin's chat, about 15:37).
+- **What it decides:**
+  - V1.1.0 (c6d85a7: the calm colours, V38, and the passed-date note, V39) goes live with `--accept=review`, as R5 did.
+  - [review] is the care stops' titles and texts for the x-ray, the test and the medicines, and 14 Learn strings, which wait for the doctor's review.
+- **The record:** `docs/release-2026-12-07.md`.
 
 ## 6 December 2026 (owner, in chat with the lead)
 

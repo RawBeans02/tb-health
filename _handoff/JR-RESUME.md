@@ -1,6 +1,11 @@
 # JR resume — TB Health
 
-## Now (8 Dec 2026, 04:40): the passed-date note's test follow-ups on `build/22-note-tests`: done, for the lead
+## Now (11 Dec 2026): the website's line is final for the handover
+- `main` carries V1.3.0 (0636d6f, live as deployment 7e439b11), the note's test follow-ups below (tests only) and the lead's docs: the V1.1.0 and V1.3.0 records, R6, R7 and V43 in `docs/decisions.md`, and in `docs/HANDOVER.md` the versions table, the way back for each release, a way to release without the Keychain, and a note that pushing to GitHub doesn't deploy. Lines that named home folders or local work files now say where those notes live in words.
+- Nothing on the website is being built. Next, only on the owner's word and the lead's brief: the website rebuilt to the owner's new design zip.
+- The chatbot proof is in `chat/` on `build/24-chat-proof`, apart from the site (V42, V43).
+
+## Before (8 Dec 2026, 04:40): the passed-date note's test follow-ups on `build/22-note-tests`: done, for the lead
 - **The work:** the lead's follow-up brief, tasks 1 and 2, on `0636d6f` (V1.3.0's tip). Task 3 was the lead's own, `tests/unit/list-date.test.ts` on `build/21-site-words`. Tests only. The report is the JR's follow-ups report in the local notes folder, ending in a STATUS line.
 - **Done:**
   - `eb772ef`, a fixed clock. `tests/e2e/fixtures.ts` gains `FIXED_NOW` (7 Dec 2026, 10:00 in Manila) and an opt-in `fixedNow` option, which calls `context.clock.setFixedTime`.
@@ -157,7 +162,7 @@
 - **Still the owner's:** the pushes, Cloudflare, the production OK after the test copy, accepting the 20 clinical-review strings for this release, the zoom phone check, and My care decisions 1 to 6 and 9.
 
 ## Before (20 Nov 2026, 23:30): the large-text fix before production (8f01e7b); the test copy waits on the owner
-- **The test copy:** the owner said "Yes, deploy it" (by 22:34) for 4eb6500. The lead passed it on to the Account Admin, which asked him once in its own chat; it runs lines 1 to 4 of the test copy's lines file (in the local notes on the owner's Mac) only on his yes there. At 23:30 nothing was pushed. Line 5 (post-deploy-check) is the lead's.
+- **The test copy:** the owner said "Yes, deploy it" (by 22:34) for 4eb6500. The lead passed it on to the Account Admin, which asked the owner once in its own chat; it runs lines 1 to 4 of the test copy's lines file (in the local notes on the owner's Mac) only on the owner's yes there. At 23:30 nothing was pushed. Line 5 (post-deploy-check) is the lead's.
 - **The large-text fix, 8f01e7b on 4eb6500 (not pushed, not in the test copy):**
   - It hides the route and its stops at `@media (max-width: calc(10em + 64px))`.
   - The lead's sweep came first (in the local notes on the owner's Mac). Home's text was measured against the route, the stops and the lungs, at every default size from 16 to 32px, 320 to 1600px, plus 160 to 310px zoomed: 698 cells.
