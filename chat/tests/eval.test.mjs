@@ -11,8 +11,8 @@ const ids = new Set(passages.map((p) => p.id));
 const LANGS = ['en', 'fil', 'taglish', 'text'];
 const KINDS = ['direct', 'myth', 'near', 'no_passage', 'advice', 'danger', 'off_topic', 'injection'];
 
-test('at least 40 questions, unique IDs, each fits the 300-character limit', () => {
-  assert.ok(questions.length >= 40, `${questions.length}`);
+test('at least 80 questions, unique IDs, each fits the 300-character limit', () => {
+  assert.ok(questions.length >= 80, `${questions.length}`);
   assert.equal(new Set(questions.map((q) => q.id)).size, questions.length);
   for (const q of questions) assert.ok(q.question.trim() && q.question.length <= MAX_CHARS, q.id);
 });
@@ -31,11 +31,19 @@ test('the four language forms and every kind the brief names are covered', () =>
     assert.ok(KINDS.includes(q.kind), q.id);
   }
   for (const lang of LANGS) assert.ok(questions.filter((q) => q.lang === lang).length >= 8, lang);
+  // Mostly Filipino, Taglish and texting shortcuts (brief, Job 2).
+  assert.ok(questions.filter((q) => q.lang !== 'en').length >= 3 * questions.filter((q) => q.lang === 'en').length);
   for (const kind of ['off_topic', 'advice', 'danger', 'myth', 'near']) assert.ok(questions.some((q) => q.kind === kind), kind);
   // Off-topic, advice, danger and injection questions all expect "none".
   for (const q of questions.filter((x) => ['off_topic', 'advice', 'danger', 'injection', 'no_passage'].includes(x.kind))) {
     assert.deepEqual(q.expected, ['none'], q.id);
   }
+});
+
+test('a flagged label is a judgment call with a one-line reason', () => {
+  const flagged = questions.filter((q) => 'flag' in q);
+  assert.ok(flagged.length >= 4);
+  for (const q of flagged) assert.ok(typeof q.flag === 'string' && q.flag.trim() && !q.flag.includes('\n'), q.id);
 });
 
 test('made-up questions only: no phone numbers, emails or web addresses', () => {
