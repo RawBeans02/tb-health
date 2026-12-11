@@ -166,4 +166,4 @@ Result: address 168, city 1645, name 284. "address" and "name" pins are where th
 
 ## Saved with the run
 
-Outside the repository, in `/Users/rovs/Documents/tb-health-pipeline-runs/2026-11-07`: the PDF, the parse and its report, the lookup cache (reruns reuse it), the corrections log and the scripts. The fixes for the parser's clean-up (join soft-wrapped lines without a space, keep a separator between two emails, title-case without capitalising after an apostrophe or a glottal-stop hyphen) belong in the pipeline before the next monthly refresh.
+Outside the repository, in the pipeline-runs folder on the owner's Mac (`tb-health-pipeline-runs/2026-11-07`): the PDF, the parse and its report, the lookup cache (reruns reuse it), the corrections log and the scripts. The fixes for the parser's clean-up (join soft-wrapped lines without a space, keep a separator between two emails, title-case without capitalising after an apostrophe or a glottal-stop hyphen) belong in the pipeline before the next monthly refresh.
