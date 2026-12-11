@@ -8,7 +8,7 @@ import { createHmac } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { handle } from '../src/index.ts';
 import { copy } from '../src/copy.ts';
-import { addressKey, cleanUpTime, DailyLimit, DAILY_QUESTIONS, manilaDay, NO_ADDRESS, visitorDigest } from '../src/limit.ts';
+import { addressKey, cleanUpTime, DailyLimit, DAILY_QUESTIONS, manilaDay, NO_ADDRESS, RETRY_DELAY_MS, visitorDigest } from '../src/limit.ts';
 
 const BASE = 'https://tbph-chat-demo.example.workers.dev';
 // Made up for the tests, built at run time: not a key.
@@ -521,6 +521,30 @@ test('if the alarm can\'t be set, nothing is counted and the question is refused
   assert.equal(await res.text(), JSON.stringify({ status: 'error', reason: 'other' }));
   assert.deepEqual(s.ns.rows(), []);
   assert.equal(s.p.calls.length, 0);
+});
+
+test('a clean-up that fails sets itself again an hour later, and the rows go once it works', async () => {
+  const { db, state, alarms } = sqlState();
+  const failing = { on: false };
+  const exec = state.storage.sql.exec;
+  state.storage.sql.exec = (query, ...bindings) => {
+    if (failing.on && query.startsWith('DELETE')) throw new Error('rows-written quota used up');
+    return exec(query, ...bindings);
+  };
+  const dl = new DailyLimit(state, {});
+  const digest = 'd'.repeat(64);
+  dl.take(DAY, digest);
+  const at = cleanUpTime(DAY);
+  dl.now = () => at;
+  failing.on = true;
+  await dl.alarm(); // the switch is off: no question will come to delete the row
+  assert.deepEqual(alarms, [at + RETRY_DELAY_MS]);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM counts').get().n, 1);
+  failing.on = false;
+  dl.now = () => at + RETRY_DELAY_MS;
+  await dl.alarm();
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM counts').get().n, 0);
+  assert.deepEqual(alarms, [at + RETRY_DELAY_MS], 'nothing left, no new alarm');
 });
 
 // --- The Durable Object on its own ------------------------------------------------------------

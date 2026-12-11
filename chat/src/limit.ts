@@ -2,7 +2,9 @@
 // question text. One SQLite-backed Durable Object, `DailyLimit`, bound as DAILY_LIMIT, holds one
 // table: day, visitor, count. Nothing else is stored: no question, no address, no user agent and
 // no time of day. Nothing outlives its day: before each count, every row of an earlier day is
-// deleted, and an alarm at the next Manila midnight deletes them even if no question comes after.
+// deleted, and an alarm just after the next Manila midnight (00:01) deletes them even if no question
+// comes after. (Cloudflare keeps 30 days of point-in-time history for SQLite-backed objects, which only
+// code deployed into the object can restore; this code never does. See the README.)
 //   day      the date in Manila (UTC+8, no daylight saving), YYYY-MM-DD
 //   visitor  HMAC-SHA-256 of "<day>|<address>", hex, keyed with the VISITOR_KEY secret. The
 //            address is CF-Connecting-IP; for IPv6 only its first 64 bits, so one device can't
@@ -23,6 +25,9 @@ const MANILA_OFFSET_MS = 8 * 60 * 60 * 1000;
 
 /** How long after Manila midnight the clean-up alarm fires, so the day has surely turned. */
 export const ALARM_DELAY_MS = 60 * 1000;
+
+/** When a clean-up fails (Cloudflare's free quota used up, say), it is tried again this much later. */
+export const RETRY_DELAY_MS = 60 * 60 * 1000;
 
 /** The date in Manila for a moment in milliseconds: YYYY-MM-DD. */
 export function manilaDay(nowMs: number): string {
@@ -216,12 +221,23 @@ export class DailyLimit {
     return Response.json({ allowed: this.take(day, visitor) });
   }
 
-  /** At the end of each Manila day: deletes every earlier day's rows, so nothing outlives its day. */
+  /**
+   * At the end of each Manila day: deletes every earlier day's rows, so nothing outlives its day. If
+   * that fails, it sets itself again an hour later, so the rows still go once writes work again,
+   * even with the switch off and no question to trigger it. (If even that alarm can't be set, the
+   * error stands and Cloudflare retries.)
+   */
   async alarm(): Promise<void> {
     this.alarmDay = null;
-    this.sql.exec('DELETE FROM counts WHERE day < ?', manilaDay(this.now()));
+    let latest: unknown;
+    try {
+      this.sql.exec('DELETE FROM counts WHERE day < ?', manilaDay(this.now()));
+      latest = this.sql.exec('SELECT MAX(day) AS day FROM counts').toArray()[0]?.day;
+    } catch {
+      await this.storage.setAlarm(this.now() + RETRY_DELAY_MS);
+      return;
+    }
     // Rows of the new day (asked in the minute before this ran) get their own alarm.
-    const latest = this.sql.exec('SELECT MAX(day) AS day FROM counts').toArray()[0]?.day;
     if (typeof latest === 'string') await this.armFor(latest);
   }
 }
