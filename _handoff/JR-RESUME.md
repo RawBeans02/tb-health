@@ -19,7 +19,7 @@
 - **Every node, npm or npx command goes through the guard.** No new heavy step on Tue 8 Dec from 21:00 to 22:10. Nothing pushed or deployed.
 
 ## Before (7 Dec 2026, 23:00): the clinic map's fix-up on `build/20-find-map`: done, stopped at the `dist/` check for the lead
-- **The work:** the lead's review of `772e465`, `_local/JR-MAP-FIXUP-BRIEF.md`: approved with a fix-up. Report: the "Fix-up" section of `_local/JR-MAP-REPORT.md`, ending in a STATUS line.
+- **The work:** the lead's review of `772e465`, a local brief for the fix-up: approved with a fix-up. Report: the "Fix-up" section of the map report in the builder's local notes, ending in a STATUS line.
 - **Done in `b425d44`:**
   - The tie-break: `cityTowns` in `src/lib/core/geo.ts`, used by `buildGazetteer` and prepare-data's join. Rizal (Marcos) is Dr. Jose P. Rizal; Kabuntalan (Tumbao) stays Kabuntalan.
   - Row 2049 reads "Northern Kabuntalan".
@@ -33,7 +33,7 @@
 - **Every node, npm or npx command goes through the guard.** No new heavy step on Tue 8 Dec from 21:00 to 22:10. Nothing pushed or deployed.
 
 ## Before (7 Dec 2026, 22:10): the clinic map (V39, V40) for V1.3.0 on `build/20-find-map`: Parts 1 and 2 done, waiting on the lead
-- **The work:** the lead's brief `_local/JR-MAP-BRIEF.md` (its top boxes win), in the worktree `tb-health-calm`, on the lead's base `14d0830` (`build/21-site-words`, V41). The report is `_local/JR-MAP-REPORT.md`, ending in a STATUS line.
+- **The work:** the lead's local brief for the map (its top boxes win), in the worktree `tb-health-calm`, on the lead's base `14d0830` (`build/21-site-words`, V41). The report is in the builder's local notes, ending in a STATUS line.
 - **Part 2, done:** `89ba1a1` (task 6: one teal pin per town, the count from 10 places, a 44 px tap area, `data-markers` counting towns) and `0da5455` (task 7: your town first, "about {km} away", the count line "{n} places").
 - **The review's fixes:** `772e465`.
   - The count is drawn in the site's font, not Leaflet's Helvetica.
@@ -41,21 +41,21 @@
   - The worst-case list's rows go onto Quezon City's point, without their town code.
   - Tests: every label finds the same place before and after the town points.
 - **The full proof passed at `772e465`:**
-  - unit 2,941; check 0 errors; dashes; both builds with the budgets (`_local/map-budgets-after.txt`); `region-counts.json` identical;
-  - `dist/` list in `_local/logs-map/dist-p2-changed.txt`;
+  - unit 2,941; check 0 errors; dashes; both builds with the budgets (in the builder's local notes); `region-counts.json` identical;
+  - `dist/` list in the builder's local notes;
   - every public browser file on Chromium (603 passed), plus the pwa, iphone and pixel projects;
   - WebKit: places, place, home, dark, privacy;
   - worst.spec on Chromium; PROMPT.md's checks on the real build;
-  - screens in `_local/map-screens-after` and `_local/map-screens-diff`: only the footer moves outside Find, place and Data.
+  - screens after, and their diffs, in the builder's local notes: only the footer moves outside Find, place and Data.
 - **Waiting on the lead** (report, "For the lead"): the Rizal (Marcos) tie-break (ready, items 1 and 7), a count from 9 places (item 9), and the Manila rule (item 13).
 - **Every node, npm or npx command goes through the guard**, waiting outside the lock first. No new heavy step on Tue 8 Dec from 21:00 for about an hour.
 - **Nothing pushed or deployed.** The owner runs pushes and merges.
 
 ## Before (7 Dec 2026, 20:50): the clinic map (V39, V40) for V1.3.0 on `build/20-find-map`: Part 1 done, Part 2 next
-- **The work:** the lead's brief `_local/JR-MAP-BRIEF.md` (its top boxes win), in the worktree `tb-health-calm`, on the lead's base `14d0830` (`build/21-site-words`, V41). The report is `_local/JR-MAP-REPORT.md`, ending in a STATUS line. Gates: Part 1 by Wed 9 Dec night, both parts by Thu 10 Dec night.
+- **The work:** the lead's local brief for the map (its top boxes win), in the worktree `tb-health-calm`, on the lead's base `14d0830` (`build/21-site-words`, V41). The report is in the builder's local notes, ending in a STATUS line. Gates: Part 1 by Wed 9 Dec night, both parts by Thu 10 Dec night.
 - **Part 1, done, one commit per task:** `a79ca24` (the towns joined by row at town centres: `data/clinic-towns.json`, `scripts/import-clinic-towns.mjs`, the join in `prepare-data`), `3e8c4d3` (directions never use a town point; amended from `89964d2` for a type fix), `1e09ec0` (DOH's region names, the Data chart's second caption), `7e1efcc` (the notes and "· in {town}"), `1523038` (the footer's boundaries credit).
-- **Part 1's proof passed at `1523038`:** unit 2,915; check 0 errors; `check-dashes`; `build` and `build:sample` with the budgets (`_local/map-budgets-part1.txt`); `region-counts.json` byte-identical; `dist/` list in `_local/logs-map/dist-p1-changed.txt`; `places`, `place`, `home` on Chromium and WebKit, `data` on Chromium. Logs: `_local/logs-map/`.
-- **Next, Part 2:** task 6 (one teal pin per town in `src/islands/placesMap.ts`, the count inside the bigger pins, a 44 px tap area, `data-markers` counting towns) and task 7 (your town first, "about {km} away", the count line), then the full proof, the screens after (`_local/map-screens-after`) and the report.
+- **Part 1's proof passed at `1523038`:** unit 2,915; check 0 errors; `check-dashes`; `build` and `build:sample` with the budgets (in the builder's local notes); `region-counts.json` byte-identical; `dist/` list in the builder's local notes; `places`, `place`, `home` on Chromium and WebKit, `data` on Chromium. Logs are in the builder's local notes.
+- **Next, Part 2:** task 6 (one teal pin per town in `src/islands/placesMap.ts`, the count inside the bigger pins, a 44 px tap area, `data-markers` counting towns) and task 7 (your town first, "about {km} away", the count line), then the full proof, the screens after and the report.
 - **Every node, npm or npx command goes through the guard**, waiting outside the lock first. No new heavy step on Tue 8 Dec from 21:00 for about an hour.
 - **Nothing pushed or deployed.**
 
@@ -73,30 +73,30 @@
 - **Still open:** the reuse terms themselves (O12; `launch-check` lists it); who refreshes the clinic list, and how often; FIL-REVIEW on every new Filipino line.
 
 ## Before (7 Dec 2026): the passed-date note (V39) built on `build/20-passed-date`, stopped for one line in V39
-- **The work:** the lead's brief `_local/JR-NOTE-BRIEF.md`, in the worktree `tb-health-calm`, on the lead's eb28c71 (V39). The report is `_local/JR-NOTE-REPORT.md`, ending in a STATUS line.
+- **The work:** the lead's local brief for the note, in the worktree `tb-health-calm`, on the lead's eb28c71 (V39). The report is in the builder's local notes, ending in a STATUS line.
 - **Commits:** `3272ee6` (the note, `launch-check`, the four docs lines, the tests) and `c7ea556` (the no-JS check reads the rendered text).
 - **What it does:** once a clinic's accreditation date is before today in Asia/Manila, its place page shows the note under "Accreditation until". `PlaceDetails` decides it in the browser (the rule is `accrPassed` in `src/lib/place-details.ts`), so the offline shell shows it the same way, and without JavaScript the date shows and the note doesn't. The key is `place.accrPassed`. `launch-check` prints the counts under "For information" (V39).
 - **Stopped on one thing:** V39 doesn't quote the note's two lines, so `parity.test.ts` fails `place.accrPassed` (en and fil), as it would any string citing a decision that doesn't quote it. `docs/decisions.md` is the lead's; the report gives the bullet to paste into V39. Then parity passes with no code change.
-- **The proof** (logs `_local/logs-note/`): unit 2,851 of 2,853 (the two parity lines); `npm run check` 0 errors; `build:sample`; `check-dashes`; `launch-check`; Chromium `place`, `places`, `no-js`, `qa`, `dark`, `shell` passed (the guard stopped `qa` three times and `dark` once for memory first); WebKit `place` passed. Screens: `_local/screens-note/`.
-- **Next:** the lead pastes the V39 line and reruns parity. The rest of the map (`_local/JR-MAP-BRIEF.md`) waits for the lead's word; don't start it.
+- **The proof** (logs in the builder's local notes): unit 2,851 of 2,853 (the two parity lines); `npm run check` 0 errors; `build:sample`; `check-dashes`; `launch-check`; Chromium `place`, `places`, `no-js`, `qa`, `dark`, `shell` passed (the guard stopped `qa` three times and `dark` once for memory first); WebKit `place` passed. Screens are in the builder's local notes.
+- **Next:** the lead pastes the V39 line and reruns parity. The rest of the map (the lead's local brief) waits for the lead's word; don't start it.
 - **Nothing pushed or deployed.**
 
 ## Before (6 Dec 2026, 06:10 PST): the calm colours (V38) done on `build/19-calm-colours`, waiting on the lead and the owner
-- **The work:** the lead's brief `_local/JR-COLOURS-BRIEF.md` and answers `_local/JR-COLOURS-ANSWERS.md`, in the worktree `tb-health-calm`, on top of 836d552. The report is `_local/JR-COLOURS-REPORT.md`, ending in a STATUS line.
+- **The work:** the lead's local brief and answers for the colours, in the worktree `tb-health-calm`, on top of 836d552. The report is in the builder's local notes, ending in a STATUS line.
 - **Commits:** `2d98dc2` and `3e0629f` (task 1, the palette, with the lead's answers 3 and 4), `d846a79` (task 2, TB red's roles: titles `--title`, "you are here" `--here`, the wordmark `--brand`, Learn's "Myth" label `--secondary`), `cab9cf3` (task 3, the map's markers and the comments), `0f8f1f2` and `dccc3e9` (task 4, the tests). Task 5 changed nothing: every docs hit is a dated record, an answered question or the owner queue.
-- **The proof passed** at the tip (logs `_local/logs/p-*`):
+- **The proof passed** at the tip (logs in the builder's local notes):
   - unit 2,840; `npm run check` 0 errors; `check-dashes`; `build:sample`;
   - `dist/`: 223 files, only renamed assets, `sw.js` and 208 pages that differ only by asset names;
   - every public browser file on Chromium, and pwa, phone (pixel) and no-check;
   - WebKit: the brief's four and every changed file. The guard stopped some files for memory, and they passed on a rerun. `dark.spec` failed once with a cancelled `facilities.json` fetch, then passed.
-- **The screens after:** `_local/screens-after/{light,dark}`, 80 pairs, every size unchanged. The browser-bar images (the lead's answer 5) are in `_local/screens-after/browser-bar/`.
-- **Next:** the lead reviews; the owner sees the screens. A push or release waits for the owner's yes in Acc Admin's chat. The map (`_local/JR-MAP-BRIEF.md`) waits for Acc Admin; don't start it.
+- **The screens after:** light and dark, in the builder's local notes, 80 pairs, every size unchanged. The browser-bar images (the lead's answer 5) are there too.
+- **Next:** the lead reviews; the owner sees the screens. A push or release waits for the owner's yes in Acc Admin's chat. The map (the lead's local brief) waits for Acc Admin; don't start it.
 - **Nothing pushed or deployed.**
 
 ## Before (6 Dec 2026, 03:10 PST): the calm colours (V38) stopped at task 2 on `build/19-calm-colours`
-- **The work:** the lead's brief `_local/JR-COLOURS-BRIEF.md`, in the worktree `tb-health-calm`, on top of the lead's 836d552. The report is `_local/JR-COLOURS-REPORT.md`, ending in a STATUS line.
+- **The work:** the lead's local brief for the colours, in the worktree `tb-health-calm`, on top of the lead's 836d552. The report is in the builder's local notes, ending in a STATUS line.
 - **Done:**
-  - **Task 0, the baseline at 836d552.** Unit 2,785, check 0 errors, `build:sample`. The `dist/` hashes are in `_local/dist-836d552.sha256`, and the screens before (40 light, 40 dark) in `_local/screens-before/`.
+  - **Task 0, the baseline at 836d552.** Unit 2,785, check 0 errors, `build:sample`. The `dist/` hashes and the screens before (40 light, 40 dark) are in the builder's local notes.
   - **Task 1, the palette in `src/styles/tokens.css`, commit `2d98dc2`.** It is calm's values plus V38's adjustments. `--rule`, `--chrome` and `--call-911-hover` keep today's values until the lead decides.
 - **The unit suite is red at `2d98dc2` by the brief's order**, until task 4: 60 tests, in tokens, contrast and pwa.
 - **Stopped at task 2, as the brief says,** on two points:
@@ -124,11 +124,11 @@
 - **The plan (the owner, through the Account Admin, 04:30):**
   - Step 17 goes live before about 12:00 Manila. Everything the owner runs is ready by about 09:30.
   - SR, the Sr. Builder, works with the lead in its own worktree (`tb-health-sr`, branch `sr/overnight`).
-  - Overnight the Account Admin decides design and app questions for the owner. Each decision is logged locally in `_local/overnight-decisions.md`.
+  - Overnight the Account Admin decides design and app questions for the owner. Each decision is logged in the local notes on the owner's Mac.
   - Every push and anything Cloudflare still waits for the owner.
 - **The skip link, V35** (the owner's "Yes, fix it", by 04:19):
   - 799eb04 hides it by its own height: `bottom: calc(100% + 16px)`, and on focus `top: 8px; bottom: auto`. Not a transform: the motion rule (V30) eases every link's transform.
-  - The measurement came first (`_local/step17/skip-link/`). At the default 16px, Filipino's link showed 8px on pages 220px wide or narrower. From 28px, both languages showed at every width. That corrects 20 Nov's "up to 24px it stays hidden", which held from 320px wide only.
+  - The measurement came first (in the local notes on the owner's Mac). At the default 16px, Filipino's link showed 8px on pages 220px wide or narrower. From 28px, both languages showed at every width. That corrects 20 Nov's "up to 24px it stays hidden", which held from 320px wide only.
   - Checks:
     - the negative control fails 10 of 12 in Chromium and Filipino's 16px row in WebKit;
     - shell 48 Chromium / 36 WebKit; focus 8/8; textsize 68;
@@ -142,12 +142,12 @@
   - D4: the reference images stay out.
   - D5: no Linux check this release.
   - They go into `docs/decisions.md` once the owner confirms.
-- **The pre-production gate passed on 8a883db** (SR, 04:45 to 05:13; `_local/step17/final-gate/tb-health-sr/`). 8a883db was a local commit with the same code, redone as 9e48e7c before anything was pushed:
+- **The pre-production gate passed on 8a883db** (SR, 04:45 to 05:13; in the local notes on the owner's Mac). 8a883db was a local commit with the same code, redone as 9e48e7c before anything was pushed:
   - unit, check; every e2e file in both engines; qa in dark; pwa, iphone, pixel and no-check;
   - the test copy's build;
   - the production build: release-check stops on [review] alone and passes with `--accept=review`.
   - Correction (22 Nov): 9e48e7c, the commit that carries this section, does more than correct what the docs said about the test copy. It also records V35's checks and the overnight decisions. The gate ran again on 9e48e7c (05:23 to 06:11) and passed, identical to the first run.
-- **Next:** the morning package (`_local/step17/morning-package.md`) goes to the Account Admin, pinned to this commit:
+- **Next:** the morning package (in the local notes on the owner's Mac) goes to the Account Admin, pinned to this commit:
   1. push the two branches;
   2. the test copy at this commit (it supersedes `test-copy-lines.md`'s 4eb6500 lines);
   3. the lead's check of the copy;
@@ -157,10 +157,10 @@
 - **Still the owner's:** the pushes, Cloudflare, the production OK after the test copy, accepting the 20 clinical-review strings for this release, the zoom phone check, and My care decisions 1 to 6 and 9.
 
 ## Before (20 Nov 2026, 23:30): the large-text fix before production (8f01e7b); the test copy waits on the owner
-- **The test copy:** the owner said "Yes, deploy it" (by 22:34) for 4eb6500. The lead passed it on to the Account Admin, which asked him once in its own chat; it runs lines 1 to 4 of `_local/step17/test-copy-lines.md` only on his yes there. At 23:30 nothing was pushed. Line 5 (post-deploy-check) is the lead's.
+- **The test copy:** the owner said "Yes, deploy it" (by 22:34) for 4eb6500. The lead passed it on to the Account Admin, which asked him once in its own chat; it runs lines 1 to 4 of the test copy's lines file (in the local notes on the owner's Mac) only on his yes there. At 23:30 nothing was pushed. Line 5 (post-deploy-check) is the lead's.
 - **The large-text fix, 8f01e7b on 4eb6500 (not pushed, not in the test copy):**
   - It hides the route and its stops at `@media (max-width: calc(10em + 64px))`.
-  - The lead's sweep came first (`_local/step17/large-text/`). Home's text was measured against the route, the stops and the lungs, at every default size from 16 to 32px, 320 to 1600px, plus 160 to 310px zoomed: 698 cells.
+  - The lead's sweep came first (in the local notes on the owner's Mac). Home's text was measured against the route, the stops and the lungs, at every default size from 16 to 32px, 320 to 1600px, plus 160 to 310px zoomed: 698 cells.
   - It found 18 crossings, all Filipino and all on the route. Their edge is about 10 × the default size + 40px. 12em would have missed 200px at 16px.
   - Checked at 8f01e7b (`verify/chain.log`):
     - the negative control fails on the clearance;
@@ -176,13 +176,13 @@
 ## Before (20 Nov 2026, 16:36): step 17 done for the test copy; the lead's calls on the builder's items
 - **The lead checked the hand-back:** 8564ade..6b119fb touches no file in design/, data/ or the packages; hero.spec's full-width phone test was replaced by the route-casing test, not loosened; Home's pairs at 320 (Filipino), 390 (English) and 768px (dark) match.
 - **The lead's calls:**
-  - `scripts/lighthouse.mjs` measures only with its own browser (35fe0ed): it stops on a taken port 9333, checks its headless browser answers there before each page, keeps Lighthouse from launching one (CHROME_PATH /usr/bin/false) and counts a report only if it names that browser. Checked with a real page, with the port held, and with nothing on the port (Lighthouse's own launch fails, no browser starts): `_local/step17/lh-gate-verify.log`, `lh-nolaunch-verify.log`.
+  - `scripts/lighthouse.mjs` measures only with its own browser (35fe0ed): it stops on a taken port 9333, checks its headless browser answers there before each page, keeps Lighthouse from launching one (CHROME_PATH /usr/bin/false) and counts a report only if it names that browser. Checked with a real page, with the port held, and with nothing on the port (Lighthouse's own launch fails, no browser starts): two local logs (the gate and the no-launch check).
   - `/fil/learn`'s 99: V33 covers it (the same page and title; noted under V33).
   - Data's 99 and +0.16 s LCP from its 500 title: asked of the owner (owner queue), since V33 names Learn only.
   - V34 recorded in decisions.md ("Accept it", 20 Nov 15:11).
   - **Deferred to before production:** Filipino's headline at a 32px default text size at 320px reaches the route's centre line (red on teal 1.06:1 light, 1.77:1 dark); at 360px it stays on the casing (15.6px), clear of the teal. The planned fix: `@media (max-width: 12em)` hides `.hero-route` and the `.map-dot`s (12em is 384px at a 32px default, 288px at 24px, 192px at 16px, so nothing changes at the default size); a Chromium test (CDP font sizes 24, 28 and 32px; 320, 360, 390 and 414px; both languages) that no headline or lede line crosses a route that shows; then hero.spec in both engines, textsize.spec, the screenshot compare (expect 40 of 40) and Home's and `/fil`'s Lighthouse.
   - Data's charts relayout on phones (+5,288px at 390px, live too): the owner queue's later list.
-- **Next:** the owner's yes for the test copy (`_local/step17/test-copy-lines.md`); then the large-text fix; production only on the owner's OK.
+- **Next:** the owner's yes for the test copy (its lines file, in the local notes on the owner's Mac); then the large-text fix; production only on the owner's OK.
 
 ## Before (20 Nov 2026, 16:06): step 17's review fixed; the deferred items done
 - **The review's fixes on build/17-design-v3 (not pushed):**
@@ -190,41 +190,41 @@
   - 0a426fc: the header and tab bar are solid over Check's Film, with a test.
   - 0ca8364: the comments say what V32 and V33 decided, and the audit's notes (launch-check's [review] 20, the badges' markup as a departure).
   - Then: the audit (V34, the calm Lighthouse, the 20 Nov QA) and this file.
-- **Verified at 0ca8364** (`_local/step17/verify-fixes/`):
+- **Verified at 0ca8364** (logs in the builder's local notes):
   - unit 2,783; Chromium 558 passed; WebKit 372 passed; 0 failed;
   - qa in dark, pwa, iphone, pixel, no-check and the test copy pass;
   - screenshots: only Home at 390px changed.
-- **Lighthouse against 15.7** (`_local/step17/verify-lh-calm/`; every report checked for its browser and its scheme):
+- **Lighthouse against 15.7** (reports in the builder's local notes; every report checked for its browser and its scheme):
   - Home and /fil: 100 on phones; desktop 100 with the lungs at 0.6 s (V34).
   - Learn: 99 (V33). /fil/learn: 99 against the live code's 100; whether V33 covers it is the lead's call.
   - Data: 99, the same as the live code today; its LCP is +0.15 s from the 500 title.
   - Places: CLS 0.
   - The 19 Nov 06:00 run came from a stray browser that Lighthouse had launched on port 9333 (cause in the report).
-- **Prototype pairs:** 92, every difference explained (`_local/step17/pairs/differences.md`).
+- **Prototype pairs:** 92, every difference explained (in the builder's local notes).
 - **For the lead:**
   - Data's 99 and /fil/learn's 99 (V33 names Learn only).
   - `scripts/lighthouse.mjs` trusts whatever answers on 9333.
   - At a 32px default text size, at 320 and 360px, the Filipino headline reaches the route (audit, accepted risks).
 
 ## Before (19 Nov 2026, 06:16): step 17 built on build/17-design-v3, two items deferred
-- Built and verified: the foundations, the atmosphere test, the discs' motion, Learn's and Data's display titles (Learn 99, V33), and Home's hero with V32 (f51c657: lungs from 768px only, not precached, limit 61; the badges solid in dark, an accessibility fix the drop doesn't have). The full chain at f51c657 passed (`_local/step17/verify-final/`); docs/AUDIT-build.md has the step 17 section.
-- Deferred: the prototype screenshot pairs (after the usage reset, 20 Nov 13:00 Manila; `_local/step17/pairs/`), and a calm Lighthouse rerun against 15.7: the 06:00 run drew its light pages dark and swung Home between 96 and 100 for the foundations' build too.
+- Built and verified: the foundations, the atmosphere test, the discs' motion, Learn's and Data's display titles (Learn 99, V33), and Home's hero with V32 (f51c657: lungs from 768px only, not precached, limit 61; the badges solid in dark, an accessibility fix the drop doesn't have). The full chain at f51c657 passed (logs in the builder's local notes); docs/AUDIT-build.md has the step 17 section.
+- Deferred: the prototype screenshot pairs (after the usage reset, 20 Nov 13:00 Manila), and a calm Lighthouse rerun against 15.7: the 06:00 run drew its light pages dark and swung Home between 96 and 100 for the foundations' build too.
 - `wip/17-hero` and `wip/17-hero-v32` are superseded by f51c657 (the lead can delete them).
 
 ## Before: Paused at 21:51, 18 Nov 2026: step 17 item 3 under way (the quiet window)
 - The lead's go for item 3 came at about 21:40 (the stop on Check's progress bar accepted, as option a). Committed: the foundations through 04e90a8; the lead's 505e40c on top.
 - Half-done, not committed: `tests/e2e/atmosphere.spec.ts`, the atmosphere measurement as a Chromium test with named exceptions. Passed once, 10 of 10. Before committing: a negative check (remove an exception, it must fail), then `--repeat-each=10`.
-- Next: the Home hero (lungs, badges from the data, the 500 preload on / and /fil only), the display titles, the stop discs' motion, the prototype pairs, the full chain, Lighthouse against 15.7, AUDIT-build.md's step 17 section, the report (`_local/step17/17-report.md`).
+- Next: the Home hero (lungs, badges from the data, the 500 preload on / and /fil only), the display titles, the stop discs' motion, the prototype pairs, the full chain, Lighthouse against 15.7, AUDIT-build.md's step 17 section, the report (in the builder's local notes).
 
 ## Now (18 Nov 2026): step 17's foundations built; stopped on one contrast value, waiting on the lead
-- **Step 17** (the lead's brief `docs/step-17-design-v3.md`, design v3 on the public pages) is on `build/17-design-v3` in `tb-health-launch`, cut from 17651f3. Not pushed, not released. Report and evidence: `tb-health/_local/step17/` (`17-report.md`; the chain `verify-17.sh <label>` and its logs in `verify-baseline/` and `verify-foundations/`; screenshots in `screens/baseline/` and `screens/foundations/`).
+- **Step 17** (the lead's brief `docs/step-17-design-v3.md`, design v3 on the public pages) is on `build/17-design-v3` in `tb-health-launch`, cut from 17651f3. Not pushed, not released. Report and evidence: in the builder's local notes (the report; the verification chain, run with a label, and its logs for the baseline and the foundations; screenshots of both).
 - **Done (items 1 and 2 of the brief's order of work, and the lead's six answers of 18 Nov):** the baseline at 17651f3; bars.spec's WebKit flake fixed (a settle after the first focus) with the real-reader check as a test; Places' footnotes below the first screen while the list loads (CLS back to 0); design v3's tokens and the page's atmosphere; the theme-color metas on `--chrome`; card depth on every white group; the glass classes (`.glass`, `.glass-bar`, `.glass-float`) and their fallbacks (no blur, less transparency, more contrast, forced colours; V18 kept); the Atkinson 500 weight (precache limit 62, not preloaded yet); five tabs in one ordered list with HANDOFF's short labels (My care never live, V28); the breakpoints 1140 and 1240px from `src/lib/breakpoints.ts`; the header's language pill. The B69 language-switch test waits for the cross-fade's jump (a pre-existing flake).
-- **Stopped (the lead's answer 5: under 3:1 on the atmosphere is a stop, a design value):** in dark, Check's progress bar (the done part, Teal #22777C) is 2.97:1 on the atmosphere at 320px, 3.01:1 from 360px (3.53:1 on the flat canvas before step 17). Nothing changed for it; the lead decides (report, Questions 1). Measured with `_local/step17/wip/diag/diag6.spec.ts`.
+- **Stopped (the lead's answer 5: under 3:1 on the atmosphere is a stop, a design value):** in dark, Check's progress bar (the done part, Teal #22777C) is 2.97:1 on the atmosphere at 320px, 3.01:1 from 360px (3.53:1 on the flat canvas before step 17). Nothing changed for it; the lead decides (report, Questions 1). Measured with a diagnostic spec in the builder's local notes.
 - **Also in the report:** launch-check's list of check-only strings gained `chrome.tab_check` (df650d7, a fix to the five-tab part); /data's 99 on a phone is the same on the live code today (an A/B on three builds).
 - **Next, on the lead's word:** the Home hero and badges (preload the 500 on Home only; the lungs make the precache 62), Learn's and Data's display titles and the dot story's opening line, design v3's own motion, the screenshot pairs with the prototype, the full verification and the report. The ten older glass tokens are kept, unused: a later clean-up.
 
 ## Before (18 Nov 2026): step 16 built and its review fixed
-- **Step 16** (the lead's brief `docs/step-16-learn-visuals.md`, from V30) is on `build/16-learn-visuals` in `tb-health-launch`, cut from 71d1c51. Not pushed, not released. Its report and evidence are in `tb-health/_local/step16/` (`16-report.md`, `verify-16.sh` and its logs, screenshots in `screens/after-16/`).
+- **Step 16** (the lead's brief `docs/step-16-learn-visuals.md`, from V30) is on `build/16-learn-visuals` in `tb-health-launch`, cut from 71d1c51. Not pushed, not released. Its report and evidence are in the builder's local notes (the report, the verification script and its logs, screenshots after step 16).
 - **What it does:** the parity test reads the design v3 drop (V24) and every ref is remapped; the v2 copy trim and Design v2's shorter copy, the planner's three stop texts included (the owner's answer of 18 Nov 2026, which the lead records as V31; [REVIEW] stays); the seven Learn figures (v9) as static HTML and CSS (`src/components/LearnFigure.astro`), whose L6 strings bring the [review] list to 20; Design v2's motion as design v3's `theme.css` refines it (press scale, 140 ms ease, smooth in-page jumps, cross-document view transitions, all off under reduced motion); `install.leadNoCheck` retired. Every string is logged in `docs/copy-overrides.md` › "Step 16: the drop".
 - **The lead's review** (nothing High) is fixed in 24f32dc to 3026251: Data's in-page jumps scroll smoothly and aim again when the charts move; the figures fit at 320px with a 32px default text size (L9's floor, L3's end labels); tests for the cross-fade and all seven figures in forced colours; `places.intro` is an override; `docs/AUDIT-build.md` has a step 16 section (the durable record, with the departures and accepted risks). The lead recorded V31 (a62f712).
 - **Next:** the lead's word on the fixes; then step 17 (design v3 on the public pages, V30). Not in step 16: the themes and theme switch (V25), the Data2Care lab slot, My care (V28).
@@ -236,7 +236,7 @@
   2. The owner's open questions in `docs/owner-queue.md`: "Now" (step 15's defaults, each the owner's to overrule), "Before a later release" and "After the launch".
   3. The clinical review (Check, Learn L6 and the route's six stop strings) and the Filipino review stay open; the [REVIEW] and FIL-REVIEW flags stay until each is recorded.
 - **The way back:** HANDOVER's "Rolling back" (the launch is deployment 381d34e7).
-- **The sections below stop at step 14,** and the session addresses under Contacts are out of date. The detailed handover for the next lead is in the local notes on the owner's Mac (`tb-health/_local/HANDOFF.md`, kept out of git). Ask the owner who leads now.
+- **The sections below stop at step 14,** and the session addresses under Contacts are out of date. The detailed handover for the next lead is in the local notes on the owner's Mac (kept out of git). Ask the owner who leads now.
 
 ## Done
 - Folder, git repo and builder rules (`CLAUDE.md`) set up. Remote: https://github.com/RawBeans02/tb-health (owner pushes).

@@ -47,7 +47,7 @@ The proof at 0cb87eb: the unit suite (2,840 tests), `npm run check`, `build:samp
 
 ### QA (step 17)
 
-On 19 November 2026, one guarded job per spec file, at f51c657 (`_local/step17/verify-final/`, the builder's notes; the chain resumed once at WebKit's shell.spec after the memory guard stopped it eight times).
+On 19 November 2026, one guarded job per spec file, at f51c657 (the builder's local notes; the chain resumed once at WebKit's shell.spec after the memory guard stopped it eight times).
 
 | Suite | Step 17 (f51c657) | Foundations / step 16 baseline |
 |---|---|---|
@@ -64,15 +64,15 @@ On 19 November 2026, one guarded job per spec file, at f51c657 (`_local/step17/v
 | without Check, and the test copy | passed; Filipino review 379 + 46 | 377 + 46 |
 | launch-check (with Check) | [review] 20 (6 care, 14 learn); Filipino review 411 + 46 (the two badge labels added); register pass 291; copy overrides 8 | [review] 20; 409 + 46 |
 
-On 20 November 2026, after the review's fixes, the same chain at 0ca8364 (`_local/step17/verify-fixes/`; Lighthouse in the checked runs below):
+On 20 November 2026, after the review's fixes, the same chain at 0ca8364 (the builder's local notes; Lighthouse in the checked runs below):
 - unit 2,783 passed; `npm run check` 0 errors;
 - Chromium, 27 files: 558 passed, 49 skipped (hero.spec's 14 route tests and two more V32 checks, check.spec's Film test). WebKit, 27 files: 372 passed, 235 skipped. qa.spec in dark in both engines; pwa 10, iphone 6, pixel 6; no-check 7; the test copy 4,214 pages;
 - screenshots: 38 of 40 identical to f51c657 in each scheme; Home at 390px in English and Filipino differ (the headline and lede's new widths);
 - the full build: 4,216 pages, precache 61 of 61, client JavaScript per route as at f51c657; launch-check [review] 20, Filipino review 411 + 46, register pass 291, copy overrides 8;
 - the route test fails on 8564ade in 6 of its 14 cases (English at 320, 414 and 767px; Filipino at 320, 390 and 414px: clearances 0 to 17.8px against 21) and passes on 0ca8364;
-- the prototype pairs: 92, every difference explained (`_local/step17/pairs/differences.md`).
+- the prototype pairs: 92, every difference explained (in the builder's local notes).
 
-Before production, on 20 November 2026, the large-text fix (8f01e7b; `_local/step17/large-text/`):
+Before production, on 20 November 2026, the large-text fix (8f01e7b; the builder's local notes):
 - **Measured first.** The lead's sweep ran on 0ca8364's sample build (`src` is unchanged since). It covered every default text size from 16 to 32px at 20 widths from 320 to 1600px, plus the default size at 160 to 310px (a page zoomed in), in both languages: 698 cells (`sweep-before.txt`).
   - Clear everywhere: every line of the headline and lede stayed clear of the stops (208px or more past their rings) and of the lungs (52px or more). English stayed clear of the route (78px or more from its centre line).
   - Filipino crossed the route's casing (under 21px) in 18 cells: at 320 to 360px with a 28 to 32px default size, and at 160 to 200px with the default size. The crossing starts below about ten times the default size plus 40px.
@@ -90,7 +90,7 @@ Before production, on 20 November 2026, the large-text fix (8f01e7b; `_local/ste
   - at 195px with the default size: before, "gamutan" ends on the route's casing; after, the plain map.
   - In Chromium, Playwright's element and full-page screenshots drop a CDP default text size back to 16px for the capture (`fontsize-debug2.mjs`). So the shots are window screenshots, each checked for its text size.
 
-Before production, on 21 November 2026, the skip link (V35, 799eb04; `_local/step17/skip-link/`):
+Before production, on 21 November 2026, the skip link (V35, 799eb04; the builder's local notes):
 - **Measured first,** on the sample build without the fix (aab71ba's code). Every default text size from 16 to 32px in Chromium, and the default 16px in WebKit, at 20 widths from 190 to 1440px, in both languages (`before-chromium.txt`, `before-webkit.txt`). The hidden link showed wherever it was taller than 64px:
   - at the default 16px, Filipino's link wraps at 220px wide or narrower and showed 8px, in both engines;
   - with a 20px default text size, Filipino at 260px or narrower; with 24px, Filipino at 300px or narrower and English at 210px or narrower; with 26px, Filipino at 320px or narrower and English at 225px or narrower;
@@ -112,13 +112,13 @@ Before production, on 21 November 2026, the skip link (V35, 799eb04; `_local/ste
   - at 200px with the default size: before, an 8px strip of the link at the top; after, none;
   - focused, the link is whole at the top, the same before and after.
 
-**Lighthouse** 13.5.0, mobile and desktop, light and dark, on production builds for https://tb-ph.pages.dev, 20 November, every report checked: made by Playwright's headless browser, as 15.7's, and its final screenshot in its scheme (`_local/step17/verify-lh-calm/`, the builder's notes). The five pages whose files the fixes change (Home, `/fil`, `/check`, `/places`, `/fil/places`) at 0ca8364, the six others at 8564ade (their HTML and assets are the same in both builds apart from Astro's island ids; only sw.js's precache list differs). Against 15.7, with the live code (ddb4317) alternated three rounds wherever a number differed:
+**Lighthouse** 13.5.0, mobile and desktop, light and dark, on production builds for https://tb-ph.pages.dev, 20 November, every report checked: made by Playwright's headless browser, as 15.7's, and its final screenshot in its scheme (the builder's local notes). The five pages whose files the fixes change (Home, `/fil`, `/check`, `/places`, `/fil/places`) at 0ca8364, the six others at 8564ade (their HTML and assets are the same in both builds apart from Astro's island ids; only sw.js's precache list differs). Against 15.7, with the live code (ddb4317) alternated three rounds wherever a number differed:
 - Home and `/fil`: 100 on phones, light and dark (V32). Desktop 100, with the lungs as the largest paint at 0.61 to 0.62 s against 0.37 (V34).
 - Learn: 99 on phones (V33), LCP 1.65 s against 1.50. `/fil/learn`, which 15.7 didn't measure: 99 against ddb4317's 100, the same cause; the lead reads V33 as covering it (the same page and title, 20 Nov).
 - Data on phones: 99 in light (15.7: 100) and in dark (99). ddb4317 reads 99 too on this machine, so the score is the conditions; LCP 1.81 s against 1.65 is the code (the dot story's opening line in the 500 weight, which Data doesn't preload). V33 names Learn only, so Data's title went to the owner as its own question (owner queue, 20 Nov).
 - Places and `/fil/places`: CLS 0 against 0.031 to 0.050 (2551040).
 - Every other cell as in 15.7. Accessibility, best practices and SEO 100 in all 44.
-- The chain's run of 19 November (06:00) wasn't valid. When the guard stopped its first job at 05:38, Lighthouse had just launched its own browser on port 9333; that browser outlived the job until at least 12:24, and every later report came from it, headed and following the Mac's Dark appearance. The swing on Home (96 to 100) and Install's 99 came from that browser. Since 35fe0ed, `scripts/lighthouse.mjs` stops if the port is taken before it starts, checks before each page that its own headless browser answers there, keeps Lighthouse from launching one (CHROME_PATH is /usr/bin/false) and counts a report only if it names that browser. Checked on 20 Nov: a real page came from HeadlessChrome/156.0.8078.4; with the port held, the run stopped at once; with nothing on the port, Lighthouse's own launch failed ("Unable to connect to Chrome") and no browser started (`_local/step17/lh-gate-verify.log`, `lh-nolaunch-verify.log`).
+- The chain's run of 19 November (06:00) wasn't valid. When the guard stopped its first job at 05:38, Lighthouse had just launched its own browser on port 9333; that browser outlived the job until at least 12:24, and every later report came from it, headed and following the Mac's Dark appearance. The swing on Home (96 to 100) and Install's 99 came from that browser. Since 35fe0ed, `scripts/lighthouse.mjs` stops if the port is taken before it starts, checks before each page that its own headless browser answers there, keeps Lighthouse from launching one (CHROME_PATH is /usr/bin/false) and counts a report only if it names that browser. Checked on 20 Nov: a real page came from HeadlessChrome/156.0.8078.4; with the port held, the run stopped at once; with nothing on the port, Lighthouse's own launch failed ("Unable to connect to Chrome") and no browser started (two logs in the builder's local notes).
 
 ### Departures and calls (step 17)
 
@@ -145,14 +145,14 @@ Before production, on 21 November 2026, the skip link (V35, 799eb04; `_local/ste
 - Check's progress bar in dark: 2.97:1 on the atmosphere at 320px (3.01 from 360px). It is aria-hidden and repeats the "Step n of m" text; the lead accepted it (owner queue).
 - Teal on the dark atmosphere's top band runs 3.01 to 3.14:1: atmosphere.spec measures it on every run.
 - Safari can leave focus off screen when it moves during a long smooth scroll; on the owner's phone check, with a link to a section of another page (B69).
-- Filipino's headline at large text sizes (B2's rule), measured on 20 Nov after the review's fix (`_local/step17/verify-fixes/breaks/`): no word breaks inside at 16 to 32px default text, 320 to 414px (the earlier break inside "gamutan" no longer happens). Every cell textsize.spec checks (16px at 320px; 24px at 320 and 390px; 32px at 390px) is clear of the route's casing, in both languages. Where the text is too large for the screen, the route now goes (8f01e7b; QA above).
+- Filipino's headline at large text sizes (B2's rule), measured on 20 Nov after the review's fix (the builder's local notes): no word breaks inside at 16 to 32px default text, 320 to 414px (the earlier break inside "gamutan" no longer happens). Every cell textsize.spec checks (16px at 320px; 24px at 320 and 390px; 32px at 390px) is clear of the route's casing, in both languages. Where the text is too large for the screen, the route now goes (8f01e7b; QA above).
 - From 768px, the lungs are the largest paint, in English and Filipino. Desktop Lighthouse stays 100 on Home and `/fil`, with LCP 0.61 to 0.62 s against 15.7's 0.37 s. Accepted by the owner (V34, 20 Nov).
 
 ### Deferred (step 17)
 
 - Done before production: the large-text fix (8f01e7b) and the skip link (V35, 799eb04; QA above). The test copy is built from the same commit as production, so it has both (the morning package, 21 Nov).
 - Pre-existing, not step 17, found on the large-text shots (20 Nov) and fixed before production (V35, 799eb04): the skip link was hidden at `top: -64px`, a fixed distance, so it showed once it grew taller than that.
-  - On a 320px phone it stayed hidden up to a 24px default text size (`_local/step17/large-text/skip.txt`). That held from 320px wide only: on narrower pages Filipino's link wraps sooner, and at the default 16px it showed 8px at 220px wide or narrower (QA above).
+  - On a 320px phone it stayed hidden up to a 24px default text size (the builder's local notes). That held from 320px wide only: on narrower pages Filipino's link wraps sooner, and at the default 16px it showed 8px at 220px wide or narrower (QA above).
   - At 26px, Filipino's "Lumaktaw sa nilalaman" wraps to two lines on a 320px phone and showed 38px at the top of every page.
   - From 28px, it showed in both languages at every width: 2 to 8px in English where it doesn't wrap, and up to 56px in Filipino on phones.
   - The live code (ddb4317) has the same rule.
@@ -170,7 +170,7 @@ Before production, on 21 November 2026, the skip link (V35, 799eb04; `_local/ste
 
 ### QA (step 16)
 
-On 18 November 2026, one guarded job per spec file, on the 93-row sample build unless a row says otherwise (the logs are in the builder's notes, `_local/step16/`, not in the repository).
+On 18 November 2026, one guarded job per spec file, on the 93-row sample build unless a row says otherwise (the logs are in the builder's local notes, not in the repository).
 
 | Suite | Step 16 (at cfa8f6a) | 15.7 |
 |---|---|---|

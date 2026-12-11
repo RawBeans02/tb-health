@@ -145,8 +145,8 @@ The lead's brief, 18 November 2026, for the owner's section 3 of the 18 Nov prom
 - **Guarded jobs:**
   - Run heavy jobs one at a time through `_handoff/lowmem-run.sh` with `GUARD_NO_DOCKER=1`, and browser suites one spec file at a time.
   - Exits 97, 98 and 99 mean retry later. Never clear `/tmp/kitamo-heavy.lock`.
-  - Step 16's chain scripts are the templates: `~/Documents/tb-health/_local/step16/verify-16.sh`, `verify-16b.sh` and `verify-16-worst.sh`.
-  - Evidence goes in `~/Documents/tb-health/_local/step17/`, which isn't in git.
+  - Step 16's chain scripts are the templates: `verify-16.sh`, `verify-16b.sh` and `verify-16-worst.sh`, in the builder's local notes.
+  - Evidence goes in the builder's local notes, which aren't in git.
 - **What stays with the lead:**
   - The builder doesn't deploy, push, or edit `docs/decisions.md` or `docs/owner-queue.md`.
   - Stops come back to the lead.
@@ -179,7 +179,7 @@ My care in any form beyond the tab-list entry (V28). Design v2's other themes an
 - Every suite passes: unit, `npm run check`, both full builds, the sample build, chromium, webkit, pwa, iphone and pixel, and worst.spec after `npm run build:worst`.
 - `npm run launch-check` still reports [review] 20 and the review queues; the counts go in the report.
 - Lighthouse mobile, light and dark, on the ten pages step 15.7 measured (`scripts/lighthouse.mjs`, `docs/AUDIT-build.md` › "Lighthouse, light and dark (15.7)") plus /fil/learn (step 16), compared with those numbers.
-- For the report only: before-and-after screenshots against step 16's set (`~/Documents/tb-health/_local/step16/screens/after-16/`). Every page changes in this step, so this comparison shows the change; it can't catch a regression. The prototype pairs and the tests do that.
+- For the report only: before-and-after screenshots against step 16's set (in the builder's local notes). Every page changes in this step, so this comparison shows the change; it can't catch a regression. The prototype pairs and the tests do that.
 - Pages that loaded no client JavaScript at the baseline still load none (the owner's budget line), and no other page loads more than at the baseline unless the report says why.
 - The test copy's checklist for the owner adds:
   - Learn's L4 bars have width on the deployed copy (the CSP hash);

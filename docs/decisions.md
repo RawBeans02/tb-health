@@ -600,7 +600,7 @@ Why: the owner compared the live site (https://tb-ph.pages.dev) with the v8 desi
 Why: PLAN.md was written from the v6 handoff. The owner asked for more changes after v6, and they're in the v7 prototype (`TB-PH-project.zip`, 4 Nov 2026). **Where v6 and v7 differ, v7 wins.**
 
 ### V1. v7 is the newer design reference
-- `TB-PH-project.zip` goes into the repo unzipped to `design/v7/`. `design/v7/HANDOFF.md` › "v7" lists every change. *(Pending: the zip isn't on the Mac yet; the owner is adding it to `~/Downloads`.)*
+- `TB-PH-project.zip` goes into the repo unzipped to `design/v7/`. `design/v7/HANDOFF.md` › "v7" lists every change. *(Pending: the zip isn't on the Mac yet; the owner is adding it to the Downloads folder.)*
 - `design/design_handoff_tb_ph/` (v6) stays untouched, except `pipeline/build_claims.py` (V5).
 
 ### V2. Dark mode ships (overrides D2)
