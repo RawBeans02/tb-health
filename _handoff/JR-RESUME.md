@@ -1,6 +1,11 @@
 # JR resume — TB Health
 
-## Now (6 Dec 2026, 06:10 PST): the calm colours (V38) done on `build/19-calm-colours`, waiting on the lead and the owner
+## Now (11 Dec 2026): My care's line is final for the handover
+- `build/18-my-care` carries V1.4.0 (191ec17, on the test version since 9 Dec) and the lead's docs: the V1.2.0 and V1.4.0 records, MC38 and the lead's notes on MC11 and MC13 in `docs/decisions.md`, each release's way back in `docs/RUNBOOK.md`, and in `docs/HANDOVER.md` the versions table and a note that pushing to GitHub doesn't deploy. Lines that named home folders or local work files now say where those notes live in words.
+- Nothing on My care is being built now. Any new work starts from the lead's brief, on the owner's word.
+- Still open from V1.4.0: the Safari and iPhone runs that never started, and the owner's list for after the showing (`docs/release-2026-12-09-my-care.md`).
+
+## Before (6 Dec 2026, 06:10 PST): the calm colours (V38) done on `build/19-calm-colours`, waiting on the lead and the owner
 - **The work:** the lead's local brief and answers for the colours, in the worktree `tb-health-calm`, on top of 836d552. The report is in the builder's local notes, ending in a STATUS line.
 - **Commits:** `2d98dc2` and `3e0629f` (task 1, the palette, with the lead's answers 3 and 4), `d846a79` (task 2, TB red's roles: titles `--title`, "you are here" `--here`, the wordmark `--brand`, Learn's "Myth" label `--secondary`), `cab9cf3` (task 3, the map's markers and the comments), `0f8f1f2` and `dccc3e9` (task 4, the tests). Task 5 changed nothing: every docs hit is a dated record, an answered question or the owner queue.
 - **The proof passed** at the tip (logs in the builder's local notes):
@@ -76,7 +81,7 @@
 - **Still the owner's:** the pushes, Cloudflare, the production OK after the test copy, accepting the 20 clinical-review strings for this release, the zoom phone check, and My care decisions 1 to 6 and 9.
 
 ## Before (20 Nov 2026, 23:30): the large-text fix before production (8f01e7b); the test copy waits on the owner
-- **The test copy:** the owner said "Yes, deploy it" (by 22:34) for 4eb6500. The lead passed it on to the Account Admin, which asked him once in its own chat; it runs lines 1 to 4 of the test copy's command lines (a local note) only on his yes there. At 23:30 nothing was pushed. Line 5 (post-deploy-check) is the lead's.
+- **The test copy:** the owner said "Yes, deploy it" (by 22:34) for 4eb6500. The lead passed it on to the Account Admin, which asked the owner once in its own chat; it runs lines 1 to 4 of the test copy's command lines (a local note) only on the owner's yes there. At 23:30 nothing was pushed. Line 5 (post-deploy-check) is the lead's.
 - **The large-text fix, 8f01e7b on 4eb6500 (not pushed, not in the test copy):**
   - It hides the route and its stops at `@media (max-width: calc(10em + 64px))`.
   - The lead's sweep came first (in the lead's local notes). Home's text was measured against the route, the stops and the lungs, at every default size from 16 to 32px, 320 to 1600px, plus 160 to 310px zoomed: 698 cells.

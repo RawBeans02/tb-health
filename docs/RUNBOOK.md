@@ -192,6 +192,7 @@ Only after the owner's approval, and after the code is on a reviewed branch.
 
    Stop and tell the lead about any finding.
 5. **Rolling back** the code: `W rollback --config deploy/wrangler.alpha.jsonc` (unverified flags), or deploy the earlier commit. A migration isn't rolled back; the next release fixes forward. Right after any deploy or rollback across 64647bd, in either direction, end every session: `W d1 execute tbph-care-alpha --remote --config deploy/wrangler.alpha.jsonc --command 'DELETE FROM "session"'`. That commit renamed the session cookie to `__Host-` (review TB-R10), so the deploy logs everyone out anyway.
+   - **Each release's way back** (no migration between them, and the session-cookie rename 64647bd is older than all three): V1.4.0 (191ec17, `docs/release-2026-12-09-my-care.md`) goes back to V1.2.0 by deploying 68d37f3, and V1.2.0 (68d37f3, `docs/release-2026-12-08-my-care.md`) goes back to batch 19 by deploying 70db2ff. Each is a deploy like any other, on the owner's yes.
 
 **Reviewing My care locally, before a release** (no Cloudflare, no account, synthetic data only):
 - The pages: `GUARD_NO_DOCKER=1 _handoff/lowmem-run.sh bash -c '. ~/.nvm/nvm.sh && nvm use >/dev/null && npm run test:care'`. It builds the sample as the alpha does (`TBPH_CARE=true`, `TBPH_CHECK=false`, not production), runs the browser tests against synthetic API answers (`tests/e2e/care/api.ts`), then rebuilds the plain sample.

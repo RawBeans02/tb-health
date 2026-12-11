@@ -44,6 +44,18 @@ The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
 ## 7 December 2026 (owner, in chat with the lead)
 
+### MC38. The design chat's answers of 7 December, for My care (V42)
+- **The question and the answer** are V42's, in the website's `docs/decisions.md` on `main`: the owner's "Yes, take them" (7 Dec 2026, by 16:45).
+- **What V42 decides for My care,** on made-up records only (MC29):
+  - The testers play the patients, each with a made-up number (PIL1). Their own numbers go on a paper list that the clinic lead keeps, never in the repository or a chat, and the list is destroyed after the report.
+  - Each test patient shares with one health worker and a fixed backup (PIL2).
+  - The pilot's report counts failed saves, entries and corrections, as V42 defines them (PIL6).
+  - The health worker's line on removing a note changes before real records, not in V1.2.0 (PIL7). V42 has its English, which replaces MC20's. The Filipino waits for the reviewer.
+  - The test accounts for 13 to 15 Dec are two patients and two health workers, with made-up numbers (HO4). The owner creates them.
+  - The chatbot stays outside My care and the pilot.
+- **The lead's note on MC37's D2:** the hold covers any "Treatment completed" in force, whoever set it. Since MC26, only a health worker can set it.
+- **What it doesn't decide:** E1, which waits on the doctor (MC37), or any release.
+
 ### MC37. The pilot's part 2 goes in: D2, D3 and D4
 - **The question** (the lead, 7 Dec 2026, after 14:56): "Add the pilot's three small changes (part 2) to V1.2.0?", with the answers "Yes, add them" and "Skip them". V1.2.0 is the pilot's release.
   - The message with it described the changes: only the health worker can mark "Treatment completed", and a patient can't undo it; the emergency line also shows beside How I feel and Questions, and on the error and offline screens; each medicine and visit shows who added it.
@@ -292,6 +304,7 @@ The owner's picks on the last open items of the pre-alpha review of ca11f82 (1 D
 - **Review TB-R5** ("Yes, always"): from a number's third lockout, a log-in needs a code (T24). The daily cap on codes no longer stops that code.
 - **How:** a log-in code goes only to a number with an account whose log-in needs one now. It doesn't count toward the daily cap, and each number keeps its limit of 3 log-in codes an hour.
 - This replaces the lead's earlier call t24-1. Text-message costs stay bounded: a number reaches the code step only through 15 wrong PINs under the per-client limit (MC11).
+- **The lead's correction (11 Dec 2026):** the last line's bound holds per number, not across numbers. Each number gets at most 3 log-in codes an hour, and MY-CARE-PLAN 5.4 and T24 state the bound as built (c2d7bee). A limit across numbers is the owner's choice before text messages go live. The alpha sends none.
 
 ### MC14. Download my data asks for the PIN
 - **Review TB-R17:** the download asks for the PIN, as deleting the account does, and a wrong PIN counts toward the lockout.
@@ -330,6 +343,7 @@ The owner's picks on the last open items of the pre-alpha review of ca11f82 (1 D
 - **The binding, not a rule** (the owner's pick of the two, 28 Nov 2026), for review TB-R4: Cloudflare's Workers rate-limit binding, declared in the Worker's config (`scripts/care-config.mjs`) and checked in the router, rather than a rate-limiting rule set in the Cloudflare dashboard.
 - **60 requests a minute per connecting address** ("60 a minute", 28 Nov 2026, before 22:07:20), for the alpha, on the five public auth routes: codes, sign-up, log-in, PIN reset and the admin's first PIN. Cloudflare counts approximately and per location, and advises against keying on addresses because many phones share one, so a lower number would refuse testers on one Wi-Fi or mobile network. Production sets its own number at the handover (MY-CARE-PLAN 9.3).
 - **Over the limit:** 429 `rate_limited` with `Retry-After: 60`. The pages show W30's line for an answer they don't know ("isn't available right now"); a line of its own would be new copy, for the owner.
+- **As built since batch 19 (the lead's note, 11 Dec 2026):** an IPv6 address counts by its /64 and an IPv4-mapped one as its IPv4 address, so the addresses of one /64 share one count (G1-2, 35d5aaa; MY-CARE-PLAN 5.4).
 
 ## 28 November 2026 (owner, in chat with the lead)
 

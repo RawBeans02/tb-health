@@ -28,6 +28,8 @@ Steps 1–14 are on GitHub, each branch cut from the one before (`build/01-scaff
 
 The host is Cloudflare Pages, in a Cloudflare account used only for TB Health (Q7, decided 5 November 2026). The domain is still open.
 
+**Pushing doesn't deploy.** The Pages project takes the site only by direct upload from a release folder ("Each release" below). It has no GitHub connection, so pushing `main`, a branch or a tag to GitHub changes nothing on the live site. My care's test version is the same: its Worker changes only when someone deploys it from a fresh clone (`docs/RUNBOOK.md` section 4, on `build/18-my-care`).
+
 **The launch and test copies.** A deploy with `--branch=main` is **the public launch**: the production site, at the domain once one is attached, and until then at `https://<subdomain>.pages.dev`, open to search engines. Run it only when launching ("Each release" below). To try the site on Cloudflare first, make a **test copy** ("Test copies" below): a non-production build deployed as a preview at `https://test.<subdomain>.pages.dev`, which search engines are told not to index. `<subdomain>` is the pages.dev address `pages project create` prints (setup step 6).
 
 **What the release tools send.** Besides the upload itself:
@@ -43,6 +45,7 @@ The host is Cloudflare Pages, in a Cloudflare account used only for TB Health (Q
 - The token reaches wrangler through its environment, never as a command-line argument, which other accounts on the Mac could see with `ps`.
 - It pins the TB Health account with `CLOUDFLARE_ACCOUNT_ID`, clears any other Cloudflare credentials and API address (`CLOUDFLARE_API_BASE_URL`, which would send the token elsewhere) set in the shell, and turns off wrangler's usage data and error reports.
 - When it ends, or after Ctrl-C, the token is gone with the subshell, and the line returns wrangler's own exit status.
+- **Without the Keychain** (another computer, V42; not yet tried with a real token): in a new terminal, run `read -rs T`, paste the token (nothing shows) and press Return. Then, in each wrangler line below, leave out `T=$(security find-generic-password -s tbhealth-cloudflare -w) && `, so its subshell starts `( [ -n "$T" ] && …`. `T` isn't exported, so only that line's wrangler gets the token, as `CLOUDFLARE_API_TOKEN`. When you're done, run `unset T` and close the terminal. The token stays in that one terminal session: never in a file, a command line or the shell's history.
 
 Below, put the account ID in place of `<account-id>`.
 
@@ -114,6 +117,7 @@ Run the steps in one Terminal window, in order. Each is one line, so a failed pa
 6. **Check the live site** from the same release folder: `npm run post-deploy-check -- https://your-domain.example` (the address you deployed to). It reads every page back and compares it with `dist/`: identical HTML (no injected scripts), no cookies, every response's headers exactly as `dist/_headers` sets them, and the 404s in both languages. Turn off any host feature it flags (analytics beacons, email obfuscation, script optimisers, bot challenges).
    - Exit 1: it found problems, listed above it.
    - Exit 3: the check is incomplete. Run it again if the host didn't answer; otherwise fix the cause on its "couldn't check" or "failed:" lines.
+     - If only a few pages failed, each on a connection reset, and every other response matched, you can check those pages one by one instead: each must answer 200 and be byte for byte its file in `dist/`. V1.1.0's release did that (`docs/release-2026-12-07.md`).
    - If every page differs from `dist/`, first make sure `dist/` is still the build you deployed. Then list the deployments and look for yours listed as Preview instead of Production:
      ```
      ( T=$(security find-generic-password -s tbhealth-cloudflare -w) && [ -n "$T" ] && CLOUDFLARE_API_TOKEN="$T" CLOUDFLARE_ACCOUNT_ID=<account-id> WRANGLER_SEND_METRICS=false WRANGLER_SEND_ERROR_REPORTS=false env -u CLOUDFLARE_API_KEY -u CLOUDFLARE_EMAIL -u CLOUDFLARE_API_BASE_URL -u CF_API_TOKEN -u CF_API_KEY -u CF_EMAIL -u CF_ACCOUNT_ID -u CF_API_BASE_URL npx wrangler@4.151.3 pages deployment list --project-name=<your-project> )
@@ -139,7 +143,24 @@ Each release is a new Cloudflare deployment, and the earlier ones stay in the pr
 - **In Cloudflare's dashboard** (the owner's login): Cloudflare Pages can roll production back to an earlier production deployment from the project's list of deployments, with no rebuild.
 - **From the Mac,** without the dashboard: "Each release" for the earlier commit. In step 1, run `git checkout --detach <commit>` after the clone, and stop unless `git rev-parse HEAD` prints that commit. Any key the gate lists needs the owner's yes again, as for any release (R1, R3 and R5 each covered one).
 - `main` doesn't move back by itself, so the next release ships what's on `main` again. If the rollback should last, the owner decides whether to revert on `main` first.
-- Each release's record names its deployment: the launch is 381d34e7 (27526c8, `docs/launch-2026-11-08.md`), step 15 is 2789bb48 (ddb4317, `docs/release-2026-11-13.md`), steps 16 and 17 are 09307cdc (9e48e7c, `docs/release-2026-11-22.md`).
+- Each release's record names its deployment: the launch is 381d34e7 (27526c8, `docs/launch-2026-11-08.md`), step 15 is 2789bb48 (ddb4317, `docs/release-2026-11-13.md`), steps 16 and 17 are 09307cdc (9e48e7c, `docs/release-2026-11-22.md`), V1.1.0 is b430aba3 (c6d85a7, `docs/release-2026-12-07.md`), and V1.3.0 is 7e439b11 (0636d6f, `docs/release-2026-12-08.md`).
+- My care's test version isn't on Pages: it rolls back by redeploying an earlier commit of `build/18-my-care`, as that branch's `docs/RUNBOOK.md` says. V1.4.0's way back is 68d37f3 (V1.2.0), and V1.2.0's is 70db2ff.
+
+### Versions so far
+
+One number sequence covers the website and My care's test version: V[major].[minor].[fix], where 1 is this phase and a fix to V1.x.0 is V1.x.1. Each release's commit carries an annotated tag, `v<number>`.
+
+| Version | What | Where | Commit | Deployment |
+| --- | --- | --- | --- | --- |
+| V1.0.0 | Design v3 (steps 16 and 17) | Website | 9e48e7c | 09307cdc, 22 Nov 2026 |
+| V1.1.0 | The calm colours (V38) and the passed-date note (V39) | Website | c6d85a7 | b430aba3, 7 Dec 2026 (R6) |
+| V1.2.0 | My care's pilot build: batch 20 parts 1 and 2 (MC37) | My care's test version | 68d37f3 | Worker version 02006006, 8 Dec 2026 |
+| V1.3.0 | The clinic map (V39, V40) and the website's words (V41) | Website | 0636d6f | 7e439b11, 8 Dec 2026 (R7) |
+| V1.4.0 | My care in the calm colours (MC36, MC39) | My care's test version | 191ec17 | Worker version df166091, 9 Dec 2026 |
+
+The chatbot proof (V42, V43) has no version number: its `/health` names its build, 13cac22, which is `build/24-chat-proof` at a85600a by tree.
+
+Records live with their code. The website's release records and its newest decisions (R6, R7, V42 and V43) are on `main`. My care's release records, its `docs/RUNBOOK.md` and its MC decisions are on `build/18-my-care`.
 
 ## Other hosts (not set up)
 
@@ -149,6 +170,7 @@ The release steps above are for Cloudflare Pages only. Another host needs this f
 
 ## Pending first runs
 
+- **The second way to release** (V42): the token in one terminal session instead of the Keychain ("Every wrangler line has one form" above). Its steps were dry-run with a dummy value in zsh and bash on 11 Dec 2026: the value reached only the subshell's command, wasn't exported, and an empty value stopped the line. It hasn't been run with a real token.
 - **No CI** (V21, 11 Nov 2026): TB Health uses no GitHub Actions, so `.github/workflows/ci.yml` is gone, and every check runs on the Mac through the guard. The Linux run is `scripts/linux-check.sh` (next section). The launch went without it (R2); whether a later release runs it is your call. It hasn't been run yet. Its `npm audit` sends the dependency list to the npm registry (the same lookup `npm install` does).
 - **Outside links** (L8): `node scripts/outside-links.mjs --fetch` asks each of the 28 cited sources whether it still answers. It contacts those 23 sites only (it reports redirects instead of following them), so it waits for your OK. Dead or moved sources go to the content owner.
 
