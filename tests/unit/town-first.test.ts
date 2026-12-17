@@ -8,7 +8,7 @@ import { joinTowns } from '../../scripts/prepare-data.mjs';
 import { buildDataset } from '../../src/lib/core/data.ts';
 import { prepare, type FacilityRow } from '../../src/lib/core/facility.ts';
 import { filterPlaces, NO_FILTERS } from '../../src/lib/core/places.ts';
-import { isPoint, resolveOrigin } from '../../src/lib/core/route.ts';
+import { inTypedTown, isPoint, resolveOrigin, route, type Origin } from '../../src/lib/core/route.ts';
 
 const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 
@@ -77,6 +77,48 @@ describe('filterPlaces with a typed town (synthetic rows)', () => {
       expect(townFirst).toBe(false);
       expect(ids(rows)).toEqual(['B1', 'B2', 'A1', 'A2', 'G1', 'N1']);
     }
+  });
+});
+
+// Home's route rows and heading, and the place page, take Find care's rule (V40): inTypedTown.
+describe("inTypedTown on Home's route (synthetic rows)", () => {
+  const alpha = { town_code: '0000000001', town: 'Alpha', lat: 15, lng: 121 };
+  const beta = { town_code: '0000000002', town: 'Beta', lat: 15.1, lng: 121 };
+  const list = [
+    prepare(row({ id: 'B1', name: 'SYNTHETIC BETA CLINIC', ...beta })),
+    prepare(row({ id: 'A1', name: 'SYNTHETIC ALPHA CLINIC', ...alpha })),
+    // No town code, about 6 km from Beta's point.
+    prepare(row({ id: 'T1', name: 'SYNTHETIC TOWNLESS CLINIC', lat: 15.05, lng: 121 })),
+  ];
+  const typed: Origin = { lat: 15.1, lng: 121, prov: 'Test Province', label: 'Beta, Test Province', town: '0000000002' };
+  /** The TB test stop's rows: id, in the typed town, km rounded. */
+  const stop = (origin: Origin) => route(list, origin, ['test']).stops[0].items.map((x) => [x.p.id, inTypedTown(origin, x.p), Math.round(x.d ?? -1)]);
+
+  it('typed town: its row is in it; a row in another town, or with no town, is not and keeps its distance', () => {
+    expect(stop(typed)).toEqual([
+      ['B1', true, 0],
+      ['T1', false, 6],
+      ['A1', false, 11],
+    ]);
+  });
+
+  it('"Use my location" at the same point marks none', () => {
+    expect(stop({ lat: 15.1, lng: 121, gps: true })).toEqual([
+      ['B1', false, 0],
+      ['T1', false, 6],
+      ['A1', false, 11],
+    ]);
+  });
+
+  it('a typed place with no town marks none: a province, unmatched text, no origin', () => {
+    expect(stop({ lat: 15.1, lng: 121, prov: 'Test Province', label: 'Test Province' }).map(([, here]) => here)).toEqual([false, false, false]);
+    for (const origin of [{ text: 'Beta', label: 'Beta' }, null]) expect(list.map((p) => inTypedTown(origin, p))).toEqual([false, false, false]);
+  });
+
+  it("marks the same places as Find care's list", () => {
+    const { rows } = filterPlaces(list, NO_FILTERS, typed, true);
+    expect(rows.map((r) => [r.p.id, r.here])).toEqual(rows.map((r) => [r.p.id, inTypedTown(typed, r.p)]));
+    expect(rows.filter((r) => r.here).map((r) => r.p.id)).toEqual(['B1']);
   });
 });
 

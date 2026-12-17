@@ -15,14 +15,17 @@ import { distanceLabel, type Point } from '../lib/core/geo.ts';
 import type { HeroFacts } from '../lib/hero.ts';
 import { homeQuery, readHomeParams, type Need } from '../lib/core/links.ts';
 import { locate } from '../lib/core/locate.ts';
-import { isPoint, resolveOrigin, route, type Origin, type Route } from '../lib/core/route.ts';
+import { inTypedTown, isPoint, resolveOrigin, route, type Origin, type Route } from '../lib/core/route.ts';
 import { href, isLang, type Lang } from '../lib/i18n.ts';
 import type { ForBuild } from '../lib/nav.ts';
 import { FacilityRow, LocationField } from '../ui/controls.tsx';
 import { InfoLine, LinkRow, statusLabel } from '../ui/parts.tsx';
 
-/** A build without Check (Q9) passes none of the strings that name it (optNotSure, bring3). */
-export type PlannerStrings = ForBuild<Record<keyof typeof home | keyof typeof care | keyof typeof hero, string>>;
+/**
+ * A build without Check (Q9) passes none of the strings that name it (optNotSure, bring3).
+ * `rowInTown` is Find care's (V40), for the rows in the typed town.
+ */
+export type PlannerStrings = ForBuild<Record<keyof typeof home | keyof typeof care | keyof typeof hero | 'rowInTown', string>>;
 
 interface Props {
   lang: Lang;
@@ -446,9 +449,10 @@ function RouteView({ result, data, lang, t, sources, drawn, headRef, withCheck }
     .flatMap((s) => s.items)
     .filter((x) => x.d !== null)
     .sort((a, b) => a.d! - b.d!)[0];
+  // No "The nearest is … away." when the nearest row is in the typed town: its row says "In {town}" (V40).
   const heading = single
     ? t[`stopTitle_${need as Service}`]
-    : t.routeOf + (nearest ? ` ${fill(t.nearest, { distance: showDistance(nearest.d, nearest.p.precise) })}` : '');
+    : t.routeOf + (nearest && !inTypedTown(origin, nearest.p) ? ` ${fill(t.nearest, { distance: showDistance(nearest.d, nearest.p.precise) })}` : '');
   // Links into Places keep a matched place or the gps flag (Q4); place links carry only id and stop (Q4a).
   const placesQuery = homeQuery(need, origin);
 
@@ -484,17 +488,22 @@ function RouteView({ result, data, lang, t, sources, drawn, headRef, withCheck }
                 <p class="stop-text">{t[`stopText_${stop.k}`]}</p>
                 {stop.mode !== 'ok' && <InfoLine>{stop.mode === 'far' ? t.far : t.noXray}</InfoLine>}
                 <ul class="group" role="list">
-                  {stop.items.map(({ p, d }) => (
-                    <FacilityRow
-                      key={p.id}
-                      place={p}
-                      href={href('place', lang, { id: p.id, query: { stop: single ? undefined : String(n) } })}
-                      distance={d === null ? '' : showDistance(d, p.precise)}
-                      chips={[{ status: p.svc[stop.k], label: statusLabel(t, p.svc[stop.k]) }]}
-                      heading={single ? 'h3' : 'h4'}
-                      t={t}
-                    />
-                  ))}
+                  {stop.items.map(({ p, d }) => {
+                    const here = inTypedTown(origin, p);
+                    return (
+                      <FacilityRow
+                        key={p.id}
+                        place={p}
+                        href={href('place', lang, { id: p.id, query: { stop: single ? undefined : String(n) } })}
+                        // In the typed town: "In {town} · " and the sector, with no distance, as on Find care (V40).
+                        distance={here || d === null ? '' : showDistance(d, p.precise)}
+                        badge={here ? `${fill(t.rowInTown, { town: p.town })} · ${p.gov ? t.gov : t.priv}` : undefined}
+                        chips={[{ status: p.svc[stop.k], label: statusLabel(t, p.svc[stop.k]) }]}
+                        heading={single ? 'h3' : 'h4'}
+                        t={t}
+                      />
+                    );
+                  })}
                   <li class="link-row-item">
                     <LinkRow href={href('places', lang, { query: { svc: stop.k, near: placesQuery.near, loc: placesQuery.loc } })}>{t.seeMore}</LinkRow>
                   </li>

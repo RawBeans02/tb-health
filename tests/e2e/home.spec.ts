@@ -1,13 +1,26 @@
 // Step 4: Home, the route planner (PLAN §5). Sample data only; locations are synthetic.
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { care } from '../../src/content/care.ts';
+import { home } from '../../src/content/home.ts';
+import { places } from '../../src/content/places.ts';
+import { fill } from '../../src/content/types.ts';
 import { expect, test } from './fixtures.ts';
 import { chromeSnapshot } from './helpers.ts';
 
 const FAR = { latitude: 18.565, longitude: 120.79 }; // the prototype's "far" demo point
 
 const field = (page: Page) => page.locator('#from');
-const submit = (page: Page) => page.getByRole('button', { name: 'Show me where to go' });
+const submit = (page: Page, lang: 'en' | 'fil' = 'en') => page.getByRole('button', { name: home.go[lang] });
 const heading = (page: Page) => page.locator('.results h2');
+
+// Your town (V40): a row's "In {town}" and sector words, and its distance, from the dictionaries.
+const esc = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const inTown = (lang: 'en' | 'fil', town: string) => fill(places.rowInTown[lang], { town });
+/** Today's sector words alone: "Government (free TB care)" or "Private (fees may apply)". */
+const sectorOnly = (lang: 'en' | 'fil') => new RegExp(`^(${esc(care.gov[lang])}|${esc(care.priv[lang])})$`);
+/** "about 5 km" / "mga 5 km": any distance a row or the heading could show. */
+const aboutKm = (lang: 'en' | 'fil') => new RegExp(esc(care.about[lang]).replace(esc('{km}'), '[\\d,.]+ km'));
 
 /** Records every value of data-drawn on the route, to see whether it animated. */
 async function watchDrawn(page: Page) {
@@ -69,7 +82,8 @@ test.describe('planner', () => {
     if (browserName === 'webkit') await field(page).press('Enter');
     await field(page).press('Enter');
     await expect(heading(page)).toBeFocused();
-    await expect(heading(page)).toHaveText('Your TB care route: 3 stops. The nearest is about 1 km away.');
+    // The nearest row is in Quezon City, which its row names: no "The nearest is … away." (V40).
+    await expect(heading(page)).toHaveText('Your TB care route: 3 stops.');
     expect(new URL(page.url()).search).toBe('?need=all&near=Quezon+City');
     await expect(page.locator('.stop-title')).toHaveText(['1. Get a chest X-ray', '2. Give a sputum sample for a TB test', '3. Start free TB medicines']);
     await expect(page.locator('.route-step').first().locator('.info-line')).toHaveCount(0);
@@ -203,11 +217,87 @@ test.describe('planner', () => {
 
   test('works with no sideways scroll at 320px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
+    // In both languages, with the rows' "In Quezon City" / "Sa Quezon City" badges (V40).
+    for (const lang of ['en', 'fil'] as const) {
+      await ready(page, lang === 'en' ? '/' : '/fil');
+      await field(page).fill('Quezon City');
+      await submit(page, lang).click();
+      await expect(heading(page)).toBeFocused();
+      await expect(page.locator('section.route .facility .badge').first()).toHaveText(new RegExp(`^${esc(inTown(lang, 'Quezon City'))} · `));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), lang).toBeLessThanOrEqual(320);
+    }
+  });
+});
+
+// Your town (V40), as on Find care: with a typed town, the route's rows in it say "In {town} · " and
+// their sector, with no distance, and the heading leaves out "The nearest is … away." when the
+// nearest row is in it. Rows in other towns keep their distance; a typed place with no town (a
+// province) and "Use my location" change nothing. The sample's rows sit on their towns' points.
+
+test.describe('your town (V40)', () => {
+  for (const lang of ['en', 'fil'] as const) {
+    test(`typed "Quezon City" (${lang}): every row is "${inTown(lang, 'Quezon City')} · …" with no distance, and no nearest sentence`, async ({ page }) => {
+      await ready(page, lang === 'en' ? '/' : '/fil');
+      await field(page).fill('Quezon City');
+      await submit(page, lang).click();
+      const route = page.locator('section.route');
+      await expect(heading(page)).toHaveText(home.routeOf[lang]);
+      // The sample's route from Quezon City: its three Quezon City clinics at each of the three stops.
+      await expect(route.locator('.facility')).toHaveCount(9);
+      const badge = new RegExp(`^${esc(inTown(lang, 'Quezon City'))} · (${esc(care.gov[lang])}|${esc(care.priv[lang])})$`);
+      await expect(route.locator('.facility .badge')).toHaveText(Array(9).fill(badge));
+      await expect(route.locator('.facility-dist')).toHaveCount(0);
+      // The whole results area, not only the rows: no distance and no "The nearest is".
+      await expect(route).not.toContainText(aboutKm(lang));
+      await expect(route).not.toContainText(home.nearest[lang].split('{distance}')[0].trim());
+    });
+  }
+
+  test('typed "Baguio City": its rows are in it; the La Trinidad row at each stop keeps "about 5 km"', async ({ page }) => {
     await ready(page);
-    await field(page).fill('Quezon City');
+    await field(page).fill('Baguio City');
     await submit(page).click();
-    await expect(heading(page)).toBeFocused();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await expect(heading(page)).toHaveText('Your TB care route: 3 stops.');
+    const route = page.locator('section.route');
+    const laTrinidad = page.locator('a[href^="/place/benguet-general-hospital-la-trinidad"]');
+    // Benguet General Hospital is in La Trinidad, about 5 km from Baguio City's point.
+    const other = route.locator('.facility', { has: laTrinidad });
+    await expect(other).toHaveCount(3);
+    await expect(other.locator('.facility-dist')).toHaveText(['about 5 km', 'about 5 km', 'about 5 km']);
+    await expect(other.locator('.badge')).toHaveText(Array(3).fill(sectorOnly('en')));
+    const here = route.locator('.facility', { hasNot: laTrinidad });
+    await expect(here).toHaveCount(6);
+    await expect(here.locator('.badge')).toHaveText(Array(6).fill(/^In Baguio City · (Government \(free TB care\)|Private \(fees may apply\))$/));
+    await expect(here.locator('.facility-dist')).toHaveCount(0);
+  });
+
+  test('typed "Bulacan", a province with no town: every row keeps its distance, and the heading its nearest', async ({ page }) => {
+    await ready(page);
+    await field(page).fill('Bulacan');
+    await submit(page).click();
+    await expect(heading(page)).toHaveText('Your TB care route: 3 stops. The nearest is about 13 km away.');
+    const rows = page.locator('section.route .facility');
+    const n = await rows.count();
+    expect(n).toBeGreaterThan(0);
+    await expect(rows.locator('.facility-dist')).toHaveText(Array(n).fill(aboutKm('en')));
+    await expect(rows.locator('.badge')).toHaveText(Array(n).fill(sectorOnly('en')));
+  });
+
+  test('"Use my location" at Quezon City\'s own point: its rows keep their distance, none says "In …", and the heading its nearest', async ({ page, context }) => {
+    // The town point Quezon City's rows sit on, from the sample's gazetteer (synthetic: no one's location).
+    const gazetteer = JSON.parse(readFileSync('dist/data/gazetteer.json', 'utf8')) as { name: string; lat: number; lng: number }[];
+    const qc = gazetteer.find((g) => g.name === 'Quezon City')!;
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: qc.lat, longitude: qc.lng });
+    await ready(page);
+    await page.getByRole('button', { name: 'Use my location' }).click();
+    await expect(heading(page)).toHaveText(/^Your TB care route: 3 stops\. The nearest is about 1 km away\.$/);
+    const rows = page.locator('section.route .facility');
+    await expect(rows).toHaveCount(9);
+    // The same three Quezon City clinics as typed "Quezon City" lists.
+    for (const link of await rows.locator('.facility-name a').all()) expect(await link.getAttribute('href')).toMatch(/-quezon-city\?stop=[123]$/);
+    await expect(rows.locator('.facility-dist')).toHaveText(Array(9).fill(aboutKm('en')));
+    await expect(rows.locator('.badge')).toHaveText(Array(9).fill(sectorOnly('en')));
   });
 });
 
@@ -292,7 +382,7 @@ test.describe('facility list errors (Q6)', () => {
     await expect(page.locator('.results-error')).toBeInViewport();
     await page.unroute('**/data/facilities.json');
     await retry.click();
-    await expect(heading(page)).toHaveText('Your TB care route: 3 stops. The nearest is about 1 km away.');
+    await expect(heading(page)).toHaveText('Your TB care route: 3 stops.');
     await expect(heading(page)).toBeFocused();
   });
 

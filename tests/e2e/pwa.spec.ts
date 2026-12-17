@@ -184,7 +184,8 @@ test.describe("what Install and About promise offline (audit L10)", () => {
       await expect(page.locator('#tbph-places option').first()).toBeAttached();
       await page.locator('#from').fill('Quezon City');
       await page.getByRole('button', { name: 'Show me where to go' }).click();
-      await expect(page.locator('.results h2')).toHaveText('Your TB care route: 3 stops. The nearest is about 1 km away.');
+      // Quezon City's nearest row is in the town, which the row names: no "The nearest is" (V40).
+      await expect(page.locator('.results h2')).toHaveText('Your TB care route: 3 stops.');
       lungsOnly();
     });
   });

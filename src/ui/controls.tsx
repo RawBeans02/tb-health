@@ -150,7 +150,7 @@ export function FacilityRow(props: {
   chips: readonly { status: Status; label: string; prefix?: string }[];
   heading: 'h3' | 'h4';
   t: FacilityStrings;
-  /** The badge's words, when not just the sector's: "In {town} · …" on Places (V40). */
+  /** The badge's words, when not just the sector's: "In {town} · …" on Places and Home's route (V40). */
   badge?: string;
 }) {
   const { place: p, t } = props;

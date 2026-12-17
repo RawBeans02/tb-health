@@ -127,6 +127,21 @@ test.describe('place page', () => {
     await expect(page.locator('.place-dist')).toHaveCount(0);
   });
 
+  test("no distance from a typed `near` in the clinic's own town; one from another town (V40)", async ({ page }) => {
+    // A Quezon City clinic, with ?near= typed into the address: no link on the site adds it (Q4a).
+    const QC = '/place/east-avenue-medical-center-idots-clinic-quezon-city';
+    // Only once the gazetteer has come and been read can "no distance" mean anything.
+    const gazetteer = page.waitForResponse((r) => new URL(r.url()).pathname === '/data/gazetteer.json');
+    await page.goto(`${QC}?near=Quezon+City`);
+    expect((await gazetteer).ok()).toBe(true);
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('.place-meta .badge')).toHaveText(/ · in Quezon City$/);
+    await expect(page.locator('.place-dist')).toHaveCount(0);
+
+    await page.goto(`${QC}?near=Baguio`);
+    await expect(page.locator('.place-dist')).toHaveText(/^about \d+ km$/);
+  });
+
   test('copies the address for Sakay.ph, then opens it', async ({ page, context, browserName }) => {
     await context.route('https://sakay.ph/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>sakay</title>' }));
     if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);

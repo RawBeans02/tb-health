@@ -1,7 +1,8 @@
 // The place page (README:213–220), ported from Place.dc.html. Prerendered once per place and
 // language (Q6) and hydrated for the actions. Its links carry only id and stop (Q4a); the
 // stop motif is CSS keyed on html[data-stop], set before paint. A distance shows only from a
-// typed `near` that matches a known city or province, never from GPS (Q4b).
+// typed `near` that matches a known city or province, never from GPS (Q4b), and none from a
+// place in the clinic's own town (V40).
 import { Fragment } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { care } from '../content/care.ts';
@@ -12,6 +13,7 @@ import { SERVICES, type Place } from '../lib/core/facility.ts';
 import { distanceLabel, fromCompact, km, matchPlace, type GazBase } from '../lib/core/geo.ts';
 import { directionsUrl } from '../lib/core/links.ts';
 import { phoneChunks } from '../lib/core/phone.ts';
+import { inTypedTown, resolveOrigin } from '../lib/core/route.ts';
 import { formatDate } from '../lib/format-date.ts';
 import { href, type Lang } from '../lib/i18n.ts';
 import { accrPassed, placeDataNote, sectorLine } from '../lib/place-details.ts';
@@ -58,7 +60,11 @@ export default function PlaceDetails({ place: p, lang, t, details, sample }: Pro
     fetch('/data/gazetteer.json')
       .then((response) => (response.ok ? (response.json() as Promise<GazBase[]>) : Promise.reject(new Error(String(response.status)))))
       .then((entries) => {
-        const g = matchPlace(near, fromCompact(entries));
+        const gaz = fromCompact(entries);
+        const g = matchPlace(near, gaz);
+        // V40: none from a typed place in the clinic's own town, which the line under the name names.
+        // The town as Home and Find care take one from `near`: from the matched place's label.
+        if (g && inTypedTown(resolveOrigin({ text: g.label, gps: null, myLocation: [] }, gaz), p)) return;
         const label = g ? distanceLabel(km(g, { lat: p.lat!, lng: p.lng! }), false) : null;
         if (label) setDistance(fill(t.about, { km: label.km }));
       })

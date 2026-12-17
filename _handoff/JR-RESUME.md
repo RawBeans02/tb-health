@@ -1,6 +1,18 @@
 # JR resume — TB Health
 
-## Now (11 Dec 2026): the website's line is final for the handover
+## Now (17 Dec 2026): Home's same-town rows on `build/32-home-in-town`: done, for the lead
+- **The work:** the lead's local brief and its addendum (17 Dec, 08:26), on main `43c5394`. V40 carried to Home and the place page. The report is in the builder's local notes, ending in a STATUS line.
+- **Done, one local commit:**
+  - `inTypedTown` in `src/lib/core/route.ts`: Find care's rule, now used by Places (`filterPlaces`, same behaviour), Home's route and the place page.
+  - **Home:** a row in the typed town says "In {town} · " and its sector, with no distance. The heading leaves out "The nearest is … away." when the nearest row is in the typed town. `Home.astro` passes Find care's `rowInTown` to the island; no new words.
+  - **Place page:** no distance when `?near=` matches a place in the clinic's own town. The town is taken as Home and Find care take one from `near`: matched, then from its label. No link on the site adds `near` to a place page (Q4a), so this covers only an address typed or shared by hand.
+- **Tests:** unit cases in `town-first.test.ts`. `home.spec` has a "your town (V40)" block: Quezon City in English and Filipino, Baguio City with a La Trinidad row, the province Bulacan, and "Use my location" at Quezon City's point. The 320 px test now also runs in Filipino. `place.spec` checks a typed `?near=`. The old Quezon City heading is updated in `home.spec` and `pwa.spec`.
+- **For the lead:**
+  - `dark.spec` and `qa.spec` open Bangued's page with `near=Bangued`, its own town, so that page now shows no distance there. Neither spec checks the distance, and neither was run.
+  - `worst.spec`'s moved rows have no town code, so it doesn't show the new badge.
+- **Every node, npm or npx command went through the guard.** Nothing pushed or deployed.
+
+## Before (11 Dec 2026): the website's line is final for the handover
 - `main` carries V1.3.0 (0636d6f, live as deployment 7e439b11), the note's test follow-ups below (tests only) and the lead's docs: the V1.1.0 and V1.3.0 records, R6, R7 and V43 in `docs/decisions.md`, and in `docs/HANDOVER.md` the versions table, the way back for each release, a way to release without the Keychain, and a note that pushing to GitHub doesn't deploy. Lines that named home folders or local work files now say where those notes live in words.
 - Nothing on the website is being built. Next, only on the owner's word and the lead's brief: the website rebuilt to the owner's new design zip.
 - The chatbot proof is in `chat/` on `build/24-chat-proof`, apart from the site (V42, V43).

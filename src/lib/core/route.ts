@@ -22,6 +22,17 @@ export function isPoint(origin: Origin): origin is Extract<Origin, Point> {
   return 'lat' in origin;
 }
 
+/**
+ * V40: whether a place is in the typed town, so its row says "In {town}" with no distance, on
+ * Find care, on Home's route and on the place page. The town is the origin's, as resolveOrigin
+ * gives it: a typed city's or town's, none for a province or unmatched text, and never after
+ * "Use my location". A place counts by its town code, never by its town's name.
+ */
+export function inTypedTown(origin: Origin | (Point & { town?: string }) | null, p: Pick<Place, 'townCode'>): boolean {
+  const town = origin && 'town' in origin ? origin.town : undefined;
+  return !!town && p.townCode === town;
+}
+
 export interface OriginInput {
   /** The field's text. */
   text: string;

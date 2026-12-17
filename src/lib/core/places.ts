@@ -2,6 +2,7 @@
 // held in memory only, never written to the URL (D20).
 import { offers, type Place, type Service } from './facility.ts';
 import { km, type Point } from './geo.ts';
+import { inTypedTown } from './route.ts';
 import { contains, norm } from './text.ts';
 
 export type Sector = '' | 'gov' | 'priv';
@@ -58,11 +59,10 @@ export function filterPlaces(
     noXray = true;
     shown = base;
   }
-  const town = origin?.town ?? '';
   const rows: Listed[] = shown.map((p) => ({
     p,
     d: origin && p.lat !== null && p.lng !== null ? km(origin, { lat: p.lat, lng: p.lng }) : null,
-    here: !!town && p.townCode === town,
+    here: inTypedTown(origin, p),
   }));
   const sorted = !!origin && byDistance;
   if (sorted) {
