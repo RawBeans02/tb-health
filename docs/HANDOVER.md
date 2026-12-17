@@ -146,6 +146,7 @@ Each release is a new Cloudflare deployment, and the earlier ones stay in the pr
 - **From the Mac,** without the dashboard: "Each release" for the earlier commit. In step 1, run `git checkout --detach <commit>` after the clone, and stop unless `git rev-parse HEAD` prints that commit. Any key the gate lists needs the owner's yes again, as for any release (R1, R3 and R5 each covered one).
 - `main` doesn't move back by itself, so the next release ships what's on `main` again. If the rollback should last, the owner decides whether to revert on `main` first.
 - Each release's record names its deployment: the launch is 381d34e7 (27526c8, `docs/launch-2026-11-08.md`), step 15 is 2789bb48 (ddb4317, `docs/release-2026-11-13.md`), steps 16 and 17 are 09307cdc (9e48e7c, `docs/release-2026-11-22.md`), V1.1.0 is b430aba3 (c6d85a7, `docs/release-2026-12-07.md`), and V1.3.0 is 7e439b11 (0636d6f, `docs/release-2026-12-08.md`).
+- The Home fix (V44) is acf7a73c (d031293, `docs/release-2026-12-17.md`), 17 Dec 2026. It keeps "Version 1.3.0", and its way back is V1.3.0's deployment 7e439b11 (0636d6f).
 - My care's test version isn't on Pages: it rolls back by redeploying an earlier commit of `build/18-my-care`, as that branch's `docs/RUNBOOK.md` says. V1.4.0's way back is 68d37f3 (V1.2.0), and V1.2.0's is 70db2ff.
 
 ### Versions so far
@@ -159,10 +160,11 @@ One number sequence covers the website and My care's test version: V[major].[min
 | V1.2.0 | My care's pilot build: batch 20 parts 1 and 2 (MC37) | My care's test version | 68d37f3 | Worker version 02006006, 8 Dec 2026 |
 | V1.3.0 | The clinic map (V39, V40) and the website's words (V41) | Website | 0636d6f | 7e439b11, 8 Dec 2026 (R7) |
 | V1.4.0 | My care in the calm colours (MC36, MC39) | My care's test version | 191ec17 | Worker version df166091, 9 Dec 2026 |
+| V1.3.0, the Home fix | Home names the typed town (V44). About keeps "Version 1.3.0", with no new tag | Website | d031293 | acf7a73c, 17 Dec 2026 (R8) |
 
 The chatbot proof (V42, V43) has no version number: its `/health` names its build, 13cac22, which is `build/24-chat-proof` at a85600a by tree.
 
-Records live with their code. The website's release records and its newest decisions (R6, R7, V42 and V43) are on `main`. My care's release records, its `docs/RUNBOOK.md` and its MC decisions are on `build/18-my-care`.
+Records live with their code. The website's release records and its newest decisions (R6 to R8, V42 to V44) are on `main`. My care's release records, its `docs/RUNBOOK.md` and its MC decisions are on `build/18-my-care`.
 
 ## Other hosts (not set up)
 

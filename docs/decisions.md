@@ -4,6 +4,33 @@ Decisions the owner (Rovince) made, recorded by the TB Health lead. Question num
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 17 December 2026 (owner, in chat with the lead and in Acc Admin's chat)
+
+### V44. Home names the typed town, as Find care does (V40 on Home); the version stays 1.3.0
+- **The problem** (a review of the live website the owner shared on 17 Dec 2026, confirmed in the code by the lead): since V39 every clinic sits on its town's point. So after a town was typed on Home, each of that town's clinics said "about 1 km", and so did the heading ("The nearest is about 1 km away."). Find care has named the town instead since V40. V1.3.0 left Home as it was, as a default.
+- **The change** (`build/32-home-in-town`, d031293, on `main`'s 43c5394):
+  - **Rows:** a row of Home's route in the typed town says "In {town} · " and its sector words ("Sa {town} · " in Filipino), with no distance, as on Find care. The words are Find care's `rowInTown`, so there's nothing new to review.
+  - **The heading:** it leaves out "The nearest is … away." when the nearest row is in the typed town. Every town that can be typed has a clinic on the list: 0 of the 1,275 keep the sentence (the lead's count over every route). So it shows only for a province, as all 74 still do, or after "Use my location".
+  - **Place pages:** one opened with a typed `?near=` in its own town shows no distance. No link on the site adds `near` to a place page (Q4a).
+  - **Unchanged:** rows in other towns, a typed province and "Use my location". No CSS changed.
+- **The owner's answer** (17 Dec 2026, in chat with the lead, received by 13:58): "I approve the scope of the distance-display fix. Keep Version 1.3.0 and document the commit and rollback point. Please confirm the remaining clinical review exception separately before production deployment. Once authorized, proceed with deployment and post-release verification."
+- **What it decides:**
+  - Home follows V40, in place of V1.3.0's default "Home as it is".
+  - About keeps "Version 1.3.0". There's no new tag: `v1.3.0` stays on 0636d6f.
+  - The commit is d031293 (`d031293706e625350b2ab791e29dbb21318bdca6`). Its way back is V1.3.0's deployment 7e439b11 (0636d6f), as "Rolling back" in HANDOVER says.
+  - The release's [review] exception needs its own yes from the owner before the deploy, apart from the yes for the push and the deploy. [review] covers the health texts that wait on the clinical review: Home's three stops' titles and texts, and Learn's L6 with its figure.
+- **What it doesn't decide:** the rest of that review: a new top of Home, the headline and button words, call-first buttons and three pictures. It changes the website's look, so it waits until the doctor has seen it, as the owner chose on 17 Dec.
+- **As released:** live on 17 Dec 2026 at 14:28:51 as deployment acf7a73c, on R8. The record is `docs/release-2026-12-17.md`.
+
+### R8. The Home fix release ships the strings that wait on the clinical review (release key [review])
+- **The questions** (Acc Admin, 17 Dec 2026, asked as two, as V44 requires): accepting again that the texts waiting for the doctor's review aren't reviewed yet, then pushing d031293 to `main` and making it live.
+- **The answers:** "Yes, accept review", then "Yes, push and deploy" (the owner, in Acc Admin's chat, 17 Dec 2026, before the push at 14:27:21).
+- **What it decides:**
+  - d031293 (V44) goes live with `--accept=review`, as R5 to R7 did.
+  - [review] is the care stops' titles and texts for the x-ray, the test and the medicines, and 14 Learn strings, which wait for the doctor's review.
+  - About keeps "Version 1.3.0", with no new tag (V44).
+- **The record:** `docs/release-2026-12-17.md`.
+
 ## 8 December 2026 (owner, in Acc Admin's chat and in chat with the lead)
 
 ### V43. The chatbot proof: Claude, the owner's own key capped at $20 a month, and the boss as team
