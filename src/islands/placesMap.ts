@@ -24,6 +24,7 @@ export function loadLeaflet(): Promise<LeafletApi> {
         const css = document.createElement('link');
         css.rel = 'stylesheet';
         css.href = leafletCss;
+        css.onerror = () => css.remove(); // so "Try again" adds it again
         document.head.append(css);
       }
       const script = document.createElement('script');

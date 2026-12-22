@@ -289,13 +289,14 @@ test.describe('map', () => {
     test.use({ expectedErrors: [/leaflet|net::ERR_FAILED|Failed to load resource/] });
     test('recovers from a failed load with "Try again"', async ({ page }) => {
       await ready(page);
-      await page.route('**/_astro/leaflet*.js', (route) => route.abort());
+      await page.route('**/_astro/leaflet*', (route) => route.abort()); // its script and its stylesheet
       await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click();
       await expect(page.locator('.map-status')).toContainText('The map could not be loaded. Check your connection and try again.');
-      await page.unroute('**/_astro/leaflet*.js');
+      await page.unroute('**/_astro/leaflet*');
       await page.locator('.map-status').getByRole('button', { name: 'Try again' }).click();
       await expect(page.locator('.leaflet-container')).toBeVisible();
       await expect(page.locator('.leaflet-container')).toBeFocused(); // B8
+      await expect(page.locator('.leaflet-map-pane')).toHaveCSS('position', 'absolute'); // the stylesheet came too
     });
   });
 });
