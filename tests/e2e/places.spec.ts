@@ -195,6 +195,49 @@ test.describe('map', () => {
     await expect(page.locator('.leaflet-container')).toHaveCount(0);
   });
 
+  // The map is made anew each time it opens, so its pins have to be drawn each time (22 Dec 2026:
+  // from the second opening on, it was an empty grey box).
+  test('opened again after the list, it shows its pins again, with no loading line', async ({ page }) => {
+    await ready(page);
+    const view = page.getByRole('group', { name: 'View' });
+    const map = page.locator('.map');
+    for (const opening of ['first', 'second', 'third']) {
+      if (opening === 'second') {
+        await page.evaluate(() => {
+          const seen = window as unknown as { loadingLines: number };
+          seen.loadingLines = 0;
+          new MutationObserver(() => (seen.loadingLines += document.querySelectorAll('.map-status').length)).observe(document.body, { childList: true, subtree: true });
+        });
+      }
+      await view.getByRole('button', { name: 'Map' }).click();
+      await expect(map, `the ${opening} opening`).toHaveAttribute('data-markers', '44'); // one pin per town (V40)
+      await expect(map, `the ${opening} opening`).toHaveAttribute('data-fit', 'true');
+      await view.getByRole('button', { name: 'List' }).click();
+      await expect(page.locator('.leaflet-container')).toHaveCount(0);
+    }
+    expect(await page.evaluate(() => (window as unknown as { loadingLines: number }).loadingLines), 'loading lines after the first opening').toBe(0);
+  });
+
+  // The map measures itself again 60 ms after its pins are drawn. "List" pressed before that takes
+  // the map away, and the late call threw on a map that was gone. The fixture fails on any error.
+  test('closed as soon as its pins are drawn, it leaves no error behind', async ({ page }) => {
+    await ready(page);
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          const button = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('.places button')].find((el) => el.textContent?.trim() === name)!;
+          new MutationObserver((_, watch) => {
+            if (!document.querySelector('.map[data-markers]')) return;
+            watch.disconnect();
+            button('List').click();
+            setTimeout(resolve, 300);
+          }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-markers'] });
+          button('Map').click();
+        }),
+    );
+    await expect(page.locator('.leaflet-container')).toHaveCount(0);
+  });
+
   // Audit O9, V22: on a touch screen Leaflet's one-finger drag is off, so its CSS leaves one
   // finger to the page (touch-action: pan-x pan-y) and two fingers to the map. A mouse drags
   // the map as before. Runs in every project, the phones (@phone) included.

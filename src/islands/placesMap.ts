@@ -166,6 +166,7 @@ export function createMap(L: LeafletApi, el: HTMLElement): PlacesMap {
   }).addTo(map);
   const layer = L.layerGroup().addTo(map);
   let signature = '';
+  let resize = 0;
   // Whether the view holds every pin once it settles, and whether it is still moving (tests read
   // them: canvas markers aren't elements, and a refit cut short would leave some out, B12, B70).
   let shown: Leaflet.LatLngTuple[] = [];
@@ -216,9 +217,11 @@ export function createMap(L: LeafletApi, el: HTMLElement): PlacesMap {
       else map.setView(PH_CENTRE, 5, { animate: false });
       // How many towns have a pin, once the map has been fitted to them (tests read it).
       el.dataset.markers = String(pins.length);
-      setTimeout(() => map.invalidateSize(), 60);
+      clearTimeout(resize);
+      resize = window.setTimeout(() => map.invalidateSize(), 60);
     },
     destroy() {
+      clearTimeout(resize);
       map.remove();
     },
   };

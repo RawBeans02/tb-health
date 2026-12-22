@@ -55,6 +55,7 @@ export default function Places(props: Props) {
   const [limit, setLimit] = useState(PAGE);
   const [sheet, setSheet] = useState<'closed' | 'open' | 'closing'>('closed');
   const [mapState, setMapState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [, redraw] = useState(0);
   const [fromRoute, setFromRoute] = useState<FromRoute | null>(null);
   const filtersButton = useRef<HTMLButtonElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -152,6 +153,7 @@ export default function Places(props: Props) {
         if (!mapEl.current) return;
         mapRef.current = createMap(L, mapEl.current);
         setMapState('ready');
+        redraw((n) => n + 1); // opened again, it's 'ready' already: this renders, and the effect draws the pins
       },
       () => {
         mapLoading.current = false;
