@@ -1,6 +1,10 @@
 # JR resume — TB Health
 
-## Now (17 Dec 2026): Home's same-town rows on `build/32-home-in-town`: live (V44)
+## Now (23 Dec 2026): Find care's map, opened again and after "Try again": live (V45)
+- **Live** since 23 Dec 2026 at 01:37:33, as deployment 47a8b63d (`main` 2996851), on the owner's yes (R9). The lead's record is `docs/release-2026-12-23.md`.
+- **Left as it is:** if only the map's style file fails to load, no "Try again" shows. It was so before.
+
+## Before that (17 Dec 2026): Home's same-town rows on `build/32-home-in-town`: live (V44)
 - **Live** since 17 Dec 2026 at 14:28:51, as deployment acf7a73c (`main` d031293), on the owner's yes (R8). The lead's record is `docs/release-2026-12-17.md`.
 - **The work:** the lead's local brief and its addendum (17 Dec, 08:26), on main `43c5394`. V40 carried to Home and the place page. The report is in the builder's local notes, ending in a STATUS line.
 - **Done, one local commit:**

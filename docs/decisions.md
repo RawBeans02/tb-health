@@ -4,6 +4,24 @@ Decisions the owner (Rovince) made, recorded by the TB Health lead. Question num
 
 The lead keeps this file. The Jr. Builder reads it and doesn't edit it.
 
+## 22 and 23 December 2026 (owner, in chat with the lead and in Acc Admin's chat)
+
+### V45. The map fix goes first, and the version stays 1.3.0
+- **The problem** (found by the lead in a check of the code, 22 Dec 2026): on Find care, the map was an empty grey box when it was opened a second time. After a failed load and "Try again", it opened with its tiles and pins out of place.
+- **The owner's answer** (22 Dec 2026, about 15:54, in chat with the lead): "Map fix first".
+- **What it decides:** the fix comes before the rest of the work. It isn't a yes to a push or a deploy; those are R9.
+- **The change:** 497206e and 2996851, on `main`'s f6a6fa5. No words changed.
+- **The version:** About keeps "Version 1.3.0", with no new tag, as for the Home fix (V44). That's the lead's default, which the release lines named; the owner didn't say otherwise.
+- **As released:** live on 23 Dec 2026 at 01:37:33 as deployment 47a8b63d, on R9. The record is `docs/release-2026-12-23.md`.
+
+### R9. The map fix release ships the strings that wait on the clinical review (release key [review])
+- **The questions** (Acc Admin, 22 Dec 2026, asked as two): pushing 2996851 to `main` and making it live; and accepting again that the texts waiting for the doctor's review aren't reviewed yet.
+- **The answers** (the owner, in Acc Admin's chat): "Yes, push and deploy" on 22 Dec at 21:33, then "Yes, accept review" on 23 Dec, before the deploy at 01:37:33. Nothing went live between them.
+- **What it decides:**
+  - 2996851 (V45) goes live with `--accept=review`, as R5 to R8 did.
+  - [review] is the care stops' titles and texts for the x-ray, the test and the medicines, and 14 Learn strings, which wait for the doctor's review.
+- **The record:** `docs/release-2026-12-23.md`.
+
 ## 17 December 2026 (owner, in chat with the lead and in Acc Admin's chat)
 
 ### V44. Home names the typed town, as Find care does (V40 on Home); the version stays 1.3.0
